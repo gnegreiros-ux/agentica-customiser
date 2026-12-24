@@ -1,0 +1,33 @@
+body {
+  margin: 0;
+  background: var(--agtc-semantic-color-background-page);
+  color: var(--agtc-semantic-color-text-primary);
+  font-family: var(--agtc-semantic-typography-fontFamily);
+  font-size: var(--agtc-semantic-typography-body-size);
+  line-height: var(--agtc-semantic-typography-body-line-height);
+}
+
+h1, h2, h3, p { margin: 0; }
+
+h1 { font-size: var(--agtc-semantic-typography-heading-1-size); font-weight: var(--agtc-semantic-typography-heading-1-weight); line-height: var(--agtc-semantic-typography-heading-1-line-height); }
+h2 { font-size: var(--agtc-semantic-typography-heading-3-size); font-weight: var(--agtc-semantic-typography-heading-3-weight); line-height: var(--agtc-semantic-typography-heading-3-line-height); }
+h3 { font-size: var(--agtc-semantic-typography-heading-5-size); font-weight: var(--agtc-semantic-typography-heading-5-weight); line-height: var(--agtc-semantic-typography-heading-5-line-height); }
+
+h1 + p, h1 + h2, h2 + h3, h3 + p, p + p { margin-block-start: var(--agtc-semantic-space-component-padding-sm); }
+
+/* agtc-radio-group leaves the layout of its radios to the page. */
+agtc-radio-group { display: grid; justify-items: start; gap: var(--agtc-semantic-space-control-gap); }
+
+.detail { color: var(--agtc-semantic-color-text-secondary); font-size: var(--agtc-semantic-typography-detail-size); line-height: var(--agtc-semantic-typography-detail-line-height); }
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+}

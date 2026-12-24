@@ -1,0 +1,151 @@
+<header class="page-header">
+  <a class="brand" href="/">
+    <img [src]="appTheme() === 'dark' ? 'assets/logo-color-white.svg' : 'assets/logo-color.svg'" alt="" height="28" width="28" />
+    Personnaliser Agentica
+  </a>
+  <agtc-button variant="secondary" (agtc-click)="toggleAppTheme()">
+    {{ appTheme() === 'dark' ? 'Passer au thème clair' : 'Passer au thème sombre' }}
+  </agtc-button>
+</header>
+
+<main class="page">
+  <div class="intro">
+    <h1>Choisir la police</h1>
+    <p>
+      Une seule police sert à tous les textes d'Agentica. Choisissez la vôtre, vérifiez-la dans
+      l'aperçu, puis exportez le fichier qu'un agent d'IA utilisera pour adapter votre copie.
+    </p>
+  </div>
+
+  <form [formGroup]="form" (submit)="submit($event)" novalidate aria-label="Choix de la police">
+    <div class="group">
+      <h2 id="source-title">Origine de la police</h2>
+      <agtc-radio-group formControlName="source" label="Origine de la police">
+        <agtc-radio value="default">Garder {{ defaultFamily }}</agtc-radio>
+        <agtc-radio value="google">Prendre une police Google Fonts</agtc-radio>
+        <agtc-radio value="file">Utiliser mes fichiers de police</agtc-radio>
+      </agtc-radio-group>
+    </div>
+
+    @if (source() === 'google') {
+      <div class="group">
+        <h2>Police Google Fonts</h2>
+        <p class="hint" id="google-hint">
+          Choisir une police la charge depuis les serveurs de Google, qui reçoivent alors votre adresse IP.
+        </p>
+        <agtc-radio-group
+          formControlName="google"
+          label="Police Google Fonts"
+          aria-describedby="google-hint google-error"
+          [attr.data-invalid]="!!errors().google"
+        >
+          @for (name of suggested; track name) {
+            <agtc-radio [value]="name">{{ name }}</agtc-radio>
+          }
+          <agtc-radio [value]="other">Une autre police</agtc-radio>
+        </agtc-radio-group>
+        <span role="alert" [class.visually-hidden]="!errors().google"><span class="error" id="google-error">{{ errors().google }}</span></span>
+
+        @if (wantsOther()) {
+          <agtc-input
+            formControlName="otherName"
+            label="Nom de la police"
+            helper-text="Tel qu'il apparaît sur Google Fonts, majuscules comprises."
+            required
+            [invalid]="!!errors().other"
+            [errorMessage]="errors().other ?? ''"
+            [attr.data-invalid]="!!errors().other"
+          ></agtc-input>
+          <div class="row">
+            <agtc-button variant="secondary" loading-label="Recherche en cours" [loading]="searching()" (agtc-click)="searchOther()">
+              Charger cette police
+            </agtc-button>
+            <agtc-link href="https://fonts.google.com" external new-tab-label="(ouvre un nouvel onglet)">Parcourir Google Fonts</agtc-link>
+          </div>
+        }
+      </div>
+    }
+
+    @if (source() === 'file') {
+      <div class="group">
+        <h2>Fichiers de police</h2>
+        <p class="hint">Vos fichiers restent dans ce navigateur. Ils ne sont envoyés nulle part.</p>
+        <app-file-field
+          #regularField
+          label="Police normale (graisse 400)"
+          hint="WOFF2, TTF ou OTF. Une police variable suffit pour toutes les graisses."
+          accept=".woff2,.ttf,.otf"
+          [required]="true"
+          [fileName]="files().regular?.name ?? ''"
+          [error]="errors().regular ?? ''"
+          (picked)="pickFile('regular', $event)"
+        />
+        <app-file-field
+          label="Police grasse (graisse 700, facultatif)"
+          hint="Agentica l'utilise pour les titres et les boutons."
+          accept=".woff2,.ttf,.otf"
+          [fileName]="files().bold?.name ?? ''"
+          [error]="errors().bold ?? ''"
+          (picked)="pickFile('bold', $event)"
+        />
+        @if (files().bold || errors().bold) {
+          <div><agtc-button variant="ghost" (agtc-click)="removeBold()">Retirer la police grasse</agtc-button></div>
+        }
+        <agtc-input
+          formControlName="family"
+          label="Nom de la police"
+          helper-text="Ce nom sera écrit dans les tokens."
+          required
+          maxlength="80"
+          [invalid]="!!errors().family"
+          [errorMessage]="errors().family ?? ''"
+          [attr.data-invalid]="!!errors().family"
+        ></agtc-input>
+        <agtc-checkbox
+          formControlName="licence"
+          required
+          label="Mon organisation a le droit d'utiliser cette police sur le Web"
+          [attr.data-invalid]="!!errors().licence"
+        ></agtc-checkbox>
+        <span role="alert" [class.visually-hidden]="!errors().licence"><span class="error">{{ errors().licence }}</span></span>
+      </div>
+    }
+
+    @if (replaces()) {
+      <div class="group">
+        <agtc-banner variant="warning" live="polite" severity-label="Avertissement : " heading="Vous remplacez une police choisie pour la basse vision">
+          {{ defaultFamily }} distingue nettement les caractères proches comme I, l et 1. Comparez-les
+          dans l'aperçu avant de continuer.
+        </agtc-banner>
+        @if (lacksBold()) {
+          <agtc-banner variant="warning" live="polite" severity-label="Avertissement : " heading="Cette police n'a pas de gras">
+            Le navigateur simulera la graisse 700 des titres et des boutons, avec un résultat moins lisible.
+          </agtc-banner>
+        }
+        <agtc-input
+          formControlName="rationale"
+          label="Raison du changement (facultatif)"
+          helper-text="Elle servira à rédiger la décision d'architecture (ADR) de votre copie."
+        ></agtc-input>
+      </div>
+    }
+
+    <div class="group">
+      <h2>Export</h2>
+      <p class="hint">
+        Le format du fichier est provisoire. {{ source() === 'file' ? "Il décrit vos fichiers de police sans les contenir : remettez-les à l'agent en même temps." : '' }}
+      </p>
+      <div><agtc-button type="submit" icon="download">Exporter le fichier</agtc-button></div>
+      <div role="status">
+        @if (exported()) {
+          <agtc-banner variant="success" severity-label="Succès : ">
+            {{ fileName }} est téléchargé.
+            {{ replaces() ? "Donnez-le à l'agent d'IA qui adapte votre copie d'Agentica." : "Il n'indique aucun changement de police." }}
+          </agtc-banner>
+        }
+      </div>
+    </div>
+  </form>
+
+  <app-preview-frame [font]="previewed()" />
+</main>
