@@ -25,8 +25,9 @@ Pour utiliser un Chromium déjà installé : `CHROMIUM_PATH=/chemin/vers/chromiu
 
 - **Aperçu dans une iframe.** Les tokens sémantiques sont résolus à la racine du document. Changer une
   primitive sur une section n'a donc aucun effet. L'iframe a sa propre racine.
-- **Format provisoire.** `agentica-customisation.json` est en version 0.1.0 et changera quand le schéma
-  final sera défini.
+- **Format proposé, pas encore approuvé.** L'export est `agentica-custom.json`, ou `agentica-custom.zip` avec les
+  polices fournies. Les tests le valident avec `tests/agentica-custom.schema.json`, généré pour une version
+  précise d'Agentica. Une police variable y est citée une fois par graisse.
 - **Confidentialité.** Les fichiers de police restent dans le navigateur. Google Fonts n'est contacté
   qu'après le choix d'une police Google.
 - **Erreurs de Google Fonts.** Une police inconnue reçoit une réponse sans en-têtes CORS, comme une panne

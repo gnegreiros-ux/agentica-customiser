@@ -101,13 +101,15 @@
           [errorMessage]="errors().family ?? ''"
           [attr.data-invalid]="!!errors().family"
         ></agtc-input>
-        <agtc-checkbox
+        <agtc-input
           formControlName="licence"
+          label="Licence de la police"
+          helper-text="Elle doit permettre l'usage sur le Web. Exemples : OFL-1.1, licence commerciale."
           required
-          label="Mon organisation a le droit d'utiliser cette police sur le Web"
+          [invalid]="!!errors().licence"
+          [errorMessage]="errors().licence ?? ''"
           [attr.data-invalid]="!!errors().licence"
-        ></agtc-checkbox>
-        <span role="alert" [class.visually-hidden]="!errors().licence"><span class="error">{{ errors().licence }}</span></span>
+        ></agtc-input>
       </div>
     }
 
@@ -132,15 +134,46 @@
 
     <div class="group">
       <h2>Export</h2>
-      <p class="hint">
-        Le format du fichier est provisoire. {{ source() === 'file' ? "Il décrit vos fichiers de police sans les contenir : remettez-les à l'agent en même temps." : '' }}
-      </p>
-      <div><agtc-button type="submit" icon="download">Exporter le fichier</agtc-button></div>
+      @if (source() === 'default') {
+        <p class="hint">Rien à exporter : {{ defaultFamily }} est déjà la police d'Agentica.</p>
+      } @else {
+        <p class="hint">
+          Le format du fichier est encore une proposition.
+          {{ source() === 'file' ? 'Le fichier zip contiendra aussi vos polices.' : '' }}
+        </p>
+        <agtc-input
+          formControlName="organisation"
+          label="Nom de votre organisation"
+          helper-text="Il apparaîtra dans le fichier exporté."
+          required
+          [invalid]="!!errors().organisation"
+          [errorMessage]="errors().organisation ?? ''"
+          [attr.data-invalid]="!!errors().organisation"
+        ></agtc-input>
+        <agtc-input
+          formControlName="systemName"
+          label="Nom de votre système de design"
+          helper-text="Une copie modifiée et distribuée ne peut pas garder le nom d'Agentica."
+          required
+          [invalid]="!!errors().systemName"
+          [errorMessage]="errors().systemName ?? ''"
+          [attr.data-invalid]="!!errors().systemName"
+        ></agtc-input>
+        <agtc-input
+          formControlName="decidedBy"
+          label="Qui prend cette décision ?"
+          helper-text="Nom ou rôle, repris dans la décision d'architecture (ADR)."
+          required
+          [invalid]="!!errors().decidedBy"
+          [errorMessage]="errors().decidedBy ?? ''"
+          [attr.data-invalid]="!!errors().decidedBy"
+        ></agtc-input>
+        <div><agtc-button type="submit" icon="download">Exporter le fichier</agtc-button></div>
+      }
       <div role="status">
         @if (exported()) {
           <agtc-banner variant="success" severity-label="Succès : ">
-            {{ fileName }} est téléchargé.
-            {{ replaces() ? "Donnez-le à l'agent d'IA qui adapte votre copie d'Agentica." : "Il n'indique aucun changement de police." }}
+            {{ exported() }} est téléchargé. Donnez-le à l'agent d'IA qui adapte votre copie d'Agentica.
           </agtc-banner>
         }
       </div>

@@ -1,0 +1,813 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://agentica.design/schemas/customisation/1.0.0.json",
+  "title": "Agentica customisation file",
+  "description": "Choices made by an organisation to customise a local copy of Agentica. Generated from tokens/*.json at 1690dad. Whatever is absent keeps the Agentica value.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "schemaVersion": {
+      "const": "1.0.0"
+    },
+    "agentica": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "commit": {
+          "const": "1690dad",
+          "description": "Commit the token names come from. Another commit needs a regenerated schema."
+        },
+        "tokensVersion": {
+          "const": "1.2.1"
+        }
+      },
+      "required": [
+        "commit",
+        "tokensVersion"
+      ]
+    },
+    "organisation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "systemName": {
+          "type": "string",
+          "minLength": 1,
+          "not": {
+            "pattern": "[Aa]gentica"
+          },
+          "description": "Name of the customised system. TRADEMARK.md: a distributed modified fork must be renamed."
+        }
+      },
+      "required": [
+        "name",
+        "systemName"
+      ]
+    },
+    "naming": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "prefix": {
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9]{1,11}$",
+          "description": "Replaces \"agtc\" in --agtc-*. Custom element tags (<agtc-button>) do not change."
+        }
+      },
+      "required": [
+        "prefix"
+      ]
+    },
+    "fonts": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "base": {
+          "$ref": "#/$defs/font"
+        },
+        "mono": {
+          "$ref": "#/$defs/font"
+        }
+      }
+    },
+    "typeScale": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "method": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "basePx": {
+              "type": "number"
+            },
+            "ratio": {
+              "type": "number"
+            },
+            "roundToPx": {
+              "type": "number"
+            }
+          },
+          "description": "How the sizes were computed. Information for the ADR; \"fontSize\" is what is applied."
+        },
+        "fontSize": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "xs": {
+              "$ref": "#/$defs/rem"
+            },
+            "sm": {
+              "$ref": "#/$defs/rem"
+            },
+            "base": {
+              "$ref": "#/$defs/rem"
+            },
+            "lg": {
+              "$ref": "#/$defs/rem"
+            },
+            "xl": {
+              "$ref": "#/$defs/rem"
+            },
+            "2xl": {
+              "$ref": "#/$defs/rem"
+            },
+            "3xl": {
+              "$ref": "#/$defs/rem"
+            },
+            "4xl": {
+              "$ref": "#/$defs/rem"
+            },
+            "5xl": {
+              "$ref": "#/$defs/rem"
+            },
+            "6xl": {
+              "$ref": "#/$defs/rem"
+            }
+          },
+          "minProperties": 1
+        },
+        "fontWeight": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "regular": {
+              "$ref": "#/$defs/weight"
+            },
+            "medium": {
+              "$ref": "#/$defs/weight"
+            },
+            "bold": {
+              "$ref": "#/$defs/weight"
+            },
+            "extrabold": {
+              "$ref": "#/$defs/weight"
+            }
+          }
+        },
+        "lineHeight": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "reading": {
+              "$ref": "#/$defs/ratio"
+            },
+            "heading": {
+              "$ref": "#/$defs/ratio"
+            },
+            "display": {
+              "$ref": "#/$defs/ratio"
+            }
+          }
+        }
+      }
+    },
+    "colors": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "palettes": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {
+            "$ref": "#/$defs/palette"
+          },
+          "propertyNames": {
+            "pattern": "^[a-z][a-z0-9]*$",
+            "not": {
+              "enum": [
+                "_readme",
+                "gray",
+                "mauve",
+                "slate",
+                "sage",
+                "olive",
+                "sand",
+                "tomato",
+                "red",
+                "ruby",
+                "crimson",
+                "pink",
+                "plum",
+                "purple",
+                "violet",
+                "iris",
+                "indigo",
+                "blue",
+                "cyan",
+                "teal",
+                "jade",
+                "green",
+                "grass",
+                "brown",
+                "bronze",
+                "gold",
+                "sky",
+                "mint",
+                "lime",
+                "yellow",
+                "amber",
+                "orange",
+                "brand",
+                "neutral",
+                "white",
+                "black"
+              ]
+            }
+          },
+          "description": "Palettes added next to the Radix ones. A name already used by Agentica is refused."
+        },
+        "semantic": {
+          "type": "object",
+          "additionalProperties": {
+            "$ref": "#/$defs/modes"
+          },
+          "propertyNames": {
+            "enum": [
+              "color.action.primary",
+              "color.action.primary-text",
+              "color.action.primary-hover",
+              "color.action.primary-disabled",
+              "color.feedback.danger",
+              "color.feedback.danger-subtle",
+              "color.feedback.danger-border",
+              "color.feedback.success",
+              "color.feedback.success-subtle",
+              "color.feedback.success-border",
+              "color.feedback.success-solid",
+              "color.feedback.warning",
+              "color.feedback.warning-subtle",
+              "color.feedback.warning-border",
+              "color.feedback.info",
+              "color.feedback.info-subtle",
+              "color.feedback.info-border",
+              "color.feedback.info-text",
+              "color.feedback.warning-text",
+              "color.background.page",
+              "color.background.surface",
+              "color.background.surface-raised",
+              "color.background.subtle",
+              "color.background.hover",
+              "color.background.inverse",
+              "color.background.inverse-raised",
+              "color.background.code",
+              "color.background.code-raised",
+              "color.background.code-raised-hover",
+              "color.background.overlay-dark",
+              "color.overlay.scrim",
+              "color.overlay.dark",
+              "color.overlay.medium",
+              "color.overlay.subtle",
+              "color.text.primary",
+              "color.text.secondary",
+              "color.text.disabled",
+              "color.text.on-action",
+              "color.text.on-danger",
+              "color.text.on-dark",
+              "color.text.on-dark-secondary",
+              "color.text.on-dark-muted",
+              "color.text.on-code",
+              "color.text.on-code-muted",
+              "color.text.on-code-strong",
+              "color.icon.inline",
+              "color.icon.control",
+              "color.icon.nav",
+              "color.border.default",
+              "color.border.control",
+              "color.border.focus",
+              "color.border.danger",
+              "color.border.on-dark",
+              "color.border.swatch",
+              "color.border.overlay-dark",
+              "color.border.strong",
+              "color.viz.scale-bar",
+              "color.control.track-off",
+              "color.control.track-off-hover",
+              "color.illustration.ink",
+              "color.illustration.accent",
+              "color.illustration.brand",
+              "color.illustration.neutral",
+              "color.illustration.surface",
+              "color.brand.primary",
+              "color.brand.primary-hover",
+              "color.brand.primary-text",
+              "color.brand.primary-subtle",
+              "color.brand.accent",
+              "color.brand.accent-hover",
+              "color.brand.accent-subtle",
+              "color.brand.accent-text",
+              "color.brand.secondary",
+              "color.brand.secondary-hover",
+              "color.brand.secondary-text",
+              "color.brand.tertiary",
+              "color.brand.logo-black",
+              "color.brand.logo-gray"
+            ]
+          },
+          "description": "Complete list of the semantic colours of this version. A colour given here needs its light and dark value."
+        },
+        "retired": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "gray",
+              "mauve",
+              "slate",
+              "sage",
+              "olive",
+              "sand",
+              "tomato",
+              "red",
+              "ruby",
+              "crimson",
+              "pink",
+              "plum",
+              "purple",
+              "violet",
+              "iris",
+              "indigo",
+              "blue",
+              "cyan",
+              "teal",
+              "jade",
+              "green",
+              "grass",
+              "brown",
+              "bronze",
+              "gold",
+              "sky",
+              "mint",
+              "lime",
+              "yellow",
+              "amber",
+              "orange",
+              "brand",
+              "neutral",
+              "white",
+              "black"
+            ]
+          },
+          "description": "Agentica families no semantic colour may cite any more. Catches a forgotten token."
+        },
+        "themeRoles": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "primary": {
+              "type": "string"
+            },
+            "error": {
+              "type": "string"
+            },
+            "neutral": {
+              "type": "string"
+            },
+            "secondary": {
+              "type": "string"
+            }
+          },
+          "description": "Palette behind each Angular Material role (style-dictionary/build.cjs)."
+        }
+      }
+    },
+    "components": {
+      "type": "object",
+      "propertyNames": {
+        "enum": [
+          "button.font-size",
+          "button.font-weight",
+          "button.primary.background",
+          "button.primary.background-hover",
+          "button.primary.background-disabled",
+          "button.primary.text",
+          "button.primary.padding-x",
+          "button.primary.padding-y",
+          "button.primary.radius",
+          "button.critical.background",
+          "button.critical.background-hover",
+          "button.critical.text",
+          "button.critical.border",
+          "button.secondary.background",
+          "button.secondary.background-hover",
+          "button.secondary.text",
+          "button.secondary.border",
+          "button.ghost.background",
+          "button.ghost.background-hover",
+          "button.ghost.text",
+          "button.ghost.border",
+          "input.default.background",
+          "input.default.border",
+          "input.default.border-focus",
+          "input.default.border-error",
+          "input.default.text",
+          "input.default.placeholder",
+          "input.default.radius",
+          "input.default.padding-x",
+          "input.default.padding-y",
+          "badge.neutral.background",
+          "badge.neutral.text",
+          "badge.neutral.border",
+          "badge.brand.background",
+          "badge.brand.text",
+          "badge.brand.border",
+          "badge.success.background",
+          "badge.success.text",
+          "badge.success.border",
+          "badge.warning.background",
+          "badge.warning.text",
+          "badge.warning.border",
+          "badge.danger.background",
+          "badge.danger.text",
+          "badge.danger.border",
+          "badge.info.background",
+          "badge.info.text",
+          "badge.info.border",
+          "badge.md.radius",
+          "badge.md.padding-x",
+          "badge.md.padding-y",
+          "badge.md.font-size",
+          "badge.sm.radius",
+          "badge.sm.padding-x",
+          "badge.sm.padding-y",
+          "badge.sm.font-size",
+          "card.default.background",
+          "card.default.border",
+          "card.default.radius",
+          "card.default.padding",
+          "card.elevated.background",
+          "card.elevated.border",
+          "card.elevated.shadow",
+          "card.flat.background",
+          "card.flat.border",
+          "card.padding-none",
+          "card.padding-sm",
+          "card.padding-lg",
+          "card.typography.title.size",
+          "card.typography.title.weight",
+          "card.typography.title.line-height",
+          "card.typography.body.size",
+          "card.typography.body.weight",
+          "card.typography.body.line-height",
+          "card.typography.meta.size",
+          "card.typography.meta.weight",
+          "card.typography.marketing.title.size",
+          "card.typography.marketing.title.weight",
+          "card.typography.marketing.hero-title.size",
+          "card.typography.marketing.hero-title.weight",
+          "card.typography.marketing.body.size",
+          "card.typography.marketing.meta.size",
+          "checkbox.default.background",
+          "checkbox.default.border",
+          "checkbox.default.border-hover",
+          "checkbox.default.border-focus",
+          "checkbox.default.fill",
+          "checkbox.default.fill-hover",
+          "checkbox.default.check",
+          "checkbox.default.label",
+          "checkbox.default.radius",
+          "radio.default.background",
+          "radio.default.border",
+          "radio.default.border-hover",
+          "radio.default.border-focus",
+          "radio.default.fill",
+          "radio.default.fill-hover",
+          "radio.default.label",
+          "toggle.default.track-off",
+          "toggle.default.track-off-hover",
+          "toggle.default.track-on",
+          "toggle.default.track-on-hover",
+          "toggle.default.knob",
+          "toggle.default.border-focus",
+          "toggle.default.label",
+          "table.default.header-background",
+          "table.default.header-text",
+          "table.default.cell-text",
+          "table.default.border",
+          "table.default.row-hover",
+          "table.default.stripe",
+          "table.default.caption-text",
+          "table.default.radius",
+          "table.default.font-size",
+          "table.padding-x",
+          "table.padding-y-compact",
+          "table.padding-y-comfortable",
+          "link.default.text",
+          "link.default.text-hover",
+          "link.default.border-focus",
+          "segmented.default.track-background",
+          "segmented.default.text",
+          "segmented.default.text-hover",
+          "segmented.default.selected-background",
+          "segmented.default.selected-text",
+          "segmented.default.border-focus",
+          "segmented.default.radius",
+          "banner.neutral.background",
+          "banner.neutral.accent",
+          "banner.brand.background",
+          "banner.brand.accent",
+          "banner.info.background",
+          "banner.info.accent",
+          "banner.success.background",
+          "banner.success.accent",
+          "banner.warning.background",
+          "banner.warning.accent",
+          "banner.danger.background",
+          "banner.danger.accent",
+          "banner.heading-text",
+          "banner.body-text",
+          "banner.close-color",
+          "banner.close-hover",
+          "banner.border-focus",
+          "banner.radius",
+          "banner.padding-x",
+          "banner.padding-y",
+          "code-block.default.background",
+          "code-block.default.text",
+          "code-block.default.meta-text",
+          "code-block.default.copy-background",
+          "code-block.default.copy-background-hover",
+          "code-block.default.copy-text",
+          "code-block.default.border-focus",
+          "code-block.default.radius",
+          "code-block.default.font-size",
+          "code-block.default.padding-x",
+          "code-block.default.padding-y",
+          "tabs.default.tab-text",
+          "tabs.default.tab-text-hover",
+          "tabs.default.tab-text-active",
+          "tabs.default.indicator",
+          "tabs.default.border",
+          "tabs.default.border-focus",
+          "tabs.default.padding-x",
+          "tabs.default.padding-y",
+          "top-nav.tab.color",
+          "top-nav.tab.color-hover",
+          "top-nav.tab.background-hover",
+          "top-nav.tab.color-active",
+          "top-nav.tab.indicator-color",
+          "top-nav.tab.indicator-width",
+          "top-nav.tab.padding-x",
+          "top-nav.tab.font-size",
+          "top-nav.tab.font-weight",
+          "top-nav.tab.font-weight-active",
+          "top-nav.tab.focus-ring",
+          "top-nav.cta.gap",
+          "top-nav.cta.background",
+          "top-nav.cta.background-hover",
+          "top-nav.cta.color",
+          "top-nav.cta.padding-x",
+          "top-nav.cta.padding-y",
+          "top-nav.cta.radius",
+          "image.skeleton.background",
+          "image.skeleton.background-pulse",
+          "image.fallback.background",
+          "image.fallback.icon",
+          "image.fallback.text"
+        ]
+      },
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^(\\{semantic\\.[A-Za-z0-9.-]+\\}|transparent)$"
+      },
+      "description": "Component tokens pointed at another semantic token. Never a primitive nor a raw value (ADR-098)."
+    },
+    "decisions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "topic": {
+            "enum": [
+              "fonts",
+              "typeScale",
+              "colors",
+              "components",
+              "naming",
+              "other"
+            ]
+          },
+          "choice": {
+            "type": "string",
+            "minLength": 1
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "minLength": 1,
+            "description": "null: the agent must ask before writing the ADR, never invent one."
+          },
+          "decidedBy": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "topic",
+          "choice",
+          "reason",
+          "decidedBy"
+        ]
+      },
+      "description": "What the agent needs to write the ADRs without inventing a reason."
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "agentica",
+    "organisation",
+    "decisions"
+  ],
+  "$defs": {
+    "rem": {
+      "type": "string",
+      "pattern": "^\\d+(\\.\\d+)?rem$"
+    },
+    "weight": {
+      "type": "string",
+      "pattern": "^[1-9]00$"
+    },
+    "ratio": {
+      "type": "string",
+      "pattern": "^\\d(\\.\\d+)?$"
+    },
+    "colour": {
+      "type": "string",
+      "pattern": "^#[0-9a-f]{6}([0-9a-f]{2})?$"
+    },
+    "colourRef": {
+      "type": "string",
+      "pattern": "^\\{primitive\\.color(-dark)?\\.[a-z][a-z0-9]*\\.[a-z0-9]+\\}$"
+    },
+    "modes": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "light": {
+          "$ref": "#/$defs/colourRef"
+        },
+        "dark": {
+          "$ref": "#/$defs/colourRef"
+        }
+      },
+      "required": [
+        "light",
+        "dark"
+      ]
+    },
+    "scale": {
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": {
+        "pattern": "^[a-z0-9]+$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/colour"
+      }
+    },
+    "palette": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "source": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "type": {
+              "enum": [
+                "library",
+                "dtcg-file",
+                "css-file",
+                "manual"
+              ]
+            },
+            "name": {
+              "type": "string"
+            },
+            "version": {
+              "type": "string"
+            },
+            "scale": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "name"
+          ]
+        },
+        "light": {
+          "$ref": "#/$defs/scale"
+        },
+        "dark": {
+          "$ref": "#/$defs/scale",
+          "description": "Omit when the library has one scale for both modes (Tailwind)."
+        }
+      },
+      "required": [
+        "source",
+        "light"
+      ]
+    },
+    "font": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "family": {
+          "type": "string",
+          "minLength": 1,
+          "pattern": "^[^'\"{};]+$"
+        },
+        "fallback": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[^'\"{};]+$"
+          },
+          "minItems": 1
+        },
+        "source": {
+          "enum": [
+            "google",
+            "file",
+            "system"
+          ]
+        },
+        "weights": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/weight"
+          },
+          "minItems": 1,
+          "uniqueItems": true
+        },
+        "license": {
+          "type": "string"
+        },
+        "files": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "path": {
+                "type": "string",
+                "pattern": "^fonts/[A-Za-z0-9_-]+\\.(woff2|woff|ttf|otf)$"
+              },
+              "weight": {
+                "$ref": "#/$defs/weight"
+              },
+              "style": {
+                "enum": [
+                  "normal",
+                  "italic"
+                ]
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              }
+            },
+            "required": [
+              "path",
+              "weight",
+              "style",
+              "sha256"
+            ]
+          }
+        }
+      },
+      "required": [
+        "family",
+        "fallback",
+        "source",
+        "weights"
+      ],
+      "if": {
+        "properties": {
+          "source": {
+            "const": "file"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "files",
+          "license"
+        ]
+      }
+    }
+  }
+}

@@ -1,94 +1,103 @@
-import tokensPackage from '@agentica-ds/tokens/package.json';
-import componentsPackage from '@agentica-ds/components/package.json';
-import { DEFAULT_FAMILY, FontChoice, FontFile, fontStack, hasBold } from '../font/font-choice';
+import { zipSync, strToU8 } from 'fflate';
+import { DEFAULT_FAMILY, familyOf, FontChoice, WEIGHTS } from '../font/font-choice';
 
-// PROVISIONAL FORMAT. The final schema is being defined separately; everything that knows the
-// shape of the exported file is in this module, so that only this module has to change.
-export const FORMAT_VERSION = '0.1.0';
-export const FILE_NAME = 'agentica-customisation.json';
+// PROPOSED FORMAT, not approved yet. Everything that knows the shape of the exported file is in
+// this module. The tests validate the result against tests/agentica-custom.schema.json, which is
+// generated for one version of Agentica: update AGENTICA together with it.
+const AGENTICA = { commit: '1690dad', tokensVersion: '1.2.1' };
+const SCHEMA_VERSION = '1.0.0';
 
-const fileEntry = (file: FontFile, weight: string) => ({
-  name: file.name,
-  weight,
-  format: file.format,
-  variable: file.variable,
-  sizeInBytes: file.size,
-  sha256: file.sha256,
-});
+export const JSON_NAME = 'agentica-custom.json';
+export const ZIP_NAME = 'agentica-custom.zip';
 
-function sourceOf(choice: Exclude<FontChoice, { kind: 'default' }>) {
-  if (choice.kind === 'google') {
-    return {
-      kind: 'google-fonts',
-      family: choice.family,
-      weights: choice.weights,
-      stylesheet: choice.stylesheet,
-    };
-  }
-  return {
-    kind: 'file',
-    family: choice.family,
-    licenceConfirmed: true,
-    files: [
-      fileEntry(choice.regular, choice.regular.variable && !choice.bold ? '400 800' : '400'),
-      ...(choice.bold ? [fileEntry(choice.bold, '700')] : []),
-    ],
-  };
+export type ReplacingChoice = Exclude<FontChoice, { kind: 'default' }>;
+
+export interface ExportDetails {
+  readonly organisation: string;
+  readonly systemName: string;
+  readonly decidedBy: string;
+  readonly rationale: string;
+  readonly licence: string;
 }
 
-export function buildCustomisation(choice: FontChoice, rationale: string, now: Date) {
-  const header = {
-    format: 'agentica-customisation',
-    formatVersion: FORMAT_VERSION,
-    status: 'provisional',
-    generatedAt: now.toISOString(),
-    basedOn: {
-      [tokensPackage.name]: tokensPackage.version,
-      [componentsPackage.name]: componentsPackage.version,
-    },
-  };
-  if (choice.kind === 'default') return { ...header, changes: [], decisions: [], instructions: [] };
+interface FileEntry {
+  readonly path: string;
+  readonly weight: string;
+  readonly style: 'normal';
+  readonly sha256: string;
+}
 
-  return {
-    ...header,
-    changes: [
-      {
-        token: 'primitive.fontFamily.base',
-        $type: 'fontFamily',
-        $value: fontStack(choice.family),
-        previousValue: fontStack(DEFAULT_FAMILY),
-        source: sourceOf(choice),
-        warnings: hasBold(choice) ? [] : ['no-bold-weight'],
-      },
-    ],
+const slug = (family: string): string =>
+  family
+    .normalize('NFD')
+    .replace(/[^A-Za-z0-9]+/g, '-')
+    .replace(/^-|-$/g, '')
+    .toLowerCase() || 'police';
+
+/** Font entries of the JSON, and the bytes to put at each path. */
+function filesOf(choice: Extract<FontChoice, { kind: 'file' }>) {
+  const { family, regular, bold } = choice;
+  const entries: FileEntry[] = [];
+  const contents: Record<string, Uint8Array> = {};
+  const add = (file: typeof regular, label: string, weights: readonly number[]): void => {
+    const path = `fonts/${slug(family)}-${label}.${file.format}`;
+    contents[path] = new Uint8Array(file.data);
+    // A variable font is listed once per weight it serves: the schema has no weight range.
+    for (const weight of weights) {
+      entries.push({ path, weight: String(weight), style: 'normal', sha256: file.sha256 });
+    }
+  };
+  if (regular.variable) add(regular, 'variable', bold ? [400, 500] : WEIGHTS);
+  else add(regular, '400', [400]);
+  if (bold) add(bold, '700', [700]);
+  return { entries, contents };
+}
+
+function fontOf(choice: ReplacingChoice, entries: readonly FileEntry[], licence: string) {
+  const common = { family: choice.family, fallback: ['system-ui', 'sans-serif'] };
+  return choice.kind === 'google'
+    ? { ...common, source: 'google', weights: choice.weights.map(String) }
+    : {
+        ...common,
+        source: 'file',
+        weights: entries.map((entry) => entry.weight),
+        license: licence.trim(),
+        files: entries,
+      };
+}
+
+/** A JSON file, or a zip with the JSON and the fonts when the organisation supplies them. */
+export function buildExport(choice: ReplacingChoice, details: ExportDetails): { name: string; blob: Blob } {
+  const { entries, contents } =
+    choice.kind === 'file' ? filesOf(choice) : { entries: [], contents: {} };
+  const customisation = {
+    schemaVersion: SCHEMA_VERSION,
+    agentica: AGENTICA,
+    organisation: { name: details.organisation.trim(), systemName: details.systemName.trim() },
+    fonts: { base: fontOf(choice, entries, details.licence) },
     decisions: [
       {
-        adrRequired: true,
-        supersedes: 'ADR-021',
-        subject: `Remplacer ${DEFAULT_FAMILY} par ${choice.family}`,
-        rationale: rationale.trim() || null,
+        topic: 'fonts',
+        choice: `${familyOf(choice)} remplace ${DEFAULT_FAMILY}`,
+        // null tells the agent to ask for the reason instead of inventing one.
+        reason: details.rationale.trim() || null,
+        decidedBy: details.decidedBy.trim(),
       },
     ],
-    instructions: [
-      'Modifier la valeur de primitive.fontFamily.base dans tokens/primitives.json, puis régénérer les sorties. Ne pas modifier les tokens sémantiques ni les composants.',
-      `Chercher « ${DEFAULT_FAMILY} » dans le dépôt : le chargement de la police, les styles de texte Figma et la documentation la citent aussi. Ne pas changer « ${DEFAULT_FAMILY} Mono », qui dépend de primitive.fontFamily.mono.`,
-      "Changer le token ne suffit pas : les composants héritent de la police de la page. Chaque produit doit charger la police et appliquer var(--agtc-semantic-typography-fontFamily) à l'élément body.",
-      ...(choice.kind === 'file'
-        ? ['Demander les fichiers de police à la personne et vérifier leur empreinte sha256 avant de les ajouter.']
-        : []),
-      "Rédiger un nouvel ADR qui remplace ADR-021, sans modifier ADR-021. Si rationale est null, demander la justification à la personne au lieu de l'inventer.",
-      "Faire approuver le résultat par une personne avant toute fusion.",
-    ],
   };
+  const json = JSON.stringify(customisation, null, 2) + '\n';
+  if (choice.kind === 'google') {
+    return { name: JSON_NAME, blob: new Blob([json], { type: 'application/json' }) };
+  }
+  const zip = zipSync({ [JSON_NAME]: strToU8(json), ...contents }, { level: 0 });
+  return { name: ZIP_NAME, blob: new Blob([zip as BlobPart], { type: 'application/zip' }) };
 }
 
-export function downloadJson(content: object, fileName: string): void {
-  const url = URL.createObjectURL(
-    new Blob([JSON.stringify(content, null, 2) + '\n'], { type: 'application/json' }),
-  );
+export function download({ name, blob }: { name: string; blob: Blob }): void {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
-  link.download = fileName;
+  link.download = name;
   link.click();
   setTimeout(() => URL.revokeObjectURL(url));
 }

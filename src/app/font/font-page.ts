@@ -14,14 +14,13 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import '@agentica-ds/components/agtc-banner';
 import '@agentica-ds/components/agtc-button';
-import '@agentica-ds/components/agtc-checkbox';
 import '@agentica-ds/components/agtc-input';
 import '@agentica-ds/components/agtc-link';
 import '@agentica-ds/components/agtc-radio';
 import '@agentica-ds/components/agtc-radio-group';
 import { distinctUntilChanged } from 'rxjs';
 import { AGENTICA_FORMS } from '../core/agentica-forms';
-import { buildCustomisation, downloadJson, FILE_NAME } from '../export/customisation-file';
+import { buildExport, download } from '../export/customisation-file';
 import { PreviewFrame } from '../preview/preview-frame';
 import { Theme } from '../preview/preview-message';
 import { FileField } from './file-field';
@@ -38,7 +37,8 @@ import { findGoogleFont, SUGGESTED_FAMILIES } from './google-fonts';
 
 type Source = 'default' | 'google' | 'file';
 type Slot = 'regular' | 'bold';
-type Errors = Partial<Record<'google' | 'other' | Slot | 'family' | 'licence', string>>;
+type TextField = 'family' | 'licence' | 'organisation' | 'systemName' | 'decidedBy';
+type Errors = Partial<Record<'google' | 'other' | Slot | TextField, string>>;
 
 const OTHER = 'other';
 
@@ -55,22 +55,25 @@ export class FontPage {
   protected readonly suggested = SUGGESTED_FAMILIES;
   protected readonly other = OTHER;
   protected readonly defaultFamily = DEFAULT_FAMILY;
-  protected readonly fileName = FILE_NAME;
 
   protected readonly form = new FormGroup({
     source: new FormControl<Source>('default', { nonNullable: true }),
     google: text(),
     otherName: text(),
     family: text(),
-    licence: new FormControl(false, { nonNullable: true }),
+    licence: text(),
     rationale: text(),
+    organisation: text(),
+    systemName: text(),
+    decidedBy: text(),
   });
   private readonly values = toSignal(this.form.valueChanges, { initialValue: this.form.value });
 
   protected readonly source = computed(() => this.values().source ?? 'default');
   protected readonly wantsOther = computed(() => this.values().google === OTHER);
   protected readonly searching = signal(false);
-  protected readonly exported = signal(false);
+  /** Name of the last downloaded file, while it matches the form. */
+  protected readonly exported = signal('');
   protected readonly errors = signal<Errors>({});
   protected readonly files = signal<Partial<Record<Slot, FontFile>>>({});
   protected readonly appTheme = signal<Theme>('light');
@@ -109,7 +112,7 @@ export class FontPage {
     effect(() => {
       this.values();
       this.files();
-      this.exported.set(false);
+      this.exported.set('');
     });
     this.form.controls.source.valueChanges.subscribe(() => this.errors.set({}));
     this.form.controls.google.valueChanges.subscribe((name) => {
@@ -120,8 +123,9 @@ export class FontPage {
     this.form.controls.otherName.valueChanges
       .pipe(distinctUntilChanged())
       .subscribe(() => this.resetSearch());
-    this.form.controls.family.valueChanges.subscribe(() => this.clearError('family'));
-    this.form.controls.licence.valueChanges.subscribe(() => this.clearError('licence'));
+    for (const field of ['family', 'licence', 'organisation', 'systemName', 'decidedBy'] as const) {
+      this.form.controls[field].valueChanges.subscribe(() => this.clearError(field));
+    }
   }
 
   protected toggleAppTheme(): void {
@@ -160,7 +164,7 @@ export class FontPage {
 
   protected submit(event: Event): void {
     event.preventDefault();
-    if (this.searching()) return;
+    if (this.searching() || this.source() === 'default') return;
     // Enter in the name field looks the font up before anything can be exported.
     if (this.source() === 'google' && this.wantsOther() && !this.googleFont()) {
       this.searchOther();
@@ -168,12 +172,13 @@ export class FontPage {
     }
     const errors = this.validate();
     const choice = this.choice();
-    if (Object.keys(errors).length || !choice) {
+    if (Object.keys(errors).length || !choice || choice.kind === 'default') {
       this.fail(errors);
       return;
     }
-    downloadJson(buildCustomisation(choice, this.form.controls.rationale.value, new Date()), FILE_NAME);
-    this.exported.set(true);
+    const file = buildExport(choice, this.form.getRawValue());
+    download(file);
+    this.exported.set(file.name);
   }
 
   private validate(): Errors {
@@ -187,10 +192,17 @@ export class FontPage {
       if (!isValidFamily(this.family())) {
         errors.family = 'Entrez un nom composé de lettres, de chiffres, d’espaces ou de tirets.';
       }
-      if (!this.form.controls.licence.value) {
-        errors.licence = 'Confirmez que votre organisation a le droit d’utiliser cette police.';
+      if (!this.form.controls.licence.value.trim()) {
+        errors.licence = 'Indiquez la licence qui vous autorise à utiliser cette police sur le Web.';
       }
     }
+    const { organisation, systemName, decidedBy } = this.form.getRawValue();
+    if (!organisation.trim()) errors.organisation = 'Entrez le nom de votre organisation.';
+    if (!systemName.trim()) errors.systemName = 'Entrez le nom de votre système de design.';
+    else if (/agentica/i.test(systemName)) {
+      errors.systemName = 'Choisissez un nom sans « Agentica », qui est une marque réservée.';
+    }
+    if (!decidedBy.trim()) errors.decidedBy = 'Entrez le nom ou le rôle de la personne qui décide.';
     return errors;
   }
 

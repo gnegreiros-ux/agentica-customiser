@@ -1,5 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, Page, test } from '@playwright/test';
+import Ajv2020 from 'ajv/dist/2020.js';
+import { strFromU8, unzipSync } from 'fflate';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 
@@ -37,17 +39,32 @@ const previewFont = (page: Page, selector = 'h1') =>
 const radio = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
 const exportButton = (page: Page) => page.getByRole('button', { name: 'Exporter le fichier' });
 
-// The native checkbox is visually hidden under Agentica's own box: people click the label.
-const acceptLicence = async (page: Page) => {
-  await page.locator('agtc-checkbox .label-text').click();
-  await expect(page.getByRole('checkbox')).toBeChecked();
-};
+const field = (page: Page, name: string) => page.getByRole('textbox', { name });
+const validate = new Ajv2020({ allErrors: true, strict: false }).compile(
+  JSON.parse(readFileSync('tests/agentica-custom.schema.json', 'utf8')),
+);
 
+async function fillOrganisation(page: Page) {
+  await field(page, 'Nom de votre organisation').fill('Coopérative fictive');
+  await field(page, 'Nom de votre système de design').fill('Varech DS');
+  await field(page, 'Qui prend cette décision ?').fill('Direction du design');
+}
+
+/** Exports, checks the JSON against the schema and returns it with the zipped fonts, if any. */
 async function exported(page: Page) {
   const [download] = await Promise.all([page.waitForEvent('download'), exportButton(page).click()]);
-  expect(download.suggestedFilename()).toBe('agentica-customisation.json');
-  return JSON.parse(readFileSync(await download.path(), 'utf8'));
+  const bytes = readFileSync(await download.path());
+  const zipped = download.suggestedFilename() === 'agentica-custom.zip';
+  if (!zipped) expect(download.suggestedFilename()).toBe('agentica-custom.json');
+  const files: Record<string, Uint8Array> = zipped ? unzipSync(bytes) : { 'agentica-custom.json': bytes };
+  const { 'agentica-custom.json': json, ...fonts } = files;
+  const custom = JSON.parse(strFromU8(json));
+  validate(custom);
+  expect(validate.errors).toBeNull();
+  return { custom, fonts };
 }
+
+const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 
 test.beforeEach(async ({ page }) => {
   const problems: string[] = [];
@@ -57,11 +74,11 @@ test.beforeEach(async ({ page }) => {
   expect(problems).toEqual([]);
 });
 
-test('garde Atkinson par défaut et exporte un fichier sans changement', async ({ page }) => {
+test('garde Atkinson par défaut et n’exporte rien', async ({ page }) => {
   expect(await previewFont(page)).toContain('Atkinson Hyperlegible');
   await expect(page.getByText('Vous remplacez une police')).toHaveCount(0);
-  const file = await exported(page);
-  expect(file).toMatchObject({ format: 'agentica-customisation', status: 'provisional', changes: [], decisions: [] });
+  await expect(page.getByText('Rien à exporter')).toBeVisible();
+  await expect(exportButton(page)).toHaveCount(0);
 });
 
 test('applique une police Google dans l’aperçu seulement, puis l’exporte', async ({ page }) => {
@@ -78,15 +95,23 @@ test('applique une police Google dans l’aperçu seulement, puis l’exporte', 
 
   await expect(page.getByText('Vous remplacez une police choisie pour la basse vision')).toBeVisible();
   await page.getByLabel('Raison du changement (facultatif)').fill('Police de notre marque');
-  const file = await exported(page);
-  expect(file.changes[0]).toMatchObject({
-    token: 'primitive.fontFamily.base',
-    $value: "'Lexend', system-ui, sans-serif",
-    previousValue: "'Atkinson Hyperlegible', system-ui, sans-serif",
-    source: { kind: 'google-fonts', family: 'Lexend', weights: [400, 500, 700, 800] },
-    warnings: [],
+  await fillOrganisation(page);
+  const { custom } = await exported(page);
+  expect(custom.organisation).toEqual({ name: 'Coopérative fictive', systemName: 'Varech DS' });
+  expect(custom.fonts.base).toEqual({
+    family: 'Lexend',
+    fallback: ['system-ui', 'sans-serif'],
+    source: 'google',
+    weights: ['400', '500', '700', '800'],
   });
-  expect(file.decisions[0]).toMatchObject({ supersedes: 'ADR-021', rationale: 'Police de notre marque' });
+  expect(custom.decisions).toEqual([
+    {
+      topic: 'fonts',
+      choice: 'Lexend remplace Atkinson Hyperlegible',
+      reason: 'Police de notre marque',
+      decidedBy: 'Direction du design',
+    },
+  ]);
 });
 
 test('cherche une autre police avec Entrée et signale l’absence de gras', async ({ page }) => {
@@ -104,9 +129,10 @@ test('cherche une autre police avec Entrée et signale l’absence de gras', asy
   await name.press('Enter');
   await expect.poll(() => previewFont(page)).toContain('Pacifico');
   await expect(page.getByText("Cette police n'a pas de gras")).toBeVisible();
-  const file = await exported(page);
-  expect(file.changes[0].warnings).toEqual(['no-bold-weight']);
-  expect(file.decisions[0].rationale).toBeNull();
+  await fillOrganisation(page);
+  const { custom } = await exported(page);
+  expect(custom.fonts.base.weights).toEqual(['400']);
+  expect(custom.decisions[0].reason).toBeNull();
 });
 
 test('distingue une panne de réseau d’une police inconnue', async ({ page }) => {
@@ -125,19 +151,16 @@ test('applique des fichiers de police et exporte leur empreinte', async ({ page 
   await expect(page.getByText("Cette police n'a pas de gras")).toHaveCount(0);
   await expect.poll(() => previewFont(page)).toContain('agentica-apercu');
 
-  await page.getByRole('textbox', { name: 'Nom de la police' }).fill('Ma Marque');
-  await acceptLicence(page);
-  const file = await exported(page);
-  const sha256 = (path: string) => createHash('sha256').update(readFileSync(path)).digest('hex');
-  expect(file.changes[0].$value).toBe("'Ma Marque', system-ui, sans-serif");
-  expect(file.changes[0].source).toMatchObject({
-    kind: 'file',
-    licenceConfirmed: true,
-    files: [
-      { weight: '400', format: 'woff2', variable: false, sha256: sha256(REGULAR) },
-      { weight: '700', format: 'woff2', variable: false, sha256: sha256(BOLD) },
-    ],
-  });
+  await field(page, 'Nom de la police').fill('Ma Marque');
+  await field(page, 'Licence de la police').fill('OFL-1.1');
+  await fillOrganisation(page);
+  const { custom, fonts } = await exported(page);
+  expect(custom.fonts.base).toMatchObject({ family: 'Ma Marque', source: 'file', license: 'OFL-1.1', weights: ['400', '700'] });
+  expect(custom.fonts.base.files).toEqual([
+    { path: 'fonts/ma-marque-400.woff2', weight: '400', style: 'normal', sha256: sha256(readFileSync(REGULAR)) },
+    { path: 'fonts/ma-marque-700.woff2', weight: '700', style: 'normal', sha256: sha256(readFileSync(BOLD)) },
+  ]);
+  for (const file of custom.fonts.base.files) expect(sha256(fonts[file.path])).toBe(file.sha256);
 });
 
 test('reconnaît une police variable', async ({ page }) => {
@@ -145,9 +168,11 @@ test('reconnaît une police variable', async ({ page }) => {
   await page.getByLabel('Police normale').setInputFiles(VARIABLE);
   await expect.poll(() => previewFont(page)).toContain('agentica-apercu');
   await expect(page.getByText("Cette police n'a pas de gras")).toHaveCount(0);
-  await acceptLicence(page);
-  const file = await exported(page);
-  expect(file.changes[0].source.files).toMatchObject([{ weight: '400 800', variable: true }]);
+  await field(page, 'Licence de la police').fill('OFL-1.1');
+  await fillOrganisation(page);
+  const { custom, fonts } = await exported(page);
+  expect(custom.fonts.base.weights).toEqual(['400', '500', '700', '800']);
+  expect(Object.keys(fonts)).toEqual([custom.fonts.base.files[0].path]);
 });
 
 test('refuse un fichier illisible et bloque l’export incomplet', async ({ page }) => {
@@ -162,8 +187,15 @@ test('refuse un fichier illisible et bloque l’export incomplet', async ({ page
   await page.getByLabel('Police normale').setInputFiles(REGULAR);
   await expect(page.getByText('atkinson-hyperlegible-latin-400-normal.woff2')).toBeVisible();
   await exportButton(page).click();
-  await expect(page.getByText('Confirmez que votre organisation')).toBeVisible();
-  await expect(page.getByRole('checkbox')).toBeFocused();
+  await expect(page.getByText('Indiquez la licence')).toBeVisible();
+  await expect(field(page, 'Licence de la police')).toBeFocused();
+
+  await field(page, 'Licence de la police').fill('OFL-1.1');
+  await fillOrganisation(page);
+  await field(page, 'Nom de votre système de design').fill('Agentica Varech');
+  await exportButton(page).click();
+  await expect(page.getByText('Choisissez un nom sans « Agentica »')).toBeVisible();
+  await expect(field(page, 'Nom de votre système de design')).toBeFocused();
 });
 
 test('change le thème de l’aperçu sans changer celui de l’application', async ({ page }) => {
@@ -177,18 +209,26 @@ test('se parcourt entièrement au clavier', async ({ page }) => {
   await radio(page, `Garder Atkinson Hyperlegible`).focus();
   await page.keyboard.press('ArrowDown');
   await expect(radio(page, 'Prendre une police Google Fonts')).toBeChecked();
+  // The new group becomes reachable once its radios have rendered, a few milliseconds later.
+  await expect(radio(page, 'Lexend')).toHaveAttribute('tabindex', '0');
   await page.keyboard.press('Tab');
+  await expect(radio(page, 'Lexend')).toBeFocused();
   await page.keyboard.press('Space');
   await expect(radio(page, 'Lexend')).toBeChecked();
   await expect.poll(() => previewFont(page)).toContain('Lexend');
   await page.keyboard.press('Tab');
   await expect(page.getByLabel('Raison du changement (facultatif)')).toBeFocused();
+  for (const name of ['Nom de votre organisation', 'Nom de votre système de design', 'Qui prend cette décision ?']) {
+    await page.keyboard.press('Tab');
+    await expect(field(page, name)).toBeFocused();
+    await page.keyboard.type('Varech');
+  }
   await page.keyboard.press('Tab');
   await expect(exportButton(page)).toBeFocused();
   const download = page.waitForEvent('download');
   await page.keyboard.press('Enter');
   await download;
-  await expect(page.getByText('agentica-customisation.json est téléchargé')).toBeVisible();
+  await expect(page.getByText('agentica-custom.json est téléchargé')).toBeVisible();
 });
 
 for (const theme of ['clair', 'sombre'] as const) {
