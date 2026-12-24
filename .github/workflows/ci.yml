@@ -17,6 +17,15 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      # Read-only copy, for the tests that apply a file. Same tokens as the installed package.
+      - uses: actions/checkout@v5
+        with:
+          repository: gnegreiros-ux/agentica-design-system
+          ref: b05572d719ae05d47fe82f87b796d8281b961c6e
+          path: agentica-copy
+          persist-credentials: false
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm test -- --trace off
+        env:
+          AGENTICA_PATH: agentica-copy

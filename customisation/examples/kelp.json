@@ -1,0 +1,377 @@
+{
+  "$schema": "../agentica-custom.schema.json",
+  "schemaVersion": "1.0.0",
+  "agentica": {
+    "tokensHash": "7e92ae701149",
+    "tokensVersion": "1.2.1"
+  },
+  "organisation": {
+    "name": "Kelp Cooperative (fictional)",
+    "systemName": "Kelp DS"
+  },
+  "naming": {
+    "prefix": "kelp",
+    "aliases": {
+      "structure": "short",
+      "custom": {
+        "cta": "component.button.primary.background"
+      }
+    }
+  },
+  "fonts": {
+    "base": {
+      "family": "Source Sans 3",
+      "fallback": [
+        "system-ui",
+        "sans-serif"
+      ],
+      "source": "google",
+      "weights": [
+        "400",
+        "500",
+        "700",
+        "800"
+      ],
+      "license": "OFL-1.1"
+    },
+    "mono": {
+      "family": "Source Code Pro",
+      "fallback": [
+        "ui-monospace",
+        "monospace"
+      ],
+      "source": "google",
+      "weights": [
+        "400",
+        "700"
+      ],
+      "license": "OFL-1.1"
+    }
+  },
+  "typeScale": {
+    "method": {
+      "basePx": 16,
+      "ratio": 1.25,
+      "roundToPx": 2
+    },
+    "fontSize": {
+      "xs": "0.75rem",
+      "sm": "0.875rem",
+      "base": "1rem",
+      "lg": "1.25rem",
+      "xl": "1.625rem",
+      "2xl": "2rem",
+      "3xl": "2.5rem",
+      "4xl": "3rem",
+      "5xl": "3.75rem",
+      "6xl": "4.75rem"
+    },
+    "lineHeight": {
+      "reading": "1.5",
+      "heading": "1.2",
+      "display": "1.1"
+    }
+  },
+  "colors": {
+    "palettes": {
+      "mulberry": {
+        "source": {
+          "type": "manual",
+          "name": "Kelp palette"
+        },
+        "light": {
+          "50": "#fbf4fb",
+          "100": "#f8e6f8",
+          "200": "#f1d0f2",
+          "300": "#e5aee8",
+          "400": "#d381d8",
+          "500": "#ba58c1",
+          "600": "#a03fa7",
+          "700": "#822e88",
+          "800": "#66256a",
+          "900": "#4e1f51",
+          "950": "#2a0c2c"
+        }
+      },
+      "stone": {
+        "source": {
+          "type": "library",
+          "name": "Tailwind CSS",
+          "version": "4.3.5",
+          "scale": "stone"
+        },
+        "light": {
+          "50": "#fafaf9",
+          "100": "#f5f5f4",
+          "200": "#e7e5e4",
+          "300": "#d6d3d1",
+          "400": "#a6a09b",
+          "500": "#79716b",
+          "600": "#57534d",
+          "700": "#44403b",
+          "800": "#292524",
+          "900": "#1c1917",
+          "950": "#0c0a09"
+        }
+      },
+      "lagoon": {
+        "source": {
+          "type": "library",
+          "name": "Tailwind CSS",
+          "version": "4.3.5",
+          "scale": "cyan"
+        },
+        "light": {
+          "50": "#ecfeff",
+          "100": "#cefafe",
+          "200": "#a2f4fd",
+          "300": "#53eafd",
+          "400": "#00d3f2",
+          "500": "#00b8db",
+          "600": "#0092b8",
+          "700": "#007595",
+          "800": "#005f78",
+          "900": "#104e64",
+          "950": "#053345"
+        }
+      }
+    },
+    "semantic": {
+      "color.action.primary": {
+        "light": "{primitive.color.mulberry.600}",
+        "dark": "{primitive.color.mulberry.300}"
+      },
+      "color.action.primary-text": {
+        "light": "{primitive.color.mulberry.700}",
+        "dark": "{primitive.color.mulberry.300}"
+      },
+      "color.action.primary-hover": {
+        "light": "{primitive.color.mulberry.800}",
+        "dark": "{primitive.color.mulberry.200}"
+      },
+      "color.action.primary-disabled": {
+        "light": "{primitive.color.stone.300}",
+        "dark": "{primitive.color.stone.700}"
+      },
+      "color.background.page": {
+        "light": "{primitive.color.stone.50}",
+        "dark": "{primitive.color.stone.950}"
+      },
+      "color.background.surface": {
+        "light": "{primitive.color.neutral.0}",
+        "dark": "{primitive.color.stone.900}"
+      },
+      "color.background.surface-raised": {
+        "light": "{primitive.color.neutral.0}",
+        "dark": "{primitive.color.stone.800}"
+      },
+      "color.background.subtle": {
+        "light": "{primitive.color.stone.100}",
+        "dark": "{primitive.color.stone.800}"
+      },
+      "color.background.hover": {
+        "light": "{primitive.color.stone.100}",
+        "dark": "{primitive.color.stone.800}"
+      },
+      "color.background.inverse": {
+        "light": "{primitive.color.stone.950}",
+        "dark": "{primitive.color.stone.950}"
+      },
+      "color.background.inverse-raised": {
+        "light": "{primitive.color.stone.800}",
+        "dark": "{primitive.color.stone.800}"
+      },
+      "color.background.code": {
+        "light": "{primitive.color.stone.900}",
+        "dark": "{primitive.color.stone.900}"
+      },
+      "color.background.code-raised": {
+        "light": "{primitive.color.stone.700}",
+        "dark": "{primitive.color.stone.700}"
+      },
+      "color.background.code-raised-hover": {
+        "light": "{primitive.color.stone.600}",
+        "dark": "{primitive.color.stone.600}"
+      },
+      "color.text.primary": {
+        "light": "{primitive.color.stone.900}",
+        "dark": "{primitive.color.stone.100}"
+      },
+      "color.text.secondary": {
+        "light": "{primitive.color.stone.600}",
+        "dark": "{primitive.color.stone.300}"
+      },
+      "color.text.disabled": {
+        "light": "{primitive.color.stone.500}",
+        "dark": "{primitive.color.stone.500}"
+      },
+      "color.text.on-code": {
+        "light": "{primitive.color.stone.200}",
+        "dark": "{primitive.color.stone.200}"
+      },
+      "color.text.on-code-muted": {
+        "light": "{primitive.color.stone.400}",
+        "dark": "{primitive.color.stone.400}"
+      },
+      "color.text.on-code-strong": {
+        "light": "{primitive.color.stone.50}",
+        "dark": "{primitive.color.stone.50}"
+      },
+      "color.text.on-action": {
+        "light": "{primitive.color.neutral.0}",
+        "dark": "{primitive.color.mulberry.950}"
+      },
+      "color.icon.inline": {
+        "light": "{primitive.color.stone.900}",
+        "dark": "{primitive.color.stone.100}"
+      },
+      "color.icon.control": {
+        "light": "{primitive.color.stone.600}",
+        "dark": "{primitive.color.stone.300}"
+      },
+      "color.icon.nav": {
+        "light": "{primitive.color.stone.600}",
+        "dark": "{primitive.color.stone.300}"
+      },
+      "color.border.default": {
+        "light": "{primitive.color.stone.200}",
+        "dark": "{primitive.color.stone.800}"
+      },
+      "color.border.control": {
+        "light": "{primitive.color.stone.500}",
+        "dark": "{primitive.color.stone.400}"
+      },
+      "color.border.focus": {
+        "light": "{primitive.color.mulberry.600}",
+        "dark": "{primitive.color.mulberry.300}"
+      },
+      "color.border.strong": {
+        "light": "{primitive.color.stone.300}",
+        "dark": "{primitive.color.stone.700}"
+      },
+      "color.control.track-off": {
+        "light": "{primitive.color.stone.500}",
+        "dark": "{primitive.color.stone.500}"
+      },
+      "color.control.track-off-hover": {
+        "light": "{primitive.color.stone.600}",
+        "dark": "{primitive.color.stone.400}"
+      },
+      "color.illustration.ink": {
+        "light": "{primitive.color.stone.900}",
+        "dark": "{primitive.color.stone.950}"
+      },
+      "color.illustration.accent": {
+        "light": "{primitive.color.lagoon.500}",
+        "dark": "{primitive.color.lagoon.500}"
+      },
+      "color.illustration.brand": {
+        "light": "{primitive.color.mulberry.500}",
+        "dark": "{primitive.color.mulberry.500}"
+      },
+      "color.illustration.neutral": {
+        "light": "{primitive.color.stone.400}",
+        "dark": "{primitive.color.stone.400}"
+      },
+      "color.illustration.surface": {
+        "light": "{primitive.color.stone.100}",
+        "dark": "{primitive.color.stone.100}"
+      },
+      "color.brand.primary": {
+        "light": "{primitive.color.mulberry.500}",
+        "dark": "{primitive.color.mulberry.300}"
+      },
+      "color.brand.primary-hover": {
+        "light": "{primitive.color.mulberry.600}",
+        "dark": "{primitive.color.mulberry.200}"
+      },
+      "color.brand.primary-text": {
+        "light": "{primitive.color.mulberry.800}",
+        "dark": "{primitive.color.mulberry.300}"
+      },
+      "color.brand.primary-subtle": {
+        "light": "{primitive.color.mulberry.100}",
+        "dark": "{primitive.color.mulberry.950}"
+      },
+      "color.brand.accent": {
+        "light": "{primitive.color.lagoon.500}",
+        "dark": "{primitive.color.lagoon.400}"
+      },
+      "color.brand.accent-hover": {
+        "light": "{primitive.color.lagoon.600}",
+        "dark": "{primitive.color.lagoon.300}"
+      },
+      "color.brand.accent-subtle": {
+        "light": "{primitive.color.lagoon.100}",
+        "dark": "{primitive.color.lagoon.950}"
+      },
+      "color.brand.accent-text": {
+        "light": "{primitive.color.lagoon.800}",
+        "dark": "{primitive.color.lagoon.300}"
+      },
+      "color.brand.secondary": {
+        "light": "{primitive.color.stone.800}",
+        "dark": "{primitive.color.stone.700}"
+      },
+      "color.brand.secondary-hover": {
+        "light": "{primitive.color.stone.700}",
+        "dark": "{primitive.color.stone.600}"
+      },
+      "color.brand.secondary-text": {
+        "light": "{primitive.color.stone.800}",
+        "dark": "{primitive.color.stone.200}"
+      },
+      "color.brand.tertiary": {
+        "light": "{primitive.color.stone.500}",
+        "dark": "{primitive.color.stone.500}"
+      }
+    },
+    "retired": [
+      "teal",
+      "crimson",
+      "bronze",
+      "slate",
+      "mauve"
+    ],
+    "themeRoles": {
+      "primary": "mulberry",
+      "neutral": "stone",
+      "secondary": "lagoon"
+    }
+  },
+  "components": {
+    "button.primary.radius": "{semantic.radius.pill}"
+  },
+  "decisions": [
+    {
+      "topic": "colors",
+      "choice": "Mulberry as the brand color, Tailwind stone neutrals, Radix feedback colors kept",
+      "reason": "Existing identity. Feedback colors stay recognisable and already checked.",
+      "decidedBy": "Fictional brand (trial)"
+    },
+    {
+      "topic": "fonts",
+      "choice": "Source Sans 3 and Source Code Pro",
+      "reason": "Four real weights (400 to 800) and a free license.",
+      "decidedBy": "Fictional brand (trial)"
+    },
+    {
+      "topic": "typeScale",
+      "choice": "Ratio 1.25 instead of 1.2",
+      "reason": "Stronger heading contrast on editorial pages.",
+      "decidedBy": "Fictional brand (trial)"
+    },
+    {
+      "topic": "components",
+      "choice": "Pill-shaped primary button",
+      "reason": "Shape already used in the brand products.",
+      "decidedBy": "Fictional brand (trial)"
+    },
+    {
+      "topic": "naming",
+      "choice": "Prefix kelp and short aliases",
+      "reason": "Avoids a collision with another site that loads Agentica, with shorter names for product teams.",
+      "decidedBy": "Fictional brand (trial)"
+    }
+  ]
+}

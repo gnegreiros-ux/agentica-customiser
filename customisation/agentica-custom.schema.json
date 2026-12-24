@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://agentica.design/schemas/customisation/1.0.0.json",
   "title": "Agentica customisation file",
-  "description": "Choices made by an organisation to customise a local copy of Agentica. Generated from tokens/*.json at 1690dad. Whatever is absent keeps the Agentica value.",
+  "description": "Choices made by an organisation to customise a local copy of Agentica. Generated from @agentica-ds/tokens 1.2.1. Whatever is absent keeps the Agentica value.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -16,16 +16,16 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "commit": {
-          "const": "1690dad",
-          "description": "Commit the token names come from. Another commit needs a regenerated schema."
+        "tokensHash": {
+          "const": "7e92ae701149",
+          "description": "Fingerprint of the token files this schema was generated from. Other tokens need a regenerated schema."
         },
         "tokensVersion": {
           "const": "1.2.1"
         }
       },
       "required": [
-        "commit",
+        "tokensHash",
         "tokensVersion"
       ]
     },

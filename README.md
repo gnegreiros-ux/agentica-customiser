@@ -18,6 +18,7 @@ To use an installed Chromium: `CHROMIUM_PATH=/path/to/chromium npm test`.
 | `src/app/font` | Typeface choice: Google Fonts or files |
 | `src/app/preview` | Specimen and components, in an iframe |
 | `src/app/export` | Exported file |
+| `customisation` | Schema of the exported file, and the script that applies it to a copy of Agentica |
 | `src/app/core` | Form directives copied from Agentica's `framework-examples/angular-app` |
 | `docs/gaps` | What Agentica lacks |
 
@@ -26,8 +27,8 @@ To use an installed Chromium: `CHROMIUM_PATH=/path/to/chromium npm test`.
 - **The preview is an iframe.** Semantic tokens are resolved at the root of the document, so changing a
   primitive on a section has no effect. The iframe has its own root.
 - **The format is a proposal, not approved yet.** The export is `agentica-custom.json`, or
-  `agentica-custom.zip` with supplied fonts. The tests validate it with `tests/agentica-custom.schema.json`,
-  generated for one version of Agentica. A variable font is listed with a weight range, `400 800`.
+  `agentica-custom.zip` with supplied fonts. The tests validate it with
+  `customisation/agentica-custom.schema.json`, generated from the installed `@agentica-ds/tokens`. A variable font is listed with a weight range, `400 800`.
 - **Privacy.** Font files stay in the browser. Google is contacted only when someone loads
   a Google font by name.
 - **Google Fonts errors.** An unknown font gets an answer without CORS headers, exactly like a network

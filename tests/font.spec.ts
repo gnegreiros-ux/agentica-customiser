@@ -40,7 +40,7 @@ const radio = (page: Page, name: string) => page.getByRole('radio', { name, exac
 const exportButton = (page: Page) => page.getByRole('button', { name: 'Export file' });
 const field = (page: Page, name: string) => page.getByRole('textbox', { name });
 const validate = new Ajv2020({ allErrors: true, strict: false }).compile(
-  JSON.parse(readFileSync('tests/agentica-custom.schema.json', 'utf8')),
+  JSON.parse(readFileSync('customisation/agentica-custom.schema.json', 'utf8')),
 );
 
 async function loadGoogleFont(page: Page, name: string) {
