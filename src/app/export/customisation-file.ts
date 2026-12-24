@@ -34,33 +34,39 @@ const slug = (family: string): string =>
     .replace(/^-|-$/g, '')
     .toLowerCase() || 'police';
 
-/** Font entries of the JSON, and the bytes to put at each path. */
+/** Font entries of the JSON, the weights they serve, and the bytes to put at each path. */
 function filesOf(choice: Extract<FontChoice, { kind: 'file' }>) {
   const { family, regular, bold } = choice;
   const entries: FileEntry[] = [];
+  const weights: number[] = [];
   const contents: Record<string, Uint8Array> = {};
-  const add = (file: typeof regular, label: string, weights: readonly number[]): void => {
+  const add = (file: typeof regular, label: string, served: readonly number[]): void => {
     const path = `fonts/${slug(family)}-${label}.${file.format}`;
     contents[path] = new Uint8Array(file.data);
-    // A variable font is listed once per weight it serves: the schema has no weight range.
-    for (const weight of weights) {
-      entries.push({ path, weight: String(weight), style: 'normal', sha256: file.sha256 });
-    }
+    // A variable font serves a range, written as in CSS: "400 800".
+    const weight = [...new Set([served[0], served.at(-1)])].join(' ');
+    entries.push({ path, weight, style: 'normal', sha256: file.sha256 });
+    weights.push(...served);
   };
   if (regular.variable) add(regular, 'variable', bold ? [400, 500] : WEIGHTS);
   else add(regular, '400', [400]);
   if (bold) add(bold, '700', [700]);
-  return { entries, contents };
+  return { entries, contents, weights: weights.map(String) };
 }
 
-function fontOf(choice: ReplacingChoice, entries: readonly FileEntry[], licence: string) {
+function fontOf(
+  choice: ReplacingChoice,
+  entries: readonly FileEntry[],
+  weights: readonly string[],
+  licence: string,
+) {
   const common = { family: choice.family, fallback: ['system-ui', 'sans-serif'] };
   return choice.kind === 'google'
-    ? { ...common, source: 'google', weights: choice.weights.map(String) }
+    ? { ...common, source: 'google', weights }
     : {
         ...common,
         source: 'file',
-        weights: entries.map((entry) => entry.weight),
+        weights,
         license: licence.trim(),
         files: entries,
       };
@@ -68,13 +74,15 @@ function fontOf(choice: ReplacingChoice, entries: readonly FileEntry[], licence:
 
 /** A JSON file, or a zip with the JSON and the fonts when the organisation supplies them. */
 export function buildExport(choice: ReplacingChoice, details: ExportDetails): { name: string; blob: Blob } {
-  const { entries, contents } =
-    choice.kind === 'file' ? filesOf(choice) : { entries: [], contents: {} };
+  const { entries, contents, weights } =
+    choice.kind === 'file'
+      ? filesOf(choice)
+      : { entries: [], contents: {}, weights: choice.weights.map(String) };
   const customisation = {
     schemaVersion: SCHEMA_VERSION,
     agentica: AGENTICA,
     organisation: { name: details.organisation.trim(), systemName: details.systemName.trim() },
-    fonts: { base: fontOf(choice, entries, details.licence) },
+    fonts: { base: fontOf(choice, entries, weights, details.licence) },
     decisions: [
       {
         topic: 'fonts',

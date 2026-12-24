@@ -172,6 +172,7 @@ test('reconnaît une police variable', async ({ page }) => {
   await fillOrganisation(page);
   const { custom, fonts } = await exported(page);
   expect(custom.fonts.base.weights).toEqual(['400', '500', '700', '800']);
+  expect(custom.fonts.base.files).toMatchObject([{ path: 'fonts/lexend-latin-wght-variable.woff2', weight: '400 800' }]);
   expect(Object.keys(fonts)).toEqual([custom.fonts.base.files[0].path]);
 });
 
