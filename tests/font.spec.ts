@@ -221,6 +221,8 @@ test('works from the keyboard alone', async ({ page }) => {
   await radio(page, 'Atkinson Hyperlegible').focus();
   await page.keyboard.press('ArrowDown');
   await expect(radio(page, 'A Google font')).toBeChecked();
+  // The field appears within a few frames, which a script can outrun but a person cannot.
+  await expect(field(page, 'Font name')).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(field(page, 'Font name')).toBeFocused();
   await page.keyboard.type('Lexend');
