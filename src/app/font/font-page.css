@@ -82,12 +82,6 @@ form {
   gap: var(--agtc-semantic-space-component-padding-md);
 }
 
-/* Every suggestion is shown in its own typeface: the list is already a comparison. */
-.name {
-  font-size: var(--agtc-semantic-typography-heading-3-size);
-  line-height: var(--agtc-semantic-typography-heading-3-line-height);
-}
-
 .row {
   display: flex;
   flex-wrap: wrap;

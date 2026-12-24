@@ -2,10 +2,20 @@
   <div class="rail">
     <header>
       <a class="brand" href="/">
-        <img [src]="theme() === 'dark' ? 'assets/logo-color-white.svg' : 'assets/logo-color.svg'" alt="" height="28" width="28" />
+        <img
+          [src]="theme() === 'dark' ? 'assets/logo-color-white.svg' : 'assets/logo-color.svg'"
+          alt=""
+          height="28"
+          width="28"
+        />
         Customize Agentica
       </a>
-      <agtc-segmented label="Theme" [options]="themes" [value]="theme()" (change)="pickTheme($event)"></agtc-segmented>
+      <agtc-segmented
+        label="Theme"
+        [options]="themes"
+        [value]="theme()"
+        (change)="pickTheme($event)"
+      ></agtc-segmented>
     </header>
 
     <main>
@@ -16,102 +26,88 @@
 
       <form [formGroup]="form" (submit)="submit($event)" novalidate aria-label="Typeface">
         <div class="group">
-          <agtc-radio-group
-            class="typefaces"
-            formControlName="typeface"
-            label="Typeface"
-            aria-describedby="google-hint"
-            [attr.data-invalid]="!!errors().google && typeface() !== values.other"
-          >
-            <agtc-radio [value]="values.default">
-              <span class="name">{{ defaultFamily }}</span>
-            </agtc-radio>
-            @for (name of suggested; track name) {
-              <agtc-radio [value]="name">
-                <span class="name" [style.font-family]="stack(name)">{{ name }}</span>
-              </agtc-radio>
-            }
-            <agtc-radio [value]="values.other">Another Google font</agtc-radio>
+          <agtc-radio-group class="typefaces" formControlName="typeface" label="Typeface">
+            <agtc-radio [value]="values.default">{{ defaultFamily }}</agtc-radio>
+            <agtc-radio [value]="values.google">A Google font</agtc-radio>
             <agtc-radio [value]="values.file">My own font files</agtc-radio>
           </agtc-radio-group>
-          <p class="detail" id="google-hint">
-            {{ defaultFamily }} is Agentica's current typeface. The others load from Google, which receives
-            your IP address.
-          </p>
-          <span role="alert" [class.visually-hidden]="!errors().google || typeface() === values.other">
-            <span class="error">{{ typeface() === values.other ? '' : errors().google }}</span>
-          </span>
           @if (previewFailed()) {
             <agtc-banner variant="danger" live="polite">
-              The preview could not load this font. Check your connection, then choose it again.
+              The preview could not load this font. Check your connection, then try again.
             </agtc-banner>
           }
-        </div>
 
-        @if (typeface() === values.other) {
-          <div class="group">
-            <agtc-input
-            formControlName="otherName"
-            label="Font name"
-            helper-text="Exactly as on Google Fonts, capitals included."
-            required
-            [invalid]="!!errors().google"
-            [errorMessage]="errors().google ?? ''"
-            [attr.data-invalid]="!!errors().google"
-          ></agtc-input>
-            <div class="row">
-              <agtc-button variant="secondary" loading-label="Loading font" [loading]="searching()" (agtc-click)="searchOther()">
-                Load font
-              </agtc-button>
-              <agtc-link href="https://fonts.google.com" external>Browse Google Fonts</agtc-link>
+          @if (typeface() === values.google) {
+            <div class="group">
+              <agtc-input
+                formControlName="googleName"
+                label="Font name"
+                helper-text="As on Google Fonts, for example Work Sans."
+                required
+                [invalid]="!!errors().google"
+                [errorMessage]="errors().google ?? ''"
+                [attr.data-invalid]="!!errors().google"
+              ></agtc-input>
+              <div class="row">
+                <agtc-button
+                  variant="secondary"
+                  loading-label="Loading font"
+                  [loading]="searching()"
+                  (agtc-click)="searchGoogle()"
+                >
+                  Load font
+                </agtc-button>
+                <agtc-link href="https://fonts.google.com" external>Browse Google Fonts</agtc-link>
+              </div>
+              <p class="detail">Google receives your IP address when you load a font.</p>
             </div>
-          </div>
-        }
+          }
 
-        @if (typeface() === values.file) {
-          <div class="group">
-            <p>Your files stay in this browser until you export them.</p>
-            <app-file-field
-              #regularField
-              label="Regular (weight 400)"
-              hint="WOFF2, TTF or OTF. A variable font covers every weight."
-              accept=".woff2,.ttf,.otf"
-              [required]="true"
-              [fileName]="files().regular?.name ?? ''"
-              [error]="errors().regular ?? ''"
-              (picked)="pickFile('regular', $event)"
-            />
-            <app-file-field
-              label="Bold (weight 700, optional)"
-              hint="Used for headings and buttons."
-              accept=".woff2,.ttf,.otf"
-              [fileName]="files().bold?.name ?? ''"
-              [error]="errors().bold ?? ''"
-              (picked)="pickFile('bold', $event)"
-            />
-            @if (files().bold || errors().bold) {
-              <div><agtc-button variant="ghost" (agtc-click)="removeBold()">Remove bold</agtc-button></div>
-            }
-            <agtc-input
-            formControlName="family"
-            label="Font name"
-            helper-text="Written into your tokens."
-            required
-            [invalid]="!!errors().family"
-            [errorMessage]="errors().family ?? ''"
-            [attr.data-invalid]="!!errors().family"
-          ></agtc-input>
-            <agtc-input
-            formControlName="licence"
-            label="Font license"
-            helper-text="It must allow web use. For example OFL-1.1, or a commercial license."
-            required
-            [invalid]="!!errors().licence"
-            [errorMessage]="errors().licence ?? ''"
-            [attr.data-invalid]="!!errors().licence"
-          ></agtc-input>
-          </div>
-        }
+          @if (typeface() === values.file) {
+            <div class="group">
+              <p>Your files stay in this browser until you export them.</p>
+              <app-file-field
+                #regularField
+                label="Regular (weight 400)"
+                hint="WOFF2, TTF or OTF. A variable font covers every weight."
+                accept=".woff2,.ttf,.otf"
+                [required]="true"
+                [fileName]="files().regular?.name ?? ''"
+                [error]="errors().regular ?? ''"
+                (picked)="pickFile('regular', $event)"
+              />
+              <app-file-field
+                label="Bold (weight 700, optional)"
+                hint="Used for headings and buttons."
+                accept=".woff2,.ttf,.otf"
+                [fileName]="files().bold?.name ?? ''"
+                [error]="errors().bold ?? ''"
+                (picked)="pickFile('bold', $event)"
+              />
+              @if (files().bold || errors().bold) {
+                <div><agtc-button variant="ghost" (agtc-click)="removeBold()">Remove bold</agtc-button></div>
+              }
+              <agtc-input
+                formControlName="family"
+                label="Font name"
+                helper-text="Written into your tokens."
+                required
+                [invalid]="!!errors().family"
+                [errorMessage]="errors().family ?? ''"
+                [attr.data-invalid]="!!errors().family"
+              ></agtc-input>
+              <agtc-input
+                formControlName="licence"
+                label="Font license"
+                helper-text="It must allow web use. For example OFL-1.1, or a commercial license."
+                required
+                [invalid]="!!errors().licence"
+                [errorMessage]="errors().licence ?? ''"
+                [attr.data-invalid]="!!errors().licence"
+              ></agtc-input>
+            </div>
+          }
+        </div>
 
         <div class="group">
           <h2>Export for your agent</h2>
@@ -123,32 +119,32 @@
               {{ typeface() === values.file ? 'The zip includes your fonts.' : '' }}
             </p>
             <agtc-input
-            formControlName="organisation"
-            label="Organization"
-            helper-text="Recorded in the exported file."
-            required
-            [invalid]="!!errors().organisation"
-            [errorMessage]="errors().organisation ?? ''"
-            [attr.data-invalid]="!!errors().organisation"
-          ></agtc-input>
+              formControlName="organisation"
+              label="Organization"
+              helper-text="Recorded in the exported file."
+              required
+              [invalid]="!!errors().organisation"
+              [errorMessage]="errors().organisation ?? ''"
+              [attr.data-invalid]="!!errors().organisation"
+            ></agtc-input>
             <agtc-input
-            formControlName="systemName"
-            label="Design system name"
-            helper-text="It can't include “Agentica”, which is a trademark."
-            required
-            [invalid]="!!errors().systemName"
-            [errorMessage]="errors().systemName ?? ''"
-            [attr.data-invalid]="!!errors().systemName"
-          ></agtc-input>
+              formControlName="systemName"
+              label="Design system name"
+              helper-text="It can't include “Agentica”, which is a trademark."
+              required
+              [invalid]="!!errors().systemName"
+              [errorMessage]="errors().systemName ?? ''"
+              [attr.data-invalid]="!!errors().systemName"
+            ></agtc-input>
             <agtc-input
-            formControlName="decidedBy"
-            label="Decided by"
-            helper-text="A name or a role, kept in the decision record."
-            required
-            [invalid]="!!errors().decidedBy"
-            [errorMessage]="errors().decidedBy ?? ''"
-            [attr.data-invalid]="!!errors().decidedBy"
-          ></agtc-input>
+              formControlName="decidedBy"
+              label="Decided by"
+              helper-text="A name or a role, kept in the decision record."
+              required
+              [invalid]="!!errors().decidedBy"
+              [errorMessage]="errors().decidedBy ?? ''"
+              [attr.data-invalid]="!!errors().decidedBy"
+            ></agtc-input>
             <agtc-input
               formControlName="rationale"
               label="Reason (optional)"

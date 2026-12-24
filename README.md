@@ -28,8 +28,8 @@ To use an installed Chromium: `CHROMIUM_PATH=/path/to/chromium npm test`.
 - **The format is a proposal, not approved yet.** The export is `agentica-custom.json`, or
   `agentica-custom.zip` with supplied fonts. The tests validate it with `tests/agentica-custom.schema.json`,
   generated for one version of Agentica. A variable font is listed with a weight range, `400 800`.
-- **Privacy.** Font files stay in the browser. The app hosts the regular weight of the suggested fonts, so
-  Google is contacted only once a Google font is chosen.
+- **Privacy.** Font files stay in the browser. Google is contacted only when someone loads
+  a Google font by name.
 - **Google Fonts errors.** An unknown font gets an answer without CORS headers, exactly like a network
   failure. The app then checks a known font to tell the two apart. The browser console shows a harmless CORS
   error.

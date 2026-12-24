@@ -43,6 +43,12 @@ const validate = new Ajv2020({ allErrors: true, strict: false }).compile(
   JSON.parse(readFileSync('tests/agentica-custom.schema.json', 'utf8')),
 );
 
+async function loadGoogleFont(page: Page, name: string) {
+  await radio(page, 'A Google font').click();
+  await field(page, 'Font name').fill(name);
+  await field(page, 'Font name').press('Enter');
+}
+
 async function fillOrganization(page: Page) {
   await field(page, 'Organization').fill('Kelp Cooperative');
   await field(page, 'Design system name').fill('Kelp DS');
@@ -79,21 +85,28 @@ test('starts on Atkinson, with nothing to export', async ({ page }) => {
   await expect(exportButton(page)).toHaveCount(0);
 });
 
-test('shows every suggestion in its own typeface without contacting Google', async ({ page }) => {
+test('offers three choices and contacts Google only to load a named font', async ({ page }) => {
   const requests = await stubGoogle(page);
   await page.reload();
   await expect(preview(page).locator('h1')).toBeVisible();
-  for (const name of ['Lexend', 'Figtree', 'Source Sans 3', 'Bricolage Grotesque', 'Newsreader']) {
-    await expect
-      .poll(() => page.evaluate((family) => [...document.fonts].some((f) => f.family.replace(/["']/g, '') === family && f.status === 'loaded'), name))
-      .toBe(true);
-  }
+  await expect(page.getByRole('radio')).toHaveCount(3);
+  await radio(page, 'A Google font').click();
+  await field(page, 'Font name').fill('Lexend');
   expect(requests).toEqual([]);
+  await page.getByRole('button', { name: 'Load font' }).click();
+  await expect(preview(page).locator('h1')).toHaveText('Lexend');
+  expect(requests.length).toBeGreaterThan(0);
+});
+
+test('accepts a Google font name typed without capitals', async ({ page }) => {
+  await stubGoogle(page);
+  await loadGoogleFont(page, 'lexend');
+  await expect(preview(page).locator('h1')).toHaveText('Lexend');
 });
 
 test('applies a Google font to the preview only, then exports it', async ({ page }) => {
   await stubGoogle(page);
-  await radio(page, 'Lexend').click();
+  await loadGoogleFont(page, 'Lexend');
   await expect(preview(page).locator('h1')).toHaveText('Lexend');
   expect(await previewFont(page)).toContain('Lexend');
   // Inside a component, through its shadow DOM, and really loaded.
@@ -124,7 +137,7 @@ test('applies a Google font to the preview only, then exports it', async ({ page
 
 test('finds another font with Enter and says when it has no bold', async ({ page }) => {
   await stubGoogle(page);
-  await radio(page, 'Another Google font').click();
+  await radio(page, 'A Google font').click();
   const name = field(page, 'Font name');
   await name.fill('Unknown Font');
   await name.press('Enter');
@@ -143,7 +156,7 @@ test('finds another font with Enter and says when it has no bold', async ({ page
 
 test('tells a network failure from an unknown font', async ({ page }) => {
   await stubGoogle(page, 'offline');
-  await radio(page, 'Lexend').click();
+  await loadGoogleFont(page, 'Lexend');
   await expect(page.getByText('Google Fonts is not responding')).toBeVisible();
   expect(await previewFont(page)).toContain('Atkinson');
 });
@@ -207,8 +220,16 @@ test('works from the keyboard alone', async ({ page }) => {
   await stubGoogle(page);
   await radio(page, 'Atkinson Hyperlegible').focus();
   await page.keyboard.press('ArrowDown');
-  await expect(radio(page, 'Lexend')).toBeChecked();
+  await expect(radio(page, 'A Google font')).toBeChecked();
+  await page.keyboard.press('Tab');
+  await expect(field(page, 'Font name')).toBeFocused();
+  await page.keyboard.type('Lexend');
+  await page.keyboard.press('Enter');
   await expect(preview(page).locator('h1')).toHaveText('Lexend');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Load font' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Browse Google Fonts' })).toBeFocused();
   for (const name of ['Organization', 'Design system name', 'Decided by', 'Reason (optional)']) {
     await page.keyboard.press('Tab');
     await expect(field(page, name)).toBeFocused();
@@ -234,7 +255,7 @@ for (const theme of ['Light', 'Dark'] as const) {
       expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
     };
     await check();
-    await radio(page, 'Lexend').click();
+    await loadGoogleFont(page, 'Lexend');
     await expect(preview(page).locator('h1')).toHaveText('Lexend');
     await check();
     await radio(page, 'My own font files').click();

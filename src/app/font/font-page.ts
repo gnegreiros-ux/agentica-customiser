@@ -32,19 +32,17 @@ import {
   familyOf,
   FontChoice,
   FontFile,
-  fontStack,
   isValidFamily,
   readFontFile,
 } from './font-choice';
-import { findGoogleFont, SUGGESTED_FAMILIES } from './google-fonts';
+import { findGoogleFont } from './google-fonts';
 
 type Slot = 'regular' | 'bold';
 type TextField = 'family' | 'licence' | 'organisation' | 'systemName' | 'decidedBy';
 type Errors = Partial<Record<'google' | Slot | TextField, string>>;
 
-// Values of the typeface list that are not the name of a suggested family.
 const DEFAULT = 'default';
-const OTHER = 'other';
+const GOOGLE = 'google';
 const FILE = 'file';
 
 const text = (value = '') => new FormControl(value, { nonNullable: true });
@@ -57,14 +55,12 @@ const text = (value = '') => new FormControl(value, { nonNullable: true });
   styleUrl: './font-page.css',
 })
 export class FontPage {
-  protected readonly suggested = SUGGESTED_FAMILIES;
-  protected readonly values = { default: DEFAULT, other: OTHER, file: FILE };
-  protected readonly stack = fontStack;
+  protected readonly values = { default: DEFAULT, google: GOOGLE, file: FILE };
   protected readonly defaultFamily = DEFAULT_FAMILY;
 
   protected readonly form = new FormGroup({
     typeface: text(DEFAULT),
-    otherName: text(),
+    googleName: text(),
     family: text(),
     licence: text(),
     rationale: text(),
@@ -122,13 +118,12 @@ export class FontPage {
       this.files();
       this.exported.set('');
     });
-    this.form.controls.typeface.valueChanges.subscribe((name) => {
+    this.form.controls.typeface.valueChanges.subscribe(() => {
       this.errors.set({});
       this.resetSearch();
-      if (![DEFAULT, OTHER, FILE].includes(name)) void this.search(name);
     });
     // The field reports the same value again on Enter and on blur: only a real change counts.
-    this.form.controls.otherName.valueChanges
+    this.form.controls.googleName.valueChanges
       .pipe(distinctUntilChanged())
       .subscribe(() => this.resetSearch());
     for (const field of ['family', 'licence', 'organisation', 'systemName', 'decidedBy'] as const) {
@@ -146,10 +141,10 @@ export class FontPage {
     this.previewStatus.set(loaded ? `The preview now uses ${family}.` : '');
   }
 
-  protected searchOther(): void {
-    const name = this.form.controls.otherName.value;
+  protected searchGoogle(): void {
+    const name = this.form.controls.googleName.value;
     if (!isValidFamily(name)) {
-      this.fail({ google: 'Enter the exact font name, for example Work Sans.' });
+      this.fail({ google: 'Enter a font name, for example Work Sans.' });
       return;
     }
     void this.search(name);
@@ -180,8 +175,8 @@ export class FontPage {
     event.preventDefault();
     if (this.searching() || this.typeface() === DEFAULT) return;
     // Enter in the name field looks the font up before anything can be exported.
-    if (this.typeface() === OTHER && !this.googleFont()) {
-      this.searchOther();
+    if (this.typeface() === GOOGLE && !this.googleFont()) {
+      this.searchGoogle();
       return;
     }
     const errors = this.validate();
@@ -207,7 +202,7 @@ export class FontPage {
         errors.licence = 'Enter the license that allows you to use this font on the web.';
       }
     } else if (!this.googleFont()) {
-      errors.google = this.errors().google ?? 'Choose a font that loads.';
+      errors.google = this.errors().google ?? 'Load a Google font first.';
     }
     const { organisation, systemName, decidedBy } = this.form.getRawValue();
     if (!organisation.trim()) errors.organisation = 'Enter the name of your organization.';
@@ -235,7 +230,7 @@ export class FontPage {
       'google',
       result.reason === 'network'
         ? 'Google Fonts is not responding. Check your connection, then try again.'
-        : `Google Fonts has no “${name.trim()}”. Check the spelling and the capitals.`,
+        : `Google Fonts has no “${name.trim()}”. Check the spelling.`,
     );
   }
 
