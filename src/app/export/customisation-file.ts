@@ -30,7 +30,7 @@ function sourceOf(choice: Exclude<FontChoice, { kind: 'default' }>) {
     family: choice.family,
     licenceConfirmed: true,
     files: [
-      fileEntry(choice.regular, choice.regular.variable && !choice.bold ? '400 700' : '400'),
+      fileEntry(choice.regular, choice.regular.variable && !choice.bold ? '400 800' : '400'),
       ...(choice.bold ? [fileEntry(choice.bold, '700')] : []),
     ],
   };

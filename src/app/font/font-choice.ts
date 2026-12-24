@@ -26,8 +26,8 @@ export type FontChoice =
 
 export const DEFAULT_FAMILY = 'Atkinson Hyperlegible';
 
-/** Weights Agentica uses: primitive.fontWeight regular, medium and bold. */
-export const WEIGHTS = [400, 500, 700] as const;
+/** Weights Agentica uses: primitive.fontWeight regular, medium, bold and extrabold. */
+export const WEIGHTS = [400, 500, 700, 800] as const;
 
 // The name ends up in a CSS value and in a file an agent applies: no quotes, no punctuation
 // that could close the string.

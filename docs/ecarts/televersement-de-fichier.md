@@ -2,6 +2,8 @@
 
 > Brouillon de ticket pour Agentica, au format de `governance/rules/prototyping.md` §7.3.
 > À approuver par une personne avant toute création.
+> Le brouillon de référence est le ticket 2 du [document de parcours](https://claude.ai/artifact/Y8QJZ47XuC2SLshEXqokKQ).
+> Cette page décrit seulement le contournement utilisé dans l'application.
 
 **Contexte**
 Application Agentica Customiser, étape « Choisir la police ».

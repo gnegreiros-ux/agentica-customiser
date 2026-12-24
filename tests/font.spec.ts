@@ -23,7 +23,7 @@ async function stubGoogle(page: Page, mode: 'online' | 'offline' = 'online') {
       return route.fulfill({ path: VARIABLE, contentType: 'font/woff2', headers });
     }
     const family = url.searchParams.get('family')!.split(':')[0];
-    const weights = { Lexend: [400, 500, 700], Inter: [400, 500, 700], Pacifico: [400] }[family];
+    const weights = { Lexend: [400, 500, 700, 800], Inter: [400, 500, 700, 800], Pacifico: [400] }[family];
     // An unknown family gets a 400 without CORS headers.
     if (!weights) return route.fulfill({ status: 400, body: 'Missing font family' });
     return route.fulfill({ contentType: 'text/css', headers, body: weights.map((w) => face(family, w)).join('') });
@@ -83,7 +83,7 @@ test('applique une police Google dans l’aperçu seulement, puis l’exporte', 
     token: 'primitive.fontFamily.base',
     $value: "'Lexend', system-ui, sans-serif",
     previousValue: "'Atkinson Hyperlegible', system-ui, sans-serif",
-    source: { kind: 'google-fonts', family: 'Lexend', weights: [400, 500, 700] },
+    source: { kind: 'google-fonts', family: 'Lexend', weights: [400, 500, 700, 800] },
     warnings: [],
   });
   expect(file.decisions[0]).toMatchObject({ supersedes: 'ADR-021', rationale: 'Police de notre marque' });
@@ -147,7 +147,7 @@ test('reconnaît une police variable', async ({ page }) => {
   await expect(page.getByText("Cette police n'a pas de gras")).toHaveCount(0);
   await acceptLicence(page);
   const file = await exported(page);
-  expect(file.changes[0].source.files).toMatchObject([{ weight: '400 700', variable: true }]);
+  expect(file.changes[0].source.files).toMatchObject([{ weight: '400 800', variable: true }]);
 });
 
 test('refuse un fichier illisible et bloque l’export incomplet', async ({ page }) => {

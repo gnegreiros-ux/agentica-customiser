@@ -37,3 +37,5 @@ Pour utiliser un Chromium déjà installé : `CHROMIUM_PATH=/chemin/vers/chromiu
 
 - La police à chasse fixe (`primitive.fontFamily.mono`) n'est pas encore personnalisable.
 - Un fichier variable est reconnu, mais ses graisses réelles ne sont pas lues.
+- Agentica emploie les graisses 400, 500, 700 et 800. Avec des fichiers non variables, seules 400 et 700 se
+  fournissent : le navigateur affiche alors 500 en 400, et 800 en 700.
