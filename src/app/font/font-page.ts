@@ -18,8 +18,10 @@ import '@agentica-ds/components/agtc-input';
 import '@agentica-ds/components/agtc-link';
 import '@agentica-ds/components/agtc-radio';
 import '@agentica-ds/components/agtc-radio-group';
+import '@agentica-ds/components/agtc-segmented';
 import { distinctUntilChanged } from 'rxjs';
 import { AGENTICA_FORMS } from '../core/agentica-forms';
+import { detailOf } from '../core/detail';
 import { buildExport, download } from '../export/customisation-file';
 import { PreviewFrame } from '../preview/preview-frame';
 import { Theme } from '../preview/preview-message';
@@ -27,20 +29,23 @@ import { FileField } from './file-field';
 import {
   DEFAULT_FAMILY,
   familyFromFileName,
+  familyOf,
   FontChoice,
   FontFile,
-  hasBold,
+  fontStack,
   isValidFamily,
   readFontFile,
 } from './font-choice';
 import { findGoogleFont, SUGGESTED_FAMILIES } from './google-fonts';
 
-type Source = 'default' | 'google' | 'file';
 type Slot = 'regular' | 'bold';
 type TextField = 'family' | 'licence' | 'organisation' | 'systemName' | 'decidedBy';
-type Errors = Partial<Record<'google' | 'other' | Slot | TextField, string>>;
+type Errors = Partial<Record<'google' | Slot | TextField, string>>;
 
+// Values of the typeface list that are not the name of a suggested family.
+const DEFAULT = 'default';
 const OTHER = 'other';
+const FILE = 'file';
 
 const text = (value = '') => new FormControl(value, { nonNullable: true });
 
@@ -53,12 +58,12 @@ const text = (value = '') => new FormControl(value, { nonNullable: true });
 })
 export class FontPage {
   protected readonly suggested = SUGGESTED_FAMILIES;
-  protected readonly other = OTHER;
+  protected readonly values = { default: DEFAULT, other: OTHER, file: FILE };
+  protected readonly stack = fontStack;
   protected readonly defaultFamily = DEFAULT_FAMILY;
 
   protected readonly form = new FormGroup({
-    source: new FormControl<Source>('default', { nonNullable: true }),
-    google: text(),
+    typeface: text(DEFAULT),
     otherName: text(),
     family: text(),
     licence: text(),
@@ -67,38 +72,41 @@ export class FontPage {
     systemName: text(),
     decidedBy: text(),
   });
-  private readonly values = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+  private readonly fields = toSignal(this.form.valueChanges, { initialValue: this.form.value });
 
-  protected readonly source = computed(() => this.values().source ?? 'default');
-  protected readonly wantsOther = computed(() => this.values().google === OTHER);
+  protected readonly typeface = computed(() => this.fields().typeface ?? DEFAULT);
   protected readonly searching = signal(false);
   /** Name of the last downloaded file, while it matches the form. */
   protected readonly exported = signal('');
   protected readonly errors = signal<Errors>({});
   protected readonly files = signal<Partial<Record<Slot, FontFile>>>({});
-  protected readonly appTheme = signal<Theme>('light');
+  protected readonly themes = [
+    { value: 'light', label: 'Light' },
+    { value: 'dark', label: 'Dark' },
+  ];
+  protected readonly theme = signal<Theme>('light');
+  protected readonly previewStatus = signal('');
+  protected readonly previewFailed = signal(false);
 
   private readonly googleFont = signal<Extract<FontChoice, { kind: 'google' }> | null>(null);
-  private readonly family = computed(() => (this.values().family ?? '').trim());
+  private readonly family = computed(() => (this.fields().family ?? '').trim());
 
   /** null while the choice is incomplete: the preview then keeps the current font. */
   protected readonly choice = computed<FontChoice | null>(() => {
-    switch (this.source()) {
-      case 'default':
+    switch (this.typeface()) {
+      case DEFAULT:
         return { kind: 'default' };
-      case 'google':
-        return this.googleFont();
-      case 'file': {
+      case FILE: {
         const { regular, bold } = this.files();
         const family = this.family();
         if (!regular || !isValidFamily(family)) return null;
         return { kind: 'file', family, regular, bold: bold ?? null };
       }
+      default:
+        return this.googleFont();
     }
   });
   protected readonly previewed = computed<FontChoice>(() => this.choice() ?? { kind: 'default' });
-  protected readonly replaces = computed(() => this.previewed().kind !== 'default');
-  protected readonly lacksBold = computed(() => !hasBold(this.previewed()));
 
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
@@ -107,17 +115,17 @@ export class FontPage {
   private readonly readIds: Record<Slot, number> = { regular: 0, bold: 0 };
 
   constructor() {
-    effect(() => document.documentElement.setAttribute('data-theme', this.appTheme()));
+    effect(() => document.documentElement.setAttribute('data-theme', this.theme()));
     // Any change makes the last downloaded file out of date.
     effect(() => {
-      this.values();
+      this.fields();
       this.files();
       this.exported.set('');
     });
-    this.form.controls.source.valueChanges.subscribe(() => this.errors.set({}));
-    this.form.controls.google.valueChanges.subscribe((name) => {
+    this.form.controls.typeface.valueChanges.subscribe((name) => {
+      this.errors.set({});
       this.resetSearch();
-      if (name && name !== OTHER) void this.search(name, 'google');
+      if (![DEFAULT, OTHER, FILE].includes(name)) void this.search(name);
     });
     // The field reports the same value again on Enter and on blur: only a real change counts.
     this.form.controls.otherName.valueChanges
@@ -128,17 +136,23 @@ export class FontPage {
     }
   }
 
-  protected toggleAppTheme(): void {
-    this.appTheme.update((theme) => (theme === 'dark' ? 'light' : 'dark'));
+  protected pickTheme(event: Event): void {
+    this.theme.set(detailOf<{ value: Theme }>(event).value);
+  }
+
+  protected reportPreview({ family, loaded }: { family: string; loaded: boolean }): void {
+    if (family !== familyOf(this.previewed())) return;
+    this.previewFailed.set(!loaded);
+    this.previewStatus.set(loaded ? `The preview now uses ${family}.` : '');
   }
 
   protected searchOther(): void {
     const name = this.form.controls.otherName.value;
     if (!isValidFamily(name)) {
-      this.fail({ other: 'Entrez le nom exact de la police, par exemple Work Sans.' });
+      this.fail({ google: 'Enter the exact font name, for example Work Sans.' });
       return;
     }
-    void this.search(name, 'other');
+    void this.search(name);
   }
 
   protected async pickFile(slot: Slot, file: File): Promise<void> {
@@ -148,7 +162,7 @@ export class FontPage {
     if (id !== this.readIds[slot]) return;
     this.files.update((files) => ({ ...files, [slot]: font ?? undefined }));
     if (!font) {
-      this.setError(slot, `${file.name} n'est pas une police lisible. Choisissez un fichier WOFF2, TTF ou OTF.`);
+      this.setError(slot, `${file.name} is not a readable font. Choose a WOFF2, TTF or OTF file.`);
       return;
     }
     if (slot === 'regular' && !this.family()) {
@@ -164,9 +178,9 @@ export class FontPage {
 
   protected submit(event: Event): void {
     event.preventDefault();
-    if (this.searching() || this.source() === 'default') return;
+    if (this.searching() || this.typeface() === DEFAULT) return;
     // Enter in the name field looks the font up before anything can be exported.
-    if (this.source() === 'google' && this.wantsOther() && !this.googleFont()) {
+    if (this.typeface() === OTHER && !this.googleFont()) {
       this.searchOther();
       return;
     }
@@ -183,32 +197,31 @@ export class FontPage {
 
   private validate(): Errors {
     const errors: Errors = {};
-    if (this.source() === 'google' && !this.googleFont()) {
-      errors.google = this.errors().google ?? 'Choisissez une police dans la liste.';
-    }
-    if (this.source() === 'file') {
-      if (!this.files().regular) errors.regular = this.errors().regular ?? 'Choisissez le fichier de la police normale.';
+    if (this.typeface() === FILE) {
+      if (!this.files().regular) errors.regular = this.errors().regular ?? 'Choose the regular font file.';
       if (this.errors().bold) errors.bold = this.errors().bold;
       if (!isValidFamily(this.family())) {
-        errors.family = 'Entrez un nom composé de lettres, de chiffres, d’espaces ou de tirets.';
+        errors.family = 'Enter a name made of letters, digits, spaces or hyphens.';
       }
       if (!this.form.controls.licence.value.trim()) {
-        errors.licence = 'Indiquez la licence qui vous autorise à utiliser cette police sur le Web.';
+        errors.licence = 'Enter the license that allows you to use this font on the web.';
       }
+    } else if (!this.googleFont()) {
+      errors.google = this.errors().google ?? 'Choose a font that loads.';
     }
     const { organisation, systemName, decidedBy } = this.form.getRawValue();
-    if (!organisation.trim()) errors.organisation = 'Entrez le nom de votre organisation.';
-    if (!systemName.trim()) errors.systemName = 'Entrez le nom de votre système de design.';
+    if (!organisation.trim()) errors.organisation = 'Enter the name of your organization.';
+    if (!systemName.trim()) errors.systemName = 'Enter the name of your design system.';
     else if (/agentica/i.test(systemName)) {
-      errors.systemName = 'Choisissez un nom sans « Agentica », qui est une marque réservée.';
+      errors.systemName = 'Choose a name without “Agentica”, which is a trademark.';
     }
-    if (!decidedBy.trim()) errors.decidedBy = 'Entrez le nom ou le rôle de la personne qui décide.';
+    if (!decidedBy.trim()) errors.decidedBy = 'Enter the name or role of the person who decides.';
     return errors;
   }
 
-  private async search(name: string, field: 'google' | 'other'): Promise<void> {
+  private async search(name: string): Promise<void> {
     const id = ++this.searchId;
-    this.clearError(field);
+    this.clearError('google');
     this.googleFont.set(null);
     this.searching.set(true);
     const result = await findGoogleFont(name);
@@ -219,10 +232,10 @@ export class FontPage {
       return;
     }
     this.setError(
-      field,
+      'google',
       result.reason === 'network'
-        ? 'Google Fonts ne répond pas. Vérifiez votre connexion, puis réessayez.'
-        : `Google Fonts ne connaît pas « ${name.trim()} ». Vérifiez l'orthographe et les majuscules.`,
+        ? 'Google Fonts is not responding. Check your connection, then try again.'
+        : `Google Fonts has no “${name.trim()}”. Check the spelling and the capitals.`,
     );
   }
 
@@ -231,7 +244,6 @@ export class FontPage {
     this.searching.set(false);
     this.googleFont.set(null);
     this.clearError('google');
-    this.clearError('other');
   }
 
   private setError(field: keyof Errors, message: string): void {

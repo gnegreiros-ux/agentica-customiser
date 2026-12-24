@@ -1,42 +1,42 @@
 # Agentica Customiser
 
-Application Angular 21 qui guide la personnalisation d'[Agentica](https://agentica.design) et exporte
-un fichier lisible par un agent d'IA. Première tranche : la police.
+Angular 21 app that guides an organization through customizing [Agentica](https://agentica.design) and
+exports a file an AI agent can apply. First slice: the typeface.
 
 ```bash
 npm install
 npm start      # http://localhost:4200
-npm test       # audit des styles, puis Playwright et axe sur la version de production
+npm test       # style audit, then Playwright and axe on the production build
 ```
 
-Pour utiliser un Chromium déjà installé : `CHROMIUM_PATH=/chemin/vers/chromium npm test`.
+To use an installed Chromium: `CHROMIUM_PATH=/path/to/chromium npm test`.
 
-## Organisation
+## Structure
 
-| Dossier | Rôle |
+| Folder | Role |
 |---|---|
-| `src/app/font` | Choix de la police : Google Fonts ou fichiers |
-| `src/app/preview` | Aperçu dans une iframe |
-| `src/app/export` | Fichier exporté |
-| `src/app/core` | Directives de formulaire copiées de `framework-examples/angular-app` |
-| `docs/ecarts` | Manques constatés dans Agentica |
+| `src/app/font` | Typeface choice: Google Fonts or files |
+| `src/app/preview` | Specimen and components, in an iframe |
+| `src/app/export` | Exported file |
+| `src/app/core` | Form directives copied from Agentica's `framework-examples/angular-app` |
+| `docs/gaps` | What Agentica lacks |
 
-## Choix à connaître
+## Good to know
 
-- **Aperçu dans une iframe.** Les tokens sémantiques sont résolus à la racine du document. Changer une
-  primitive sur une section n'a donc aucun effet. L'iframe a sa propre racine.
-- **Format proposé, pas encore approuvé.** L'export est `agentica-custom.json`, ou `agentica-custom.zip` avec les
-  polices fournies. Les tests le valident avec `tests/agentica-custom.schema.json`, généré pour une version
-  précise d'Agentica. Une police variable y est citée avec une plage de graisses, « 400 800 ».
-- **Confidentialité.** Les fichiers de police restent dans le navigateur. Google Fonts n'est contacté
-  qu'après le choix d'une police Google.
-- **Erreurs de Google Fonts.** Une police inconnue reçoit une réponse sans en-têtes CORS, comme une panne
-  de réseau. L'application vérifie donc une police connue pour distinguer les deux cas. La console du
-  navigateur affiche alors une erreur CORS, sans conséquence.
+- **The preview is an iframe.** Semantic tokens are resolved at the root of the document, so changing a
+  primitive on a section has no effect. The iframe has its own root.
+- **The format is a proposal, not approved yet.** The export is `agentica-custom.json`, or
+  `agentica-custom.zip` with supplied fonts. The tests validate it with `tests/agentica-custom.schema.json`,
+  generated for one version of Agentica. A variable font is listed with a weight range, `400 800`.
+- **Privacy.** Font files stay in the browser. The app hosts the regular weight of the suggested fonts, so
+  Google is contacted only once a Google font is chosen.
+- **Google Fonts errors.** An unknown font gets an answer without CORS headers, exactly like a network
+  failure. The app then checks a known font to tell the two apart. The browser console shows a harmless CORS
+  error.
 
-## Limites
+## Limits
 
-- La police à chasse fixe (`primitive.fontFamily.mono`) n'est pas encore personnalisable.
-- Un fichier variable est reconnu, mais ses graisses réelles ne sont pas lues.
-- Agentica emploie les graisses 400, 500, 700 et 800. Avec des fichiers non variables, seules 400 et 700 se
-  fournissent : le navigateur affiche alors 500 en 400, et 800 en 700.
+- The monospace typeface (`primitive.fontFamily.mono`) cannot be customized yet.
+- A variable font is recognized, but its real weight range is not read.
+- Agentica uses weights 400, 500, 700 and 800. With static files only 400 and 700 can be supplied: the
+  browser shows 500 as 400, and 800 as 700.

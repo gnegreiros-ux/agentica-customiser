@@ -1,0 +1,93 @@
+main {
+  container-type: inline-size;
+}
+
+.specimen {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  gap: var(--agtc-semantic-space-layout-component);
+  box-sizing: border-box;
+  min-height: 88dvh;
+  padding: var(--agtc-semantic-space-layout-section);
+  background: var(--agtc-semantic-color-action-primary);
+  color: var(--agtc-semantic-color-text-on-action);
+}
+
+.specimen h1 {
+  font-size: var(--agtc-semantic-typography-hero-size);
+  line-height: var(--agtc-semantic-typography-hero-line-height);
+  letter-spacing: var(--agtc-semantic-typography-letter-spacing-snug);
+  overflow-wrap: anywhere;
+}
+
+/* The one oversized thing on the page: it fills whichever side of the panel is shorter. */
+.letters {
+  align-self: center;
+  font-size: min(66cqi, 64dvh);
+  font-weight: var(--agtc-semantic-typography-body-weight);
+  line-height: var(--agtc-semantic-marketing-typography-display-line-height);
+}
+
+.letters span {
+  display: inline-block;
+}
+
+.evidence {
+  display: grid;
+  gap: var(--agtc-semantic-space-control-gap);
+}
+
+.weights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--agtc-semantic-space-control-gap) var(--agtc-semantic-space-layout-section);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--agtc-semantic-typography-heading-5-size);
+}
+
+.block {
+  display: grid;
+  gap: var(--agtc-semantic-space-layout-component);
+  max-width: var(--agtc-semantic-size-control-max-width-multiline);
+  padding: var(--agtc-semantic-marketing-space-section-breathing) var(--agtc-semantic-space-layout-section) 0;
+}
+
+.block:last-child {
+  padding-block-end: var(--agtc-semantic-marketing-space-section-breathing);
+}
+
+.glyphs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--agtc-semantic-space-control-gap) var(--agtc-semantic-space-component-padding-2xl);
+  font-size: var(--agtc-semantic-typography-hero-size);
+  line-height: var(--agtc-semantic-typography-heading-3-line-height);
+}
+
+.screen,
+.scale {
+  display: grid;
+  gap: var(--agtc-semantic-space-layout-component);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--agtc-semantic-space-control-gap);
+}
+
+.display {
+  font-size: var(--agtc-semantic-marketing-typography-display-size);
+  font-weight: var(--agtc-semantic-marketing-typography-display-weight);
+  line-height: var(--agtc-semantic-marketing-typography-display-line-height);
+  letter-spacing: var(--agtc-semantic-typography-letter-spacing-tight);
+}
+
+.heading {
+  font-size: var(--agtc-semantic-typography-heading-4-size);
+  font-weight: var(--agtc-semantic-typography-heading-4-weight);
+  line-height: var(--agtc-semantic-typography-heading-4-line-height);
+}

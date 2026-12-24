@@ -37,17 +37,16 @@ const preview = (page: Page) => page.frameLocator('iframe');
 const previewFont = (page: Page, selector = 'h1') =>
   preview(page).locator(selector).first().evaluate((el) => getComputedStyle(el).fontFamily);
 const radio = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
-const exportButton = (page: Page) => page.getByRole('button', { name: 'Exporter le fichier' });
-
+const exportButton = (page: Page) => page.getByRole('button', { name: 'Export file' });
 const field = (page: Page, name: string) => page.getByRole('textbox', { name });
 const validate = new Ajv2020({ allErrors: true, strict: false }).compile(
   JSON.parse(readFileSync('tests/agentica-custom.schema.json', 'utf8')),
 );
 
-async function fillOrganisation(page: Page) {
-  await field(page, 'Nom de votre organisation').fill('Coopérative fictive');
-  await field(page, 'Nom de votre système de design').fill('Varech DS');
-  await field(page, 'Qui prend cette décision ?').fill('Direction du design');
+async function fillOrganization(page: Page) {
+  await field(page, 'Organization').fill('Kelp Cooperative');
+  await field(page, 'Design system name').fill('Kelp DS');
+  await field(page, 'Decided by').fill('Head of design');
 }
 
 /** Exports, checks the JSON against the schema and returns it with the zipped fonts, if any. */
@@ -70,34 +69,43 @@ test.beforeEach(async ({ page }) => {
   const problems: string[] = [];
   page.on('pageerror', (error) => problems.push(error.message));
   await page.goto('/');
-  await expect(preview(page).locator('h1')).toBeVisible();
+  await expect(preview(page).locator('h1')).toHaveText('Atkinson Hyperlegible');
   expect(problems).toEqual([]);
 });
 
-test('garde Atkinson par défaut et n’exporte rien', async ({ page }) => {
+test('starts on Atkinson, with nothing to export', async ({ page }) => {
   expect(await previewFont(page)).toContain('Atkinson Hyperlegible');
-  await expect(page.getByText('Vous remplacez une police')).toHaveCount(0);
-  await expect(page.getByText('Rien à exporter')).toBeVisible();
+  await expect(page.getByText('Nothing to export yet')).toBeVisible();
   await expect(exportButton(page)).toHaveCount(0);
 });
 
-test('applique une police Google dans l’aperçu seulement, puis l’exporte', async ({ page }) => {
+test('shows every suggestion in its own typeface without contacting Google', async ({ page }) => {
   const requests = await stubGoogle(page);
-  await radio(page, 'Prendre une police Google Fonts').click();
-  expect(requests).toEqual([]); // Google is contacted only once a font is chosen
-  await radio(page, 'Lexend').click();
+  await page.reload();
+  await expect(preview(page).locator('h1')).toBeVisible();
+  for (const name of ['Lexend', 'Figtree', 'Source Sans 3', 'Bricolage Grotesque', 'Newsreader']) {
+    await expect
+      .poll(() => page.evaluate((family) => [...document.fonts].some((f) => f.family.replace(/["']/g, '') === family && f.status === 'loaded'), name))
+      .toBe(true);
+  }
+  expect(requests).toEqual([]);
+});
 
-  await expect.poll(() => previewFont(page)).toContain('Lexend');
+test('applies a Google font to the preview only, then exports it', async ({ page }) => {
+  await stubGoogle(page);
+  await radio(page, 'Lexend').click();
+  await expect(preview(page).locator('h1')).toHaveText('Lexend');
+  expect(await previewFont(page)).toContain('Lexend');
   // Inside a component, through its shadow DOM, and really loaded.
   expect(await previewFont(page, 'agtc-button button')).toContain('Lexend');
-  expect(await preview(page).locator('h1').evaluate(() => document.fonts.check("700 1em 'Lexend'"))).toBe(true);
+  expect(await preview(page).locator('h1').evaluate(() => document.fonts.check("800 1em 'Lexend'"))).toBe(true);
   expect(await page.locator('h1').evaluate((el) => getComputedStyle(el).fontFamily)).toContain('Atkinson');
+  await expect(preview(page).getByText('Extrabold 800')).toBeVisible();
 
-  await expect(page.getByText('Vous remplacez une police choisie pour la basse vision')).toBeVisible();
-  await page.getByLabel('Raison du changement (facultatif)').fill('Police de notre marque');
-  await fillOrganisation(page);
+  await field(page, 'Reason (optional)').fill('Our brand typeface');
+  await fillOrganization(page);
   const { custom } = await exported(page);
-  expect(custom.organisation).toEqual({ name: 'Coopérative fictive', systemName: 'Varech DS' });
+  expect(custom.organisation).toEqual({ name: 'Kelp Cooperative', systemName: 'Kelp DS' });
   expect(custom.fonts.base).toEqual({
     family: 'Lexend',
     fallback: ['system-ui', 'sans-serif'],
@@ -107,138 +115,118 @@ test('applique une police Google dans l’aperçu seulement, puis l’exporte', 
   expect(custom.decisions).toEqual([
     {
       topic: 'fonts',
-      choice: 'Lexend remplace Atkinson Hyperlegible',
-      reason: 'Police de notre marque',
-      decidedBy: 'Direction du design',
+      choice: 'Lexend replaces Atkinson Hyperlegible',
+      reason: 'Our brand typeface',
+      decidedBy: 'Head of design',
     },
   ]);
 });
 
-test('cherche une autre police avec Entrée et signale l’absence de gras', async ({ page }) => {
+test('finds another font with Enter and says when it has no bold', async ({ page }) => {
   await stubGoogle(page);
-  await radio(page, 'Prendre une police Google Fonts').click();
-  await radio(page, 'Une autre police').click();
-  const name = page.getByRole('textbox', { name: 'Nom de la police' });
-
-  await name.fill('Police Inconnue');
+  await radio(page, 'Another Google font').click();
+  const name = field(page, 'Font name');
+  await name.fill('Unknown Font');
   await name.press('Enter');
-  await expect(page.getByText('Google Fonts ne connaît pas « Police Inconnue »')).toBeVisible();
+  await expect(page.getByText('Google Fonts has no “Unknown Font”')).toBeVisible();
 
   await name.fill('Pacifico');
-  await expect(page.getByText('Google Fonts ne connaît pas')).toHaveCount(0);
+  await expect(page.getByText('Google Fonts has no')).toHaveCount(0);
   await name.press('Enter');
-  await expect.poll(() => previewFont(page)).toContain('Pacifico');
-  await expect(page.getByText("Cette police n'a pas de gras")).toBeVisible();
-  await fillOrganisation(page);
+  await expect(preview(page).locator('h1')).toHaveText('Pacifico');
+  await expect(preview(page).getByText('No bold in this font')).toBeVisible();
+  await fillOrganization(page);
   const { custom } = await exported(page);
   expect(custom.fonts.base.weights).toEqual(['400']);
   expect(custom.decisions[0].reason).toBeNull();
 });
 
-test('distingue une panne de réseau d’une police inconnue', async ({ page }) => {
+test('tells a network failure from an unknown font', async ({ page }) => {
   await stubGoogle(page, 'offline');
-  await radio(page, 'Prendre une police Google Fonts').click();
-  await radio(page, 'Inter').click();
-  await expect(page.getByText('Google Fonts ne répond pas')).toBeVisible();
+  await radio(page, 'Lexend').click();
+  await expect(page.getByText('Google Fonts is not responding')).toBeVisible();
   expect(await previewFont(page)).toContain('Atkinson');
 });
 
-test('applique des fichiers de police et exporte leur empreinte', async ({ page }) => {
-  await radio(page, 'Utiliser mes fichiers de police').click();
-  await page.getByLabel('Police normale').setInputFiles(REGULAR);
-  await expect(page.getByText("Cette police n'a pas de gras")).toBeVisible();
-  await page.getByLabel('Police grasse').setInputFiles(BOLD);
-  await expect(page.getByText("Cette police n'a pas de gras")).toHaveCount(0);
-  await expect.poll(() => previewFont(page)).toContain('agentica-apercu');
+test('applies font files and exports them with their checksum', async ({ page }) => {
+  await radio(page, 'My own font files').click();
+  await page.getByLabel('Regular (weight 400)').setInputFiles(REGULAR);
+  await expect(preview(page).getByText('No bold in this font')).toBeVisible();
+  await page.getByLabel('Bold (weight 700, optional)').setInputFiles(BOLD);
+  await expect(preview(page).getByText('Bold 700')).toBeVisible();
+  expect(await previewFont(page)).toContain('agentica-preview');
 
-  await field(page, 'Nom de la police').fill('Ma Marque');
-  await field(page, 'Licence de la police').fill('OFL-1.1');
-  await fillOrganisation(page);
+  await field(page, 'Font name').fill('Kelp Sans');
+  await field(page, 'Font license').fill('OFL-1.1');
+  await fillOrganization(page);
   const { custom, fonts } = await exported(page);
-  expect(custom.fonts.base).toMatchObject({ family: 'Ma Marque', source: 'file', license: 'OFL-1.1', weights: ['400', '700'] });
+  expect(custom.fonts.base).toMatchObject({ family: 'Kelp Sans', source: 'file', license: 'OFL-1.1', weights: ['400', '700'] });
   expect(custom.fonts.base.files).toEqual([
-    { path: 'fonts/ma-marque-400.woff2', weight: '400', style: 'normal', sha256: sha256(readFileSync(REGULAR)) },
-    { path: 'fonts/ma-marque-700.woff2', weight: '700', style: 'normal', sha256: sha256(readFileSync(BOLD)) },
+    { path: 'fonts/kelp-sans-400.woff2', weight: '400', style: 'normal', sha256: sha256(readFileSync(REGULAR)) },
+    { path: 'fonts/kelp-sans-700.woff2', weight: '700', style: 'normal', sha256: sha256(readFileSync(BOLD)) },
   ]);
   for (const file of custom.fonts.base.files) expect(sha256(fonts[file.path])).toBe(file.sha256);
 });
 
-test('reconnaît une police variable', async ({ page }) => {
-  await radio(page, 'Utiliser mes fichiers de police').click();
-  await page.getByLabel('Police normale').setInputFiles(VARIABLE);
-  await expect.poll(() => previewFont(page)).toContain('agentica-apercu');
-  await expect(page.getByText("Cette police n'a pas de gras")).toHaveCount(0);
-  await field(page, 'Licence de la police').fill('OFL-1.1');
-  await fillOrganisation(page);
+test('recognizes a variable font', async ({ page }) => {
+  await radio(page, 'My own font files').click();
+  await page.getByLabel('Regular (weight 400)').setInputFiles(VARIABLE);
+  await expect(preview(page).getByText('Extrabold 800')).toBeVisible();
+  await field(page, 'Font license').fill('OFL-1.1');
+  await fillOrganization(page);
   const { custom, fonts } = await exported(page);
   expect(custom.fonts.base.weights).toEqual(['400', '500', '700', '800']);
   expect(custom.fonts.base.files).toMatchObject([{ path: 'fonts/lexend-latin-wght-variable.woff2', weight: '400 800' }]);
   expect(Object.keys(fonts)).toEqual([custom.fonts.base.files[0].path]);
 });
 
-test('refuse un fichier illisible et bloque l’export incomplet', async ({ page }) => {
-  await radio(page, 'Utiliser mes fichiers de police').click();
+test('refuses an unreadable file and an incomplete export', async ({ page }) => {
+  await radio(page, 'My own font files').click();
   await exportButton(page).click();
-  await expect(page.getByText('Choisissez le fichier de la police normale.')).toBeVisible();
-  await expect(page.getByLabel('Police normale')).toBeFocused();
+  await expect(page.getByText('Choose the regular font file.')).toBeVisible();
+  await expect(page.getByLabel('Regular (weight 400)')).toBeFocused();
 
-  await page.getByLabel('Police normale').setInputFiles({ name: 'faux.woff2', mimeType: 'font/woff2', buffer: Buffer.from('pas une police') });
-  await expect(page.getByText("faux.woff2 n'est pas une police lisible")).toBeVisible();
+  await page.getByLabel('Regular (weight 400)').setInputFiles({ name: 'fake.woff2', mimeType: 'font/woff2', buffer: Buffer.from('not a font') });
+  await expect(page.getByText('fake.woff2 is not a readable font')).toBeVisible();
 
-  await page.getByLabel('Police normale').setInputFiles(REGULAR);
+  await page.getByLabel('Regular (weight 400)').setInputFiles(REGULAR);
   await expect(page.getByText('atkinson-hyperlegible-latin-400-normal.woff2')).toBeVisible();
   await exportButton(page).click();
-  await expect(page.getByText('Indiquez la licence')).toBeVisible();
-  await expect(field(page, 'Licence de la police')).toBeFocused();
+  await expect(page.getByText('Enter the license')).toBeVisible();
+  await expect(field(page, 'Font license')).toBeFocused();
 
-  await field(page, 'Licence de la police').fill('OFL-1.1');
-  await fillOrganisation(page);
-  await field(page, 'Nom de votre système de design').fill('Agentica Varech');
+  await field(page, 'Font license').fill('OFL-1.1');
+  await fillOrganization(page);
+  await field(page, 'Design system name').fill('Agentica Kelp');
   await exportButton(page).click();
-  await expect(page.getByText('Choisissez un nom sans « Agentica »')).toBeVisible();
-  await expect(field(page, 'Nom de votre système de design')).toBeFocused();
+  await expect(page.getByText('Choose a name without “Agentica”')).toBeVisible();
+  await expect(field(page, 'Design system name')).toBeFocused();
 });
 
-test('change le thème de l’aperçu sans changer celui de l’application', async ({ page }) => {
-  await page.getByRole('button', { name: 'Sombre', exact: true }).click();
-  await expect(preview(page).locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-});
-
-test('se parcourt entièrement au clavier', async ({ page }) => {
+test('works from the keyboard alone', async ({ page }) => {
   await stubGoogle(page);
-  await radio(page, `Garder Atkinson Hyperlegible`).focus();
+  await radio(page, 'Atkinson Hyperlegible').focus();
   await page.keyboard.press('ArrowDown');
-  await expect(radio(page, 'Prendre une police Google Fonts')).toBeChecked();
-  // The new group becomes reachable once its radios have rendered, a few milliseconds later.
-  await expect(radio(page, 'Lexend')).toHaveAttribute('tabindex', '0');
-  await page.keyboard.press('Tab');
-  await expect(radio(page, 'Lexend')).toBeFocused();
-  await page.keyboard.press('Space');
   await expect(radio(page, 'Lexend')).toBeChecked();
-  await expect.poll(() => previewFont(page)).toContain('Lexend');
-  await page.keyboard.press('Tab');
-  await expect(page.getByLabel('Raison du changement (facultatif)')).toBeFocused();
-  for (const name of ['Nom de votre organisation', 'Nom de votre système de design', 'Qui prend cette décision ?']) {
+  await expect(preview(page).locator('h1')).toHaveText('Lexend');
+  for (const name of ['Organization', 'Design system name', 'Decided by', 'Reason (optional)']) {
     await page.keyboard.press('Tab');
     await expect(field(page, name)).toBeFocused();
-    await page.keyboard.type('Varech');
+    await page.keyboard.type('Kelp');
   }
   await page.keyboard.press('Tab');
   await expect(exportButton(page)).toBeFocused();
   const download = page.waitForEvent('download');
   await page.keyboard.press('Enter');
   await download;
-  await expect(page.getByText('agentica-custom.json est téléchargé')).toBeVisible();
+  await expect(page.getByText('agentica-custom.json is downloaded')).toBeVisible();
 });
 
-for (const theme of ['clair', 'sombre'] as const) {
-  test(`respecte WCAG 2.2 AA selon axe, thème ${theme}`, async ({ page }) => {
+for (const theme of ['Light', 'Dark'] as const) {
+  test(`meets WCAG 2.2 AA according to axe, ${theme.toLowerCase()} theme`, async ({ page }) => {
     await stubGoogle(page);
-    if (theme === 'sombre') {
-      await page.getByRole('button', { name: 'Passer au thème sombre' }).click();
-      await page.getByRole('button', { name: 'Sombre', exact: true }).click();
-    }
+    await page.getByRole('button', { name: theme, exact: true }).click();
+    await expect(preview(page).locator('html')).toHaveAttribute('data-theme', theme.toLowerCase());
     const check = async () => {
       const { violations } = await new AxeBuilder({ page })
         .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
@@ -246,23 +234,22 @@ for (const theme of ['clair', 'sombre'] as const) {
       expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
     };
     await check();
-    await radio(page, 'Prendre une police Google Fonts').click();
     await radio(page, 'Lexend').click();
-    await expect.poll(() => previewFont(page)).toContain('Lexend');
+    await expect(preview(page).locator('h1')).toHaveText('Lexend');
     await check();
-    await radio(page, 'Utiliser mes fichiers de police').click();
+    await radio(page, 'My own font files').click();
     await exportButton(page).click();
-    await expect(page.getByText('Choisissez le fichier de la police normale.')).toBeVisible();
+    await expect(page.getByText('Choose the regular font file.')).toBeVisible();
     await check();
   });
 }
 
-for (const width of [320, 768]) {
-  test(`ne déborde pas à ${width} px`, async ({ page }) => {
+for (const width of [320, 768, 1440]) {
+  test(`does not overflow at ${width} px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 800 });
-    await radio(page, 'Utiliser mes fichiers de police').click();
-    const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-    await expect.poll(overflow).toBeLessThanOrEqual(0);
+    await radio(page, 'My own font files').click();
+    await expect(page.getByLabel('Regular (weight 400)')).toBeAttached();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
     const inner = await preview(page).locator('html').evaluate((el) => el.scrollWidth - innerWidth);
     expect(inner).toBeLessThanOrEqual(0);
   });

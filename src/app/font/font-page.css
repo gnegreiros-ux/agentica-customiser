@@ -1,11 +1,43 @@
-.page-header {
+/* Phones and high zoom: the preview comes first, at part of the screen, and scrolls by itself. */
+.layout {
+  display: grid;
+}
+
+.stage {
+  order: -1;
+  height: 48dvh;
+}
+
+.rail {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--agtc-semantic-space-layout-section) var(--agtc-semantic-space-layout-component);
+}
+
+/* Media queries cannot read tokens. This width holds the rail and a preview of the same size. */
+@media (min-width: 60em) /* audit-ignore */ {
+  .layout {
+    grid-template-columns: calc(var(--agtc-semantic-size-control-max-width) + 2 * var(--agtc-semantic-space-layout-section)) minmax(0, 1fr);
+  }
+
+  .stage {
+    order: 0;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+  }
+
+  .rail {
+    padding: var(--agtc-semantic-space-layout-section);
+  }
+}
+
+header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--agtc-semantic-space-control-gap);
-  padding: var(--agtc-semantic-space-layout-component);
-  border-bottom: 1px solid var(--agtc-semantic-color-border-default);
 }
 
 .brand {
@@ -22,22 +54,23 @@
   outline-offset: 2px;
 }
 
-/* Two columns as soon as both fit, one otherwise: no breakpoint to hard-code. */
-.page {
+main {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--agtc-semantic-size-control-max-width)), 1fr));
   gap: var(--agtc-semantic-space-layout-section);
-  max-width: var(--agtc-semantic-layout-container-default);
-  margin: 0 auto;
-  padding: var(--agtc-semantic-space-layout-component);
+  padding-block-start: var(--agtc-semantic-marketing-space-section-breathing);
 }
 
-.intro {
-  grid-column: 1 / -1;
-  max-width: var(--agtc-semantic-layout-container-intro);
+h1 {
+  font-size: var(--agtc-semantic-typography-hero-size);
+  line-height: var(--agtc-semantic-typography-hero-line-height);
+  letter-spacing: var(--agtc-semantic-typography-letter-spacing-tight);
 }
 
-form,
+form {
+  display: grid;
+  gap: var(--agtc-semantic-marketing-space-section-breathing);
+}
+
 .group {
   display: grid;
   align-content: start;
@@ -45,8 +78,14 @@ form,
   min-width: 0;
 }
 
-form {
-  gap: var(--agtc-semantic-space-layout-section);
+.typefaces {
+  gap: var(--agtc-semantic-space-component-padding-md);
+}
+
+/* Every suggestion is shown in its own typeface: the list is already a comparison. */
+.name {
+  font-size: var(--agtc-semantic-typography-heading-3-size);
+  line-height: var(--agtc-semantic-typography-heading-3-line-height);
 }
 
 .row {
@@ -56,11 +95,6 @@ form {
   gap: var(--agtc-semantic-space-layout-component);
 }
 
-.hint {
-  color: var(--agtc-semantic-color-text-secondary);
-}
-
 .error {
   color: var(--agtc-semantic-color-feedback-danger);
-  font-size: var(--agtc-semantic-typography-detail-size);
 }

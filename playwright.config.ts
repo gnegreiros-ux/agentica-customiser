@@ -6,7 +6,7 @@ export default defineConfig({
   forbidOnly: !!process.env['CI'],
   retries: process.env['CI'] ? 1 : 0,
   reporter: [['list']],
-  use: { baseURL: 'http://localhost:4173', reducedMotion: 'reduce', locale: 'fr-CA' },
+  use: { baseURL: 'http://localhost:4173', reducedMotion: 'reduce', locale: 'en-CA' },
   projects: [
     {
       name: 'chromium',

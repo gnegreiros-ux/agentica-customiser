@@ -41,25 +41,27 @@ export const fontStack = (family: string): string => `'${family}', system-ui, sa
 export const familyOf = (choice: FontChoice): string =>
   choice.kind === 'default' ? DEFAULT_FAMILY : choice.family;
 
-export function hasBold(choice: FontChoice): boolean {
+/** The weights a choice really provides, among the ones Agentica uses. */
+export function weightsOf(choice: FontChoice): readonly number[] {
   switch (choice.kind) {
     case 'default':
-      return true;
+      return [400, 700];
     case 'google':
-      return choice.weights.includes(700);
+      return choice.weights;
     case 'file':
-      return choice.bold !== null || choice.regular.variable;
+      if (choice.regular.variable) return choice.bold ? [400, 500, 700] : WEIGHTS;
+      return choice.bold ? [400, 700] : [400];
   }
 }
 
-/** "MaPolice-Regular.woff2" → "MaPolice". */
+/** "MyFont-Regular.woff2" → "MyFont". */
 export function familyFromFileName(fileName: string): string {
   const base = fileName.replace(/\.[^.]+$/, '');
   const family = base
     .replace(/[-_ ]?(regular|variable(font)?|vf|normal|400)$/i, '')
     .replace(/[^\p{L}\p{N}]+/gu, ' ')
     .trim();
-  return family || 'Ma police';
+  return family || 'My font';
 }
 
 const FVAR_TAG = 0x66766172;

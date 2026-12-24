@@ -1,7 +1,7 @@
 import { Component, ElementRef, input, output, viewChild } from '@angular/core';
 
 // Agentica has no file upload component. This one is built only from its tokens; the need,
-// the use cases and the contract are in docs/ecarts/televersement-de-fichier.md.
+// the use cases and the contract are in docs/gaps/file-upload.md.
 let nextId = 0;
 
 @Component({
@@ -28,8 +28,8 @@ let nextId = 0;
         (click)="native.value = ''"
         (change)="pick(native)"
       />
-      <label class="button" [for]="id" [id]="id + '-button'">Choisir un fichier</label>
-      <span class="name" [id]="id + '-name'">{{ fileName() || 'Aucun fichier choisi' }}</span>
+      <label class="button" [for]="id" [id]="id + '-button'">Choose a file</label>
+      <span class="name" [id]="id + '-name'">{{ fileName() || 'No file chosen' }}</span>
     </div>
     <span role="alert"><span class="error" [id]="id + '-error'">{{ error() }}</span></span>
   `,

@@ -2,8 +2,18 @@ import { FontChoice, WEIGHTS } from './font-choice';
 
 const ENDPOINT = 'https://fonts.googleapis.com/css2';
 
-/** Short list for a first choice; any other family can be typed. */
-export const SUGGESTED_FAMILIES = ['Lexend', 'Inter', 'Source Sans 3', 'Noto Sans'] as const;
+/**
+ * Short list for a first choice, each with all four weights; any other family can be typed.
+ * The app hosts their regular weight itself (angular.json), so that every name can be shown in
+ * its own typeface before Google is contacted.
+ */
+export const SUGGESTED_FAMILIES = [
+  'Lexend',
+  'Figtree',
+  'Source Sans 3',
+  'Bricolage Grotesque',
+  'Newsreader',
+] as const;
 
 export const stylesheetUrl = (family: string): string =>
   `${ENDPOINT}?family=${encodeURIComponent(family).replace(/%20/g, '+')}:wght@${WEIGHTS.join(';')}&display=swap`;

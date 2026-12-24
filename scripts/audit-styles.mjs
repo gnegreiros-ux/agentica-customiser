@@ -4,12 +4,12 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const RULES = [
-  [/#[0-9a-f]{3,8}\b(?=\s*[;,)}])/i, 'couleur hexadécimale'],
-  [/\b(?:rgb|hsl|oklch)a?\(/i, 'couleur codée en dur'],
-  [/var\(--agtc-primitive-/, 'token primitif'],
-  [/(?<![\w.])(?:[4-9]|\d{2,})(?:\.\d+)?px\b/, 'valeur px codée en dur'],
-  [/(?<![\w-])\d*\.?\d+r?em\b(?!\s*')/, 'valeur em ou rem codée en dur'],
-  [/font-family:(?!\s*(?:var\(|inherit))/, 'police codée en dur'],
+  [/#[0-9a-f]{3,8}\b(?=\s*[;,)}])/i, 'hex color'],
+  [/\b(?:rgb|hsl|oklch)a?\(/i, 'hard-coded color'],
+  [/var\(--agtc-primitive-/, 'primitive token'],
+  [/(?<![\w.])(?:[4-9]|\d{2,})(?:\.\d+)?px\b/, 'hard-coded px value'],
+  [/(?<![\w-])\d*\.?\d+r?em\b(?!\s*')/, 'hard-coded em or rem value'],
+  [/font-family:(?!\s*(?:var\(|inherit))/, 'hard-coded font'],
 ];
 
 let count = 0;
@@ -25,4 +25,4 @@ for (const entry of readdirSync('src', { recursive: true })) {
   });
 }
 if (count) process.exit(1);
-console.log('Styles conformes : tokens sémantiques ou de composant seulement.');
+console.log('Styles pass: semantic and component tokens only.');

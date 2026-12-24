@@ -3,10 +3,10 @@ import { ApplicationConfig, Component, provideBrowserGlobalErrorListeners } from
 import '@agentica-ds/components/agtc-icon';
 import { provideRouter, RouterOutlet, Routes } from '@angular/router';
 
-// `apercu` is loaded inside an iframe by PreviewFrame: it needs its own document (see there).
+// `preview` is loaded inside an iframe by PreviewFrame: it needs its own document (see there).
 const routes: Routes = [
   { path: '', loadComponent: () => import('./font/font-page').then((m) => m.FontPage) },
-  { path: 'apercu', loadComponent: () => import('./preview/preview-page').then((m) => m.PreviewPage) },
+  { path: 'preview', loadComponent: () => import('./preview/preview-page').then((m) => m.PreviewPage) },
   { path: '**', redirectTo: '' },
 ];
 

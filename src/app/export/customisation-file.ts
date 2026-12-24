@@ -32,7 +32,7 @@ const slug = (family: string): string =>
     .normalize('NFD')
     .replace(/[^A-Za-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
-    .toLowerCase() || 'police';
+    .toLowerCase() || 'font';
 
 /** Font entries of the JSON, the weights they serve, and the bytes to put at each path. */
 function filesOf(choice: Extract<FontChoice, { kind: 'file' }>) {
@@ -86,7 +86,7 @@ export function buildExport(choice: ReplacingChoice, details: ExportDetails): { 
     decisions: [
       {
         topic: 'fonts',
-        choice: `${familyOf(choice)} remplace ${DEFAULT_FAMILY}`,
+        choice: `${familyOf(choice)} replaces ${DEFAULT_FAMILY}`,
         // null tells the agent to ask for the reason instead of inventing one.
         reason: details.rationale.trim() || null,
         decidedBy: details.decidedBy.trim(),

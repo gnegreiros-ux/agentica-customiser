@@ -1,86 +1,63 @@
-import { afterNextRender, Component, CUSTOM_ELEMENTS_SCHEMA, DestroyRef, ElementRef, inject } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  computed,
+  CUSTOM_ELEMENTS_SCHEMA,
+  ElementRef,
+  signal,
+  viewChild,
+} from '@angular/core';
 import '@agentica-ds/components/agtc-badge';
 import '@agentica-ds/components/agtc-banner';
 import '@agentica-ds/components/agtc-button';
 import '@agentica-ds/components/agtc-card';
 import '@agentica-ds/components/agtc-checkbox';
 import '@agentica-ds/components/agtc-input';
-import { FontChoice, fontStack } from '../font/font-choice';
+import { familyOf, FontChoice, fontStack, WEIGHTS, weightsOf } from '../font/font-choice';
 import { PreviewEvent, PreviewState } from './preview-message';
 
 const FONT_TOKEN = '--agtc-primitive-fontFamily-base';
 // Own name for picked files, so that a font installed on the computer can never replace them.
-const FILE_ALIAS = 'agentica-apercu';
+const FILE_ALIAS = 'agentica-preview';
+
+const WEIGHT_NAMES: Record<number, string> = {
+  400: 'Regular',
+  500: 'Medium',
+  700: 'Bold',
+  800: 'Extrabold',
+};
 
 @Component({
   selector: 'app-preview-page',
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
-  template: `
-    <main>
-      <section aria-labelledby="textes">
-        <h1 id="textes">Titre de niveau 1</h1>
-        <h2>Titre de niveau 2</h2>
-        <h3>Titre de niveau 3</h3>
-        <p>
-          Voix ambiguë d'un cœur qui, au zéphyr, préfère les jattes de kiwis. Ce paragraphe montre la
-          taille de lecture courante, avec les accents et ligatures du français.
-        </p>
-        <p class="detail">Texte de détail, utilisé pour l'aide et les légendes.</p>
-      </section>
-
-      <agtc-card>
-        <h3 slot="header">Caractères faciles à confondre</h3>
-        <p class="glyphs">
-          @for (group of confusable; track group) {
-            <span>{{ group }}</span>
-          }
-        </p>
-        <p class="detail">Chaque caractère doit rester reconnaissable, surtout en basse vision.</p>
-      </agtc-card>
-
-      <section class="stack" aria-label="Composants">
-        <agtc-input label="Courriel" helper-text="Exemple : nom@organisation.ca" type="email"></agtc-input>
-        <agtc-checkbox label="Recevoir les mises à jour" checked></agtc-checkbox>
-        <div class="row">
-          <agtc-button>Enregistrer</agtc-button>
-          <agtc-button variant="secondary">Annuler</agtc-button>
-          <agtc-badge variant="success">Approuvé</agtc-badge>
-          <agtc-badge variant="warning">À revoir</agtc-badge>
-        </div>
-        <agtc-banner variant="info" heading="Message d'information" severity-label="Information : ">
-          Les composants héritent de la police définie à la racine.
-        </agtc-banner>
-      </section>
-    </main>
-  `,
-  styles: `
-    main { display: grid; gap: var(--agtc-semantic-space-layout-component); padding: var(--agtc-semantic-space-layout-component); }
-    .stack { display: grid; gap: var(--agtc-semantic-space-layout-component); }
-    .row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--agtc-semantic-space-control-gap); }
-    .glyphs { display: flex; flex-wrap: wrap; column-gap: var(--agtc-semantic-space-layout-component); font-size: var(--agtc-semantic-typography-heading-3-size); line-height: var(--agtc-semantic-typography-heading-3-line-height); }
-  `,
+  templateUrl: './preview-page.html',
+  styleUrl: './preview-page.css',
   host: { '(window:message)': 'receive($event)' },
 })
 export class PreviewPage {
-  protected readonly confusable = ['I l 1', 'O 0 o', 'b d p q', 'rn m', 'S 5', 'B 8'];
+  protected readonly shown = signal<FontChoice>({ kind: 'default' });
+  protected readonly family = computed(() => familyOf(this.shown()));
+  protected readonly weights = computed(() =>
+    weightsOf(this.shown()).map((value) => ({ value, name: WEIGHT_NAMES[value] })),
+  );
+  /** What the browser does for the weights Agentica uses and the font lacks. */
+  protected readonly gap = computed(() => {
+    const provided = weightsOf(this.shown());
+    if (!provided.includes(700)) return 'No bold in this font. The browser fakes it for headings and buttons.';
+    const missing = WEIGHTS.filter((weight) => !provided.includes(weight));
+    if (!missing.length) return '';
+    return `No ${missing.join(' or ')} in this font. The browser uses the closest weight.`;
+  });
+  protected readonly confusable = ['Il1', 'O0o', 'bdpq', 'rnm', 'S5', 'B8'];
 
+  private readonly specimen = viewChild.required<ElementRef<HTMLElement>>('specimen');
   private readonly root = document.documentElement;
   private readonly files = new Set<FontFace>();
   private stylesheet: HTMLLinkElement | null = null;
   private current: FontChoice | null = null;
 
   constructor() {
-    const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
-    const destroyRef = inject(DestroyRef);
-    afterNextRender(() => {
-      const main = host.querySelector('main')!;
-      const observer = new ResizeObserver(() =>
-        this.send({ type: 'preview-height', height: Math.ceil(main.getBoundingClientRect().height) + 2 }),
-      );
-      observer.observe(main);
-      destroyRef.onDestroy(() => observer.disconnect());
-      this.send({ type: 'preview-ready' });
-    });
+    afterNextRender(() => this.send({ type: 'preview-ready' }));
   }
 
   protected receive(event: MessageEvent<PreviewState>): void {
@@ -92,16 +69,31 @@ export class PreviewPage {
 
   private async showFont(font: FontChoice): Promise<void> {
     this.current = font;
-    if (font.kind === 'default') {
-      this.root.style.removeProperty(FONT_TOKEN);
-      return;
-    }
-    const cssFamily = font.kind === 'google' ? font.family : FILE_ALIAS;
-    const loaded = await (font.kind === 'google' ? this.loadGoogle(font) : this.loadFiles(font));
+    let loaded = true;
+    if (font.kind === 'google') loaded = await this.loadGoogle(font);
+    if (font.kind === 'file') loaded = await this.loadFiles(font);
     if (this.current !== font) return; // another font was picked meanwhile
-    if (loaded) this.root.style.setProperty(FONT_TOKEN, fontStack(cssFamily));
-    else this.root.style.removeProperty(FONT_TOKEN);
-    this.send({ type: 'preview-font', family: font.family, loaded });
+
+    const previous = this.family();
+    if (font.kind === 'default' || !loaded) {
+      this.root.style.removeProperty(FONT_TOKEN);
+      this.shown.set({ kind: 'default' });
+    } else {
+      this.root.style.setProperty(FONT_TOKEN, fontStack(font.kind === 'google' ? font.family : FILE_ALIAS));
+      this.shown.set(font);
+    }
+    if (this.family() !== previous) this.playSpecimen();
+    this.send({ type: 'preview-font', family: familyOf(font), loaded });
+  }
+
+  /** The letters rise into place: the change is seen where it happens. */
+  private playSpecimen(): void {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    scrollTo({ top: 0, behavior: 'smooth' });
+    this.specimen().nativeElement.animate(
+      [{ transform: 'translateY(35%)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+      { duration: 450, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+    );
   }
 
   private async loadGoogle(font: Extract<FontChoice, { kind: 'google' }>): Promise<boolean> {
