@@ -1,0 +1,93 @@
+<div>
+  <h1 tabindex="-1">Brief your AI agents</h1>
+  <p>
+    An agent only knows what the files of your copy tell it. After the customization, some of them
+    still describe Agentica. Update them, or the agent will defend decisions that you replaced.
+  </p>
+</div>
+
+<section>
+  <h2>Update five files first</h2>
+  <agtc-table
+    caption="Files that agents read"
+    density="comfortable"
+    [columns]="fileColumns"
+    [rows]="files"
+  ></agtc-table>
+  <p>
+    <code>session-spec.md</code> and <code>project-overview.md</code> are under
+    <code>governance/</code>, and <code>adr-conformity.md</code> under
+    <code>.claude/skills/pipelines/</code>. Write the session summary from scratch: Agentica’s own
+    is behind its code, and lists two components under a former name.
+  </p>
+</section>
+
+<section>
+  <h2>Keep the limits</h2>
+  <div class="pair">
+    <div class="group">
+      <h3>An agent may</h3>
+      <ul>
+        <li>report gaps, and propose corrections</li>
+        <li>work on a branch and open a pull request</li>
+        <li>draft ADRs, guides and changelogs</li>
+        <li>run the checks and report the result</li>
+      </ul>
+    </div>
+    <div class="group">
+      <h3>An agent may not</h3>
+      <ul>
+        <li>merge or publish without a person’s approval</li>
+        <li>change the meaning of a semantic token without an approved request</li>
+        <li>ignore an accessibility failure</li>
+        <li>go around a check</li>
+      </ul>
+    </div>
+  </div>
+  <p>
+    Add agents or limits in <code>AGENTS.md</code>. Do not remove one: an agent that merges alone
+    breaks the rule that a person has the final word.
+  </p>
+  <p>
+    Your exported file is a one-time approval for the choices it holds. It does not extend these
+    rights afterwards.
+  </p>
+</section>
+
+<section>
+  <h2>Set up your tool</h2>
+  <agtc-table
+    caption="What each AI tool finds in your copy"
+    density="comfortable"
+    [columns]="toolColumns"
+    [rows]="tools"
+  ></agtc-table>
+  <p>
+    The parity form is <code>governance/tool-parity/TEMPLATE.md</code>. It lists six controls. For
+    each one, a person writes how the tool replaces it, or why its absence is accepted, and signs.
+    For Copilot, Cursor, Windsurf and Gemini, a check fails while the form is missing or incomplete.
+  </p>
+</section>
+
+<section>
+  <h2>Keep the quality gate</h2>
+  <p>
+    Before each commit, the quality gate runs the checklists and waits for a person. Adapt its
+    checklists to your ADRs and add your own, but be careful when you remove one: contrast, for
+    example, is only measured by axe. In a trial, unreadable text passed every other check.
+  </p>
+</section>
+
+<section>
+  <h2>Check the briefing</h2>
+  <p>
+    Open a new session, so that the agent has only the files, and paste these questions. If an
+    answer names Agentica, its author or its board, a file was missed.
+  </p>
+  <agtc-code-block copy-label="Copy questions"
+    ><code>{{ questions }}</code></agtc-code-block
+  >
+  <agtc-link to="/guide/changes">Everything you can change</agtc-link>
+</section>
+
+<app-ask-agent [request]="request" />

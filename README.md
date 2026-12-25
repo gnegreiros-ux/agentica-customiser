@@ -23,6 +23,7 @@ To use an installed Chromium: `CHROMIUM_PATH=/path/to/chromium npm test`.
 | `src/app/names` | Second names of the tokens. The rules are in `customisation/naming.mjs` |
 | `src/app/preview` | Specimen and components, in an iframe |
 | `src/app/export` | Exported file |
+| `src/app/guide` | Guide on what the steps leave out: ADRs, rules, agents, license, and the 54 parts one can change |
 | `customisation` | Schema of the exported file, and the script that applies it to a copy of Agentica |
 | `src/app/core` | Form directives copied from Agentica's `framework-examples/angular-app`, logo and local file locations |
 | `docs/gaps` | What Agentica lacks |
@@ -51,6 +52,10 @@ To use an installed Chromium: `CHROMIUM_PATH=/path/to/chromium npm test`.
   error.
 - **Adding a step.** Set `available` in `src/app/steps/steps.ts`, add the page in `src/app/app.ts`, its checks in
   `validate` and its entry in `changes`. The review and the exported decisions follow.
+
+- **The guide is written by hand** from Agentica's files at commit `1690dad`. `src/app/guide/changeable.ts` holds the
+  54 parts; `tried` marks what was done on a copy. Read it again when Agentica changes its rules.
+- **Links stay in the app.** A reload loses the font files picked in Typography: use `agtc-link[to]` or `[step]`.
 
 ## Limits
 

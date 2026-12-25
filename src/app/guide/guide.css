@@ -1,0 +1,67 @@
+/* The header comes from steps/shell.css. */
+.columns {
+  display: grid;
+  gap: var(--agtc-semantic-space-layout-section);
+  padding: var(--agtc-semantic-space-layout-component);
+  padding-block-end: var(--agtc-semantic-marketing-space-section-breathing);
+}
+
+main {
+  min-width: 0;
+}
+
+ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--agtc-semantic-space-control-gap) var(--agtc-semantic-space-layout-component);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+nav a {
+  display: block;
+  padding-block: var(--agtc-semantic-space-component-padding-xs);
+  color: var(--agtc-semantic-color-text-secondary);
+  text-decoration: none;
+}
+
+nav a:hover {
+  color: var(--agtc-semantic-color-text-primary);
+  text-decoration: underline;
+}
+
+nav a.active {
+  color: var(--agtc-semantic-color-text-primary);
+  text-decoration: underline;
+  text-decoration-thickness: 3px;
+  text-decoration-color: var(--agtc-semantic-color-action-primary);
+  text-underline-offset: 0.4em; /* audit-ignore: follows the size of the text */
+}
+
+nav a:focus-visible {
+  outline: 2.5px solid var(--agtc-semantic-color-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--agtc-semantic-radius-control);
+}
+
+/* Media queries cannot read tokens. Same width as the steps. */
+@media (min-width: 60em) /* audit-ignore */ {
+  .columns {
+    grid-template-columns: max-content minmax(0, var(--agtc-semantic-layout-container-docs));
+    gap: var(--agtc-semantic-marketing-space-section-breathing);
+    padding: var(--agtc-semantic-space-layout-section);
+    padding-block-end: var(--agtc-semantic-marketing-space-section-breathing);
+  }
+
+  nav {
+    position: sticky;
+    top: var(--agtc-semantic-space-layout-section);
+    align-self: start;
+  }
+
+  ul {
+    display: grid;
+    gap: var(--agtc-semantic-space-component-padding-xs);
+  }
+}

@@ -8,13 +8,14 @@ import '@agentica-ds/components/agtc-link';
 import { contrastStatus } from '../color/labels';
 import { AGENTICA_FORMS } from '../core/agentica-forms';
 import { buildExport, download } from '../export/customisation-file';
+import { GuideLink } from '../guide/guide-link';
 import { Customisation } from './customisation';
 import { FieldError, StepLink } from './step-form';
 import { positionOf, STEP_LIST } from './steps';
 
 @Component({
   selector: 'app-review-page',
-  imports: [ReactiveFormsModule, AGENTICA_FORMS, FieldError, StepLink],
+  imports: [ReactiveFormsModule, AGENTICA_FORMS, FieldError, GuideLink, StepLink],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './review-page.html',
   styleUrl: './step.css',

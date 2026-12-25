@@ -1,0 +1,95 @@
+<div>
+  <h1 tabindex="-1">Adapt the rules to your team</h1>
+  <p>
+    Agentica’s rules were written for a team of one. Four of them stay as they are. The others are
+    yours to adapt, starting with who approves what.
+  </p>
+</div>
+
+<section>
+  <h2>Four rules that stay</h2>
+  <ol>
+    <li>
+      <strong>WCAG 2.2 AA at least.</strong> Everything you ship meets this accessibility level.
+    </li>
+    <li><strong>A person has the final word.</strong> Agents propose, people approve.</li>
+    <li><strong>No hard-coded style.</strong> Every color, size and space comes from a token.</li>
+    <li>
+      <strong>No primitive token in a component.</strong> Components read tokens that carry a
+      meaning, so you can change the brand without rewriting them.
+    </li>
+  </ol>
+  <p>
+    They are in <code>governance/rules/foundation.md</code>, and a test fails if one is renamed or
+    removed. You can ask for more, such as AAA contrast, in another file.
+  </p>
+  <p>
+    If you kept a low contrast in the Color roles step, the agent records it as an exception in the
+    colors ADR. The rule does not change, and the accessibility tests keep failing on those colors.
+  </p>
+</section>
+
+<section>
+  <h2>Decide who approves</h2>
+  <p>
+    Agentica uses two roles. Put a name on each. In a small team, one person can hold both. A role
+    with nobody in it stops changes, or lets them through without a real approval.
+  </p>
+  <agtc-table
+    caption="Approvals in Agentica"
+    density="comfortable"
+    [columns]="approvalColumns"
+    [rows]="approvals"
+  ></agtc-table>
+  <p>
+    Write the names in <code>governance/rules/tokens-system.md</code>, <code>DESIGN.md</code>,
+    <code>governance/instructions/session-spec.md</code> and
+    <code>scripts/continuity/2-4-escalation-contact.sh</code>.
+  </p>
+</section>
+
+<section>
+  <h2>Protect your main branch</h2>
+  <p>
+    The protection is a setting of GitHub, not a file. A new copy has none, so an agent could push
+    straight to it.
+  </p>
+  <ol>
+    <li>
+      In your repository settings, require a pull request before merging into <code>main</code>.
+    </li>
+    <li>
+      Require at least one approval as soon as you are two people. Agentica asks for none, because
+      one person maintains it.
+    </li>
+    <li>Make the automatic checks required.</li>
+    <li>Describe your setup in <code>governance/rules/git-workflow.md</code>. Agents read it.</li>
+  </ol>
+</section>
+
+<section>
+  <h2>Change what only fits Agentica</h2>
+  <agtc-table
+    caption="Rules to review, the most urgent first"
+    density="comfortable"
+    [columns]="ruleColumns"
+    [rows]="rules"
+  ></agtc-table>
+  <p>Start with work tracking: until you change it, agents are told to use Agentica’s own board.</p>
+  <agtc-link to="/guide/changes">Files for each rule</agtc-link>
+</section>
+
+<section>
+  <h2>Change a rule safely</h2>
+  <ol>
+    <li>Read the ADR that the rule quotes. It says what the rule protects.</li>
+    <li>If you depart from it, write your ADR first.</li>
+    <li>
+      Change the rule and its check together: script, test or checklist. A rule without its check is
+      forgotten, and a check without its rule blocks people for no visible reason.
+    </li>
+    <li>Run the checks, then have a person approve.</li>
+  </ol>
+</section>
+
+<app-ask-agent [request]="request" />

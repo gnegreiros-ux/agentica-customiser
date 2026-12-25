@@ -68,6 +68,23 @@ header {
   text-decoration: none;
 }
 
+.tools {
+  display: flex;
+  align-items: center;
+  gap: var(--agtc-semantic-space-layout-component);
+}
+
+.header-link {
+  padding-block: var(--agtc-semantic-space-component-padding-xs);
+  color: var(--agtc-semantic-color-text-primary);
+  font-size: var(--agtc-semantic-typography-label-size);
+}
+
+.header-link:hover {
+  text-decoration-thickness: 2px;
+}
+
+.header-link:focus-visible,
 .brand:focus-visible {
   outline: 2.5px solid var(--agtc-semantic-color-border-focus);
   outline-offset: 2px;

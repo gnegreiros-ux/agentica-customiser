@@ -9,12 +9,15 @@
     Customize Agentica
   </a>
   <app-stepper [current]="step()" />
-  <agtc-segmented
-    label="Theme"
-    [options]="themes"
-    [value]="theme()"
-    (change)="pickTheme($event)"
-  ></agtc-segmented>
+  <div class="tools">
+    <a class="header-link" routerLink="/guide">Guide</a>
+    <agtc-segmented
+      label="Theme"
+      [options]="appTheme.options"
+      [value]="theme()"
+      (change)="appTheme.pick($event)"
+    ></agtc-segmented>
+  </div>
 </header>
 
 <div class="layout">
