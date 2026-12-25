@@ -26,6 +26,7 @@ const token = (page: Page, name: string) =>
 
 async function pick(page: Page, name: string, typed: string) {
   await combobox(page, name).fill(typed);
+  await expect(page.getByRole('option').first()).toBeVisible();
   await combobox(page, name).press('Enter');
 }
 
@@ -34,6 +35,7 @@ async function openRoles(page: Page) {
   await openTypography(page);
   await button(page, 'Continue to palette').click();
   await page.getByRole('radio', { name: 'Tailwind CSS' }).click();
+  await expect(button(page, 'Match roles with Tailwind CSS')).toBeVisible();
   await pick(page, 'Action', 'indigo');
   await button(page, 'Continue to color roles').click();
   await expect(title(page)).toHaveText('Adjust the color roles');

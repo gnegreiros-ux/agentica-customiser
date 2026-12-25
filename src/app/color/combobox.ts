@@ -6,6 +6,7 @@ import {
   ElementRef,
   inject,
   input,
+  linkedSignal,
   output,
   signal,
   viewChild,
@@ -45,7 +46,6 @@ export class Combobox {
   protected readonly open = signal(false);
   /** null while the person has not typed: the list then shows every option. */
   protected readonly typed = signal<string | null>(null);
-  protected readonly active = signal(-1);
   protected readonly text = computed(() => this.typed() ?? this.selected().label);
   protected readonly matches = computed(() => {
     const words = plain(this.typed() ?? '')
@@ -55,6 +55,12 @@ export class Combobox {
       const text = plain(`${label} ${description}`);
       return words.every((word) => text.includes(word));
     });
+  });
+  /** First result while typing, the current choice otherwise. Follows options that arrive later. */
+  protected readonly active = linkedSignal(() => {
+    if (!this.open()) return -1;
+    if (this.typed()) return this.matches().length ? 0 : -1;
+    return this.matches().findIndex(({ value }) => value === this.selected().value);
   });
   protected readonly count = computed(() => {
     if (!this.open()) return '';
@@ -90,7 +96,6 @@ export class Combobox {
   protected show(): void {
     if (this.open()) return;
     this.open.set(true);
-    this.active.set(this.matches().findIndex(({ value }) => value === this.selected().value));
   }
 
   protected toggle(): void {
@@ -102,7 +107,6 @@ export class Combobox {
   protected type(value: string): void {
     this.typed.set(value);
     this.open.set(true);
-    this.active.set(value && this.matches().length ? 0 : -1);
   }
 
   protected press(event: KeyboardEvent): void {
@@ -145,6 +149,5 @@ export class Combobox {
   private close(): void {
     this.open.set(false);
     this.typed.set(null);
-    this.active.set(-1);
   }
 }
