@@ -1,7 +1,10 @@
 <main>
   @if (view() === 'identity') {
     <section class="specimen" aria-labelledby="system">
-      <h1 id="system" class="system">{{ identity().name || 'Your design system' }}</h1>
+      @if (identity().logo; as logo) {
+        <div class="logo"><img [src]="logo" [alt]="(identity().name || 'Your') + ' logo'" /></div>
+      }
+      <h1 id="system" class="system">{{ identity().name || 'Your organization' }}</h1>
       <ul class="tokens" aria-label="Token names">
         @for (token of tokens(); track token) {
           <li>{{ token }}</li>

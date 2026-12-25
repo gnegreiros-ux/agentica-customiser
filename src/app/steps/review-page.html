@@ -20,14 +20,18 @@
       <dl class="facts">
         <div>
           <dt>Design system</dt>
-          <dd>{{ data.systemName() }}, for {{ data.fields().organisation }}</dd>
+          <dd>{{ data.systemName() }}</dd>
         </div>
         <div>
-          <dt>Decided by</dt>
-          <dd>{{ data.fields().decidedBy }}</dd>
+          <dt>Logo</dt>
+          <dd>{{ data.logo() ? data.fields().logoPath : 'None. The agent will ask you for it.' }}</dd>
+        </div>
+        <div>
+          <dt>Responsible</dt>
+          <dd>{{ data.decidedBy() }}</dd>
         </div>
       </dl>
-      <div><agtc-link step="organization">Edit names</agtc-link></div>
+      <div><agtc-link step="organization">Edit organization</agtc-link></div>
     </div>
 
     @for (change of data.changes(); track change.topic) {
@@ -47,15 +51,18 @@
       </div>
     } @empty {
       <div class="group">
-        <p>Nothing to export yet. Everything is still as in Agentica.</p>
+        <p>Nothing to export yet. The typography, colors and token names are still Agentica's.</p>
         <div><agtc-link step="typography">Change the typography</agtc-link></div>
       </div>
     }
 
     @if (data.changes().length) {
       <div class="group">
-        @if (withFonts()) {
-          <p>The zip includes your fonts.</p>
+        @if (localFiles()) {
+          <p>
+            The export gives the location of {{ localFiles() }}, not the files. Keep them where they
+            are until the agent has finished.
+          </p>
         }
         @if (data.palette().gaps.length) {
           <p>

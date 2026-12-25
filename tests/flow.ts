@@ -1,8 +1,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, Page } from '@playwright/test';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { strFromU8, unzipSync } from 'fflate';
 import { readFileSync } from 'node:fs';
+import { readMarkdown } from '../customisation/markdown.mjs';
 
 export const preview = (page: Page) => page.frameLocator('iframe');
 export const field = (page: Page, name: string) => page.getByRole('textbox', { name });
@@ -18,8 +18,8 @@ const validate = new Ajv2020({ allErrors: true, strict: false }).compile(
 
 export async function fillOrganization(page: Page) {
   await field(page, 'Organization').fill('Kelp Cooperative');
-  await field(page, 'Design system name').fill('Kelp DS');
-  await field(page, 'Decided by').fill('Head of design');
+  await field(page, 'Person responsible for the design system').fill('Ana Roy');
+  await field(page, 'Their title').fill('Head of design');
 }
 
 export async function openTypography(page: Page) {
@@ -41,20 +41,14 @@ export async function openReview(page: Page) {
   await expect(title(page)).toHaveText('Review and export');
 }
 
-/** Exports, checks the JSON against the schema and returns it with the zipped fonts, if any. */
+/** Exports, checks the choices in the Markdown file against the schema and returns them. */
 export async function exported(page: Page) {
   const [download] = await Promise.all([page.waitForEvent('download'), exportButton(page).click()]);
-  const bytes = readFileSync(await download.path());
-  const zipped = download.suggestedFilename() === 'agentica-custom.zip';
-  if (!zipped) expect(download.suggestedFilename()).toBe('agentica-custom.json');
-  const files: Record<string, Uint8Array> = zipped
-    ? unzipSync(bytes)
-    : { 'agentica-custom.json': bytes };
-  const { 'agentica-custom.json': json, ...fonts } = files;
-  const custom = JSON.parse(strFromU8(json));
+  expect(download.suggestedFilename()).toBe('agentica-custom.md');
+  const custom = readMarkdown(readFileSync(await download.path(), 'utf8')) as any;
   validate(custom);
   expect(validate.errors).toBeNull();
-  return { custom, fonts };
+  return { custom };
 }
 
 /** `withPreview: false` when the person chose colors that fail on purpose. */

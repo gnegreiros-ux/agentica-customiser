@@ -136,7 +136,7 @@ test('mixes sources, exports the scales and keeps the choice in the draft', asyn
       topic: 'colors',
       choice: 'New families: action violet (Radix Colors), neutral stone (Tailwind CSS)',
       reason: 'Existing identity',
-      decidedBy: 'Head of design',
+      decidedBy: 'Ana Roy, Head of design',
     },
   ]);
 });
@@ -232,7 +232,7 @@ test('starts over without a trace of the colors', async ({ page }) => {
   await page.getByRole('button', { name: 'Start over' }).click();
   await page.waitForTimeout(600); // The button ignores a second click within 500 ms.
   await page.getByRole('button', { name: 'Erase everything?' }).click();
-  await expect(title(page)).toHaveText('Name your design system');
+  await expect(title(page)).toHaveText('Identify your organization');
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('agentica-customiser-draft')))
     .not.toContain('iris');

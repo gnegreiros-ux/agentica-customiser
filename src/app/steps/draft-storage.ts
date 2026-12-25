@@ -1,5 +1,6 @@
 import { Injectable } from '@angular/core';
 import { readFamily } from '../color/import-colors';
+import { Logo, storedLogo } from '../core/logo';
 import { ADJUSTABLE_NAMES, COMPONENT_COLORS, ROLES, Shades } from '../color/palette';
 import { HandName, isToken, nameProblem } from '../names/token-names';
 import { isValidFamily, WEIGHTS } from '../font/font-choice';
@@ -10,6 +11,7 @@ const KEY = 'agentica-customiser-draft';
 
 export interface Draft {
   readonly fields: Record<string, string>;
+  readonly logo: Logo | null;
   readonly googleFont: GoogleFont | null;
   readonly ownColors: OwnColors | null;
   readonly families: Families;
@@ -33,7 +35,7 @@ export class DraftStorage {
   /** The stored text can come from an older version or have been edited: nothing in it is trusted. */
   load(): Draft | null {
     try {
-      const { fields, googleFont, ownColors, families, shades, components, handNames, reached } =
+      const { fields, logo, googleFont, ownColors, families, shades, components, handNames, reached } =
         JSON.parse(localStorage.getItem(KEY) ?? 'null');
       return {
         fields: Object.fromEntries(
@@ -41,6 +43,7 @@ export class DraftStorage {
             (entry): entry is [string, string] => typeof entry[1] === 'string',
           ),
         ),
+        logo: storedLogo(logo),
         googleFont: this.readFont(googleFont),
         ownColors: this.readColors(ownColors),
         families: Object.fromEntries(

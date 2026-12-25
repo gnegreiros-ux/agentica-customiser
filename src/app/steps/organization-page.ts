@@ -3,32 +3,50 @@ import { ReactiveFormsModule } from '@angular/forms';
 import '@agentica-ds/components/agtc-button';
 import '@agentica-ds/components/agtc-input';
 import { AGENTICA_FORMS } from '../core/agentica-forms';
+import { pathHint } from '../core/local-file';
+import { FileField } from '../font/file-field';
 import { FieldError, StepForm } from './step-form';
 
 @Component({
   selector: 'app-organization-page',
-  imports: [ReactiveFormsModule, AGENTICA_FORMS, FieldError],
+  imports: [ReactiveFormsModule, AGENTICA_FORMS, FieldError, FileField],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   styleUrl: './step.css',
   template: `
     <div>
-      <h1 tabindex="-1">Name your design system</h1>
-      <p>These names go into the file you export at the end.</p>
+      <h1 tabindex="-1">Identify your organization</h1>
+      <p>The agent uses this to turn your copy of Agentica into your own design system.</p>
     </div>
     <form [formGroup]="data.form" (submit)="submit($event)" novalidate aria-label="Organization">
       <div class="group">
         <agtc-input
           formControlName="organisation"
           label="Organization"
-          helper-text="Recorded in the exported file."
+          helper-text="Your design system takes this name. It can't include “Agentica”."
           required
         ></agtc-input>
-        <agtc-input
-          formControlName="systemName"
-          label="Design system name"
-          helper-text="It can't include “Agentica”, which is a trademark."
-          required
-        ></agtc-input>
+        <app-file-field
+          label="Logo (optional)"
+          hint="SVG or PNG, up to 500 KB. It replaces Agentica's logo."
+          accept=".svg,.png"
+          [fileName]="data.logo()?.name ?? ''"
+          [error]="data.errors().logo ?? ''"
+          (picked)="data.pickLogo($event)"
+        />
+        @if (data.logo(); as logo) {
+          <agtc-input
+            formControlName="logoPath"
+            label="Location of the logo"
+            [attr.helper-text]="pathHint(logo.name)"
+            required
+          ></agtc-input>
+          <p class="detail">
+            The agent copies the logo from there. A browser can't see where your files are.
+          </p>
+          <div>
+            <agtc-button variant="ghost" (agtc-click)="removeLogo()">Remove logo</agtc-button>
+          </div>
+        }
         <agtc-input
           formControlName="prefix"
           label="Token prefix"
@@ -36,9 +54,15 @@ import { FieldError, StepForm } from './step-form';
           required
         ></agtc-input>
         <agtc-input
-          formControlName="decidedBy"
-          label="Decided by"
-          helper-text="A name or a role, kept in the decision record."
+          formControlName="leadName"
+          label="Person responsible for the design system"
+          helper-text="Named in each decision record."
+          required
+        ></agtc-input>
+        <agtc-input
+          formControlName="leadTitle"
+          label="Their title"
+          helper-text="For example Head of design."
           required
         ></agtc-input>
         <p class="detail">Your choices are saved in this browser as you go.</p>
@@ -49,6 +73,13 @@ import { FieldError, StepForm } from './step-form';
 })
 export class OrganizationPage extends StepForm {
   protected readonly step = 'organization';
+  protected readonly pathHint = pathHint;
+
+  protected removeLogo(): void {
+    this.data.removeLogo();
+    // The button that was pressed is about to disappear.
+    this.host.querySelector<HTMLElement>('app-file-field input')?.focus();
+  }
 
   protected submit(event: Event): void {
     event.preventDefault();

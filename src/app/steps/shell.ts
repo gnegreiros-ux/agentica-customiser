@@ -54,7 +54,8 @@ export class Shell {
     () => this.data.choice() ?? { kind: 'default' },
   );
   protected readonly identity = computed(() => ({
-    name: this.data.systemName(),
+    name: this.data.organisation(),
+    logo: this.data.logo()?.dataUrl ?? null,
     prefix: this.data.prefix(),
   }));
 

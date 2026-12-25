@@ -11,6 +11,8 @@ import {
   isValidFamily,
   readFontFile,
 } from '../font/font-choice';
+import { pathProblem } from '../core/local-file';
+import { Logo, readLogo } from '../core/logo';
 import { Mode } from '../color/contrast';
 import { readable } from '../color/labels';
 import { Family, LIBRARY_FAMILIES, libraryName, SourceId } from '../color/families';
@@ -47,10 +49,19 @@ export const AGENTICA_PREFIX = 'agtc';
 
 export type Slot = 'regular' | 'bold';
 export type ScaleField = 'baseSize' | 'ratio';
-type TextField = 'family' | 'licence' | 'organisation' | 'systemName' | 'prefix' | 'decidedBy';
+type TextField =
+  | 'family'
+  | 'licence'
+  | 'regularPath'
+  | 'boldPath'
+  | 'organisation'
+  | 'logoPath'
+  | 'prefix'
+  | 'leadName'
+  | 'leadTitle';
 export type Errors = Partial<
   Record<
-    'googleName' | 'colorFile' | 'handName' | 'handToken' | Slot | ScaleField | TextField,
+    'googleName' | 'logo' | 'colorFile' | 'handName' | 'handToken' | Slot | ScaleField | TextField,
     string
   >
 >;
@@ -86,13 +97,16 @@ const text = (value = '') => new FormControl(value, { nonNullable: true });
 export class Customisation {
   readonly form = new FormGroup({
     organisation: text(),
-    systemName: text(),
+    logoPath: text(),
     prefix: text(AGENTICA_PREFIX),
-    decidedBy: text(),
+    leadName: text(),
+    leadTitle: text(),
     typeface: text(DEFAULT),
     googleName: text(),
     family: text(),
     licence: text(),
+    regularPath: text(),
+    boldPath: text(),
     baseSize: text(`${AGENTICA_BASE}`),
     ratio: text(`${AGENTICA_RATIO}`),
     paletteSource: text('radix'),
@@ -106,6 +120,7 @@ export class Customisation {
   });
   readonly fields = toSignal(this.form.valueChanges, { initialValue: this.form.value });
   readonly errors = signal<Errors>({});
+  readonly logo = signal<Logo | null>(null);
   readonly files = signal<Partial<Record<Slot, FontFile>>>({});
   readonly googleFont = signal<GoogleFont | null>(null);
   readonly ownColors = signal<OwnColors | null>(null);
@@ -126,7 +141,12 @@ export class Customisation {
   readonly exported = signal('');
 
   readonly typeface = computed(() => this.fields().typeface ?? DEFAULT);
-  readonly systemName = computed(() => (this.fields().systemName ?? '').trim());
+  readonly organisation = computed(() => (this.fields().organisation ?? '').trim());
+  readonly systemName = computed(() => `${this.organisation()} Design System`);
+  /** Whoever is responsible for the design system decides: each decision record names them. */
+  readonly decidedBy = computed(() =>
+    [this.fields().leadName, this.fields().leadTitle].map((part) => (part ?? '').trim()).join(', '),
+  );
   private readonly family = computed(() => (this.fields().family ?? '').trim());
 
   /** null while the choice is incomplete. */
@@ -266,6 +286,7 @@ export class Customisation {
   private readonly storage = inject(DraftStorage);
   private searchId = 0;
   private colorId = 0;
+  private logoId = 0;
   private readonly readIds: Record<Slot, number> = { regular: 0, bold: 0 };
 
   constructor() {
@@ -273,6 +294,7 @@ export class Customisation {
     effect(() =>
       this.storage.save({
         fields: this.fields() as Record<string, string>,
+        logo: this.logo(),
         googleFont: this.googleFont(),
         ownColors: this.ownColors(),
         families: this.families(),
@@ -285,6 +307,7 @@ export class Customisation {
     // Any change makes the last downloaded file out of date.
     effect(() => {
       this.fields();
+      this.logo();
       this.files();
       this.googleFont();
       this.palette();
@@ -323,6 +346,7 @@ export class Customisation {
   /** Same as `validate`, recomputed when a value changes. */
   isValid(step: StepId): boolean {
     this.fields();
+    this.logo();
     this.files();
     this.googleFont();
     this.handNames();
@@ -379,6 +403,7 @@ export class Customisation {
     const font = await readFontFile(file);
     if (id !== this.readIds[slot]) return;
     this.files.update((files) => ({ ...files, [slot]: font ?? undefined }));
+    this.clearError(`${slot}Path`);
     if (!font) {
       this.setError(slot, `${file.name} is not a readable font. Choose a WOFF2, TTF or OTF file.`);
       return;
@@ -392,6 +417,27 @@ export class Customisation {
     this.readIds.bold++;
     this.files.update(({ regular }) => ({ regular }));
     this.clearError('bold');
+    this.form.controls.boldPath.reset();
+  }
+
+  async pickLogo(file: File): Promise<void> {
+    const id = ++this.logoId;
+    this.clearError('logo');
+    const logo = await readLogo(file);
+    if (id !== this.logoId) return;
+    // The previous logo, if any, stays in use.
+    if ('reason' in logo) this.setError('logo', logo.reason);
+    else {
+      this.logo.set(logo);
+      this.clearError('logoPath');
+    }
+  }
+
+  removeLogo(): void {
+    this.logoId++;
+    this.logo.set(null);
+    this.clearError('logo');
+    this.form.controls.logoPath.reset();
   }
 
   /** Reads a color file, then gives its families to the roles they are named after. */
@@ -481,6 +527,8 @@ export class Customisation {
     this.readIds.regular++;
     this.readIds.bold++;
     this.colorId++;
+    this.logoId++;
+    this.logo.set(null);
     this.files.set({});
     this.ownColors.set(null);
     this.resetColors();
@@ -521,25 +569,33 @@ export class Customisation {
   }
 
   private organizationErrors(): Errors {
-    const { organisation, systemName, prefix, decidedBy } = this.form.getRawValue();
+    const { organisation, logoPath, prefix, leadName, leadTitle } = this.form.getRawValue();
     const errors: Errors = {};
     if (!organisation.trim()) errors.organisation = 'Enter the name of your organization.';
-    if (!systemName.trim()) errors.systemName = 'Enter the name of your design system.';
-    else if (TRADEMARK.test(systemName)) {
-      errors.systemName = 'Choose a name without “Agentica”, which is a trademark.';
+    else if (TRADEMARK.test(organisation)) {
+      errors.organisation = 'Enter a name without “Agentica”, which is a trademark.';
     }
+    const logo = this.logo();
+    const logoError = logo && pathProblem(logoPath, logo.name);
+    if (logoError) errors.logoPath = logoError;
     const prefixError = prefixProblem(prefix);
     if (prefixError) errors.prefix = prefixError;
-    if (!decidedBy.trim()) errors.decidedBy = 'Enter the name or role of the person who decides.';
+    if (!leadName.trim()) errors.leadName = 'Enter the name of the person responsible.';
+    if (!leadTitle.trim()) errors.leadTitle = 'Enter the title of this person.';
     return errors;
   }
 
   private typefaceErrors(): Errors {
     const errors: Errors = {};
     if (this.typeface() === FILE) {
-      if (!this.files().regular)
-        errors.regular = this.errors().regular ?? 'Choose the regular font file.';
+      const { regular, bold } = this.files();
+      const { regularPath, boldPath } = this.form.getRawValue();
+      if (!regular) errors.regular = this.errors().regular ?? 'Choose the regular font file.';
+      const regularError = regular && pathProblem(regularPath, regular.name);
+      if (regularError) errors.regularPath = regularError;
       if (this.errors().bold) errors.bold = this.errors().bold;
+      const boldError = bold && pathProblem(boldPath, bold.name);
+      if (boldError) errors.boldPath = boldError;
       if (!isValidFamily(this.family())) {
         errors.family = 'Enter a name made of letters, digits, spaces or hyphens.';
       }
@@ -563,6 +619,7 @@ export class Customisation {
     const draft = this.storage.load();
     if (!draft) return;
     this.form.patchValue(draft.fields);
+    this.logo.set(draft.logo);
     this.googleFont.set(draft.googleFont);
     this.ownColors.set(draft.ownColors);
     this.families.set(draft.families);

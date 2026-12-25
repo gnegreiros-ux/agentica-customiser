@@ -39,6 +39,21 @@ main {
   font-size: min(15cqi, 30dvh);
 }
 
+/* On the page background, as in a real header: a logo that disappears in dark shows here. */
+.logo {
+  justify-self: start;
+  padding: var(--agtc-semantic-space-layout-component);
+  border-radius: var(--agtc-component-card-default-radius);
+  background: var(--agtc-semantic-color-background-page);
+}
+
+.logo img {
+  display: block;
+  max-width: min(100%, 40cqi);
+  height: 12dvh;
+  object-fit: contain;
+}
+
 /* The families fill the first screen, edge to edge. */
 .palette {
   display: grid;
