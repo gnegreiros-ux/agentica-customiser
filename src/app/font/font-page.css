@@ -82,6 +82,16 @@ form {
   gap: var(--agtc-semantic-space-component-padding-md);
 }
 
+.numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--agtc-semantic-space-layout-component);
+}
+
+.numbers agtc-input {
+  min-width: 0;
+}
+
 .row {
   display: flex;
   flex-wrap: wrap;

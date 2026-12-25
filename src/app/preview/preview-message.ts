@@ -1,4 +1,5 @@
 import { FontChoice } from '../font/font-choice';
+import { Sizes } from '../scale/type-scale';
 
 export type Theme = 'light' | 'dark';
 
@@ -6,6 +7,7 @@ export type Theme = 'light' | 'dark';
 export interface PreviewState {
   readonly type: 'preview-state';
   readonly font: FontChoice;
+  readonly sizes: Sizes;
   readonly theme: Theme;
 }
 

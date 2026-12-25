@@ -66,8 +66,7 @@ main {
   line-height: var(--agtc-semantic-typography-heading-3-line-height);
 }
 
-.screen,
-.scale {
+.screen {
   display: grid;
   gap: var(--agtc-semantic-space-layout-component);
 }
@@ -79,15 +78,44 @@ main {
   gap: var(--agtc-semantic-space-control-gap);
 }
 
-.display {
-  font-size: var(--agtc-semantic-marketing-typography-display-size);
-  font-weight: var(--agtc-semantic-marketing-typography-display-weight);
-  line-height: var(--agtc-semantic-marketing-typography-display-line-height);
-  letter-spacing: var(--agtc-semantic-typography-letter-spacing-tight);
+.wide {
+  max-width: none;
 }
 
-.heading {
-  font-size: var(--agtc-semantic-typography-heading-4-size);
-  font-weight: var(--agtc-semantic-typography-heading-4-weight);
-  line-height: var(--agtc-semantic-typography-heading-4-line-height);
+.ladder {
+  display: grid;
+  gap: var(--agtc-semantic-space-layout-section);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ladder li {
+  display: grid;
+  gap: var(--agtc-semantic-space-component-padding-xs) var(--agtc-semantic-space-layout-section);
+  min-width: 0;
+}
+
+.ladder p {
+  margin: 0;
+}
+
+/* A size too large for the screen runs off the edge instead of widening the page. */
+.sample,
+.glyphs {
+  min-width: 0;
+  overflow-x: clip;
+  overflow-wrap: anywhere;
+}
+
+.was {
+  white-space: nowrap;
+}
+
+/* Container queries cannot read tokens. */
+@container (min-width: 40em) /* audit-ignore */ {
+  .ladder li {
+    grid-template-columns: calc(2.5 * var(--agtc-semantic-size-control-min-width)) minmax(0, 1fr);
+    align-items: last baseline;
+  }
 }

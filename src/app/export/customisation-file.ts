@@ -1,5 +1,6 @@
 import { zipSync, strToU8 } from 'fflate';
 import AGENTICA from '../../../customisation/agentica-version.json';
+import { AGENTICA_BASE, AGENTICA_RATIO, isAgenticaScale, ROUND_TO, STEPS, toRem, TypeScale } from '../scale/type-scale';
 import { DEFAULT_FAMILY, familyOf, FontChoice, WEIGHTS } from '../font/font-choice';
 
 // PROPOSED FORMAT, not approved yet. Everything that knows the shape of the exported file is in
@@ -17,6 +18,7 @@ export interface ExportDetails {
   readonly systemName: string;
   readonly decidedBy: string;
   readonly rationale: string;
+  readonly scaleRationale: string;
   readonly licence: string;
 }
 
@@ -72,29 +74,54 @@ function fontOf(
       };
 }
 
-/** A JSON file, or a zip with the JSON and the fonts when the organisation supplies them. */
-export function buildExport(choice: ReplacingChoice, details: ExportDetails): { name: string; blob: Blob } {
+const typeScaleOf = ({ base, ratio, sizes }: TypeScale) => ({
+  method: { basePx: base, ratio, roundToPx: ROUND_TO },
+  fontSize: Object.fromEntries(STEPS.map((step) => [step, toRem(sizes[step])])),
+});
+
+/**
+ * Only what differs from Agentica is written. A JSON file, or a zip with the JSON and the fonts
+ * when the organisation supplies them.
+ */
+export function buildExport(
+  choice: FontChoice,
+  scale: TypeScale,
+  details: ExportDetails,
+): { name: string; blob: Blob } {
+  const font = choice.kind === 'default' ? null : choice;
   const { entries, contents, weights } =
-    choice.kind === 'file'
-      ? filesOf(choice)
-      : { entries: [], contents: {}, weights: choice.weights.map(String) };
+    font?.kind === 'file'
+      ? filesOf(font)
+      : { entries: [], contents: {}, weights: font?.weights.map(String) ?? [] };
+  const newScale = isAgenticaScale(scale) ? null : scale;
+  const decision = (topic: 'fonts' | 'typeScale', summary: string, reason: string) => ({
+    topic,
+    choice: summary,
+    // null tells the agent to ask for the reason instead of inventing one.
+    reason: reason.trim() || null,
+    decidedBy: details.decidedBy.trim(),
+  });
   const customisation = {
     schemaVersion: SCHEMA_VERSION,
     agentica: AGENTICA,
     organisation: { name: details.organisation.trim(), systemName: details.systemName.trim() },
-    fonts: { base: fontOf(choice, entries, weights, details.licence) },
+    ...(font && { fonts: { base: fontOf(font, entries, weights, details.licence) } }),
+    ...(newScale && { typeScale: typeScaleOf(newScale) }),
     decisions: [
-      {
-        topic: 'fonts',
-        choice: `${familyOf(choice)} replaces ${DEFAULT_FAMILY}`,
-        // null tells the agent to ask for the reason instead of inventing one.
-        reason: details.rationale.trim() || null,
-        decidedBy: details.decidedBy.trim(),
-      },
+      ...(font ? [decision('fonts', `${familyOf(font)} replaces ${DEFAULT_FAMILY}`, details.rationale)] : []),
+      ...(newScale
+        ? [
+            decision(
+              'typeScale',
+              `Base ${newScale.base} px and ratio ${newScale.ratio} replace ${AGENTICA_BASE} px and ${AGENTICA_RATIO}`,
+              details.scaleRationale,
+            ),
+          ]
+        : []),
     ],
   };
   const json = JSON.stringify(customisation, null, 2) + '\n';
-  if (choice.kind === 'google') {
+  if (font?.kind !== 'file') {
     return { name: JSON_NAME, blob: new Blob([json], { type: 'application/json' }) };
   }
   const zip = zipSync({ [JSON_NAME]: strToU8(json), ...contents }, { level: 0 });

@@ -14,9 +14,11 @@ import '@agentica-ds/components/agtc-card';
 import '@agentica-ds/components/agtc-checkbox';
 import '@agentica-ds/components/agtc-input';
 import { familyOf, FontChoice, fontStack, WEIGHTS, weightsOf } from '../font/font-choice';
+import { AGENTICA_SIZES, Sizes, Step, STEPS, toRem } from '../scale/type-scale';
 import { PreviewEvent, PreviewState } from './preview-message';
 
 const FONT_TOKEN = '--agtc-primitive-fontFamily-base';
+const SIZE_TOKEN = '--agtc-primitive-fontSize-';
 // Own name for picked files, so that a font installed on the computer can never replace them.
 const FILE_ALIAS = 'agentica-preview';
 
@@ -25,6 +27,24 @@ const WEIGHT_NAMES: Record<number, string> = {
   500: 'Medium',
   700: 'Bold',
   800: 'Extrabold',
+};
+
+/** What Agentica uses each size for, with words of a length that suits it. `token` is semantic. */
+const ROLES: Record<Step, { name: string; token: string; sample: string }> = {
+  '6xl': { name: 'Marketing headline', token: 'marketing-typography-display', sample: 'Mend it' },
+  '5xl': { name: 'Hero', token: 'typography-hero', sample: "Fix it, don't bin it" },
+  '4xl': { name: 'Heading 1', token: 'typography-heading-1', sample: 'Repair night' },
+  '3xl': { name: 'Heading 2', token: 'typography-heading-2', sample: 'Bring a broken lamp' },
+  '2xl': { name: 'Heading 3', token: 'typography-heading-3', sample: 'Volunteers show you how' },
+  xl: { name: 'Heading 4', token: 'typography-heading-4', sample: 'What you can bring' },
+  lg: { name: 'Heading 5', token: 'typography-heading-5', sample: 'Toasters, lamps and jackets' },
+  base: {
+    name: 'Body',
+    token: 'typography-body',
+    sample: 'Volunteers show you how to mend it, and you take it home working. Tools and tea are on us.',
+  },
+  sm: { name: 'Label', token: 'typography-label', sample: 'Email address' },
+  xs: { name: 'Detail', token: 'typography-detail', sample: 'Doors close at 9 p.m. Children are welcome with an adult.' },
 };
 
 @Component({
@@ -50,6 +70,26 @@ export class PreviewPage {
   });
   protected readonly confusable = ['Il1', 'O0o', 'bdpq', 'rnm', 'S5', 'B8'];
 
+  private readonly sizes = signal<Sizes>(AGENTICA_SIZES);
+  /** Largest first, as on a page. */
+  protected readonly ladder = computed(() =>
+    [...STEPS].reverse().map((step) => {
+      const size = this.sizes()[step];
+      const { name, token, sample } = ROLES[step];
+      return {
+        step,
+        name,
+        sample,
+        size,
+        was: size === AGENTICA_SIZES[step] ? null : AGENTICA_SIZES[step],
+        fontSize: `var(--agtc-semantic-${token}-size)`,
+        weight: `var(--agtc-semantic-${token}-weight)`,
+        lineHeight: `var(--agtc-semantic-${token}-line-height)`,
+      };
+    }),
+  );
+
+  private readonly scale = viewChild.required<ElementRef<HTMLElement>>('scale');
   private readonly specimen = viewChild.required<ElementRef<HTMLElement>>('specimen');
   private readonly root = document.documentElement;
   private readonly files = new Set<FontFace>();
@@ -64,7 +104,25 @@ export class PreviewPage {
     if (event.origin !== location.origin || event.source !== parent) return;
     if (event.data.type !== 'preview-state') return;
     this.root.setAttribute('data-theme', event.data.theme);
-    void this.showFont(event.data.font);
+    this.showSizes(event.data.sizes);
+    if (!this.sameFont(event.data.font)) void this.showFont(event.data.font);
+  }
+
+  private showSizes(sizes: Sizes): void {
+    if (STEPS.every((step) => sizes[step] === this.sizes()[step])) return;
+    for (const step of STEPS) this.root.style.setProperty(SIZE_TOKEN + step, toRem(sizes[step]));
+    this.sizes.set(sizes);
+    // The change is far below the specimen: bring it into view.
+    const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    scrollTo({ top: this.scale().nativeElement.offsetTop, behavior: smooth ? 'smooth' : 'instant' });
+  }
+
+  /** Each message is a copy: without this, a new size would load the font and replay its entrance. */
+  private sameFont(font: FontChoice): boolean {
+    const { current } = this;
+    if (current?.kind !== font.kind) return false;
+    if (font.kind === 'google') return current.kind === 'google' && current.stylesheet === font.stylesheet;
+    return font.kind === 'default';
   }
 
   private async showFont(font: FontChoice): Promise<void> {
@@ -73,6 +131,13 @@ export class PreviewPage {
     if (font.kind === 'google') loaded = await this.loadGoogle(font);
     if (font.kind === 'file') loaded = await this.loadFiles(font);
     if (this.current !== font) return; // another font was picked meanwhile
+
+    if (!loaded) {
+      // Forget a failed font, so that choosing it again tries again.
+      this.current = null;
+      this.stylesheet?.remove();
+      this.stylesheet = null;
+    }
 
     const previous = this.family();
     if (font.kind === 'default' || !loaded) {

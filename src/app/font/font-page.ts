@@ -7,6 +7,7 @@ import {
   ElementRef,
   inject,
   Injector,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
@@ -35,15 +36,31 @@ import {
   isValidFamily,
   readFontFile,
 } from './font-choice';
+import {
+  AGENTICA_BASE,
+  AGENTICA_RATIO,
+  BASE_LIMITS,
+  isAgenticaScale,
+  parseBase,
+  parseRatio,
+  RATIO_LIMITS,
+  typeScale,
+} from '../scale/type-scale';
 import { findGoogleFont } from './google-fonts';
 
 type Slot = 'regular' | 'bold';
+type ScaleField = 'baseSize' | 'ratio';
 type TextField = 'family' | 'licence' | 'organisation' | 'systemName' | 'decidedBy';
-type Errors = Partial<Record<'google' | Slot | TextField, string>>;
+type Errors = Partial<Record<'google' | Slot | ScaleField | TextField, string>>;
 
 const DEFAULT = 'default';
 const GOOGLE = 'google';
 const FILE = 'file';
+
+const SCALE_ERRORS: Record<ScaleField, string> = {
+  baseSize: `Enter a whole number from ${BASE_LIMITS.min} to ${BASE_LIMITS.max}.`,
+  ratio: `Enter a number from ${RATIO_LIMITS.min} to ${RATIO_LIMITS.max}, for example 1.25.`,
+};
 
 const text = (value = '') => new FormControl(value, { nonNullable: true });
 
@@ -63,7 +80,10 @@ export class FontPage {
     googleName: text(),
     family: text(),
     licence: text(),
+    baseSize: text(`${AGENTICA_BASE}`),
+    ratio: text(`${AGENTICA_RATIO}`),
     rationale: text(),
+    scaleRationale: text(),
     organisation: text(),
     systemName: text(),
     decidedBy: text(),
@@ -104,6 +124,19 @@ export class FontPage {
   });
   protected readonly previewed = computed<FontChoice>(() => this.choice() ?? { kind: 'default' });
 
+  // While a number is incomplete or out of range, the preview keeps the last valid one.
+  private readonly baseSize = linkedSignal<number | null, number>({
+    source: () => parseBase(this.fields().baseSize ?? ''),
+    computation: (typed, previous) => typed ?? previous?.value ?? AGENTICA_BASE,
+  });
+  private readonly ratio = linkedSignal<number | null, number>({
+    source: () => parseRatio(this.fields().ratio ?? ''),
+    computation: (typed, previous) => typed ?? previous?.value ?? AGENTICA_RATIO,
+  });
+  protected readonly scale = computed(() => typeScale(this.baseSize(), this.ratio()));
+  protected readonly newScale = computed(() => !isAgenticaScale(this.scale()));
+  protected readonly newFont = computed(() => this.typeface() !== DEFAULT);
+
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly regularField = viewChild<FileField>('regularField');
@@ -126,8 +159,10 @@ export class FontPage {
     this.form.controls.googleName.valueChanges
       .pipe(distinctUntilChanged())
       .subscribe(() => this.resetSearch());
-    for (const field of ['family', 'licence', 'organisation', 'systemName', 'decidedBy'] as const) {
-      this.form.controls[field].valueChanges.subscribe(() => this.clearError(field));
+    for (const field of ['family', 'licence', 'baseSize', 'ratio', 'organisation', 'systemName', 'decidedBy'] as const) {
+      this.form.controls[field].valueChanges
+        .pipe(distinctUntilChanged())
+        .subscribe(() => this.clearError(field));
     }
   }
 
@@ -171,9 +206,26 @@ export class FontPage {
     this.clearError('bold');
   }
 
+  protected checkScale(field: ScaleField): void {
+    const { [field]: error } = this.scaleErrors();
+    if (error) this.setError(field, error);
+  }
+
+  protected resetScale(): void {
+    this.form.patchValue({ baseSize: `${AGENTICA_BASE}`, ratio: `${AGENTICA_RATIO}` });
+    // The button that was pressed is about to disappear.
+    this.focusField(this.host.querySelector('[formcontrolname="baseSize"]'));
+  }
+
   protected submit(event: Event): void {
     event.preventDefault();
-    if (this.searching() || this.typeface() === DEFAULT) return;
+    // Enter in a number of the scale applies it, and must not complain about the export.
+    const field = document.activeElement?.getAttribute('formcontrolname');
+    if (field === 'baseSize' || field === 'ratio') {
+      this.checkScale(field);
+      return;
+    }
+    if (this.searching()) return;
     // Enter in the name field looks the font up before anything can be exported.
     if (this.typeface() === GOOGLE && !this.googleFont()) {
       this.searchGoogle();
@@ -181,17 +233,26 @@ export class FontPage {
     }
     const errors = this.validate();
     const choice = this.choice();
-    if (Object.keys(errors).length || !choice || choice.kind === 'default') {
+    if (Object.keys(errors).length || !choice) {
       this.fail(errors);
       return;
     }
-    const file = buildExport(choice, this.form.getRawValue());
+    if (!this.newFont() && !this.newScale()) return;
+    const file = buildExport(choice, this.scale(), this.form.getRawValue());
     download(file);
     this.exported.set(file.name);
   }
 
+  private scaleErrors(): Pick<Errors, ScaleField> {
+    const { baseSize, ratio } = this.form.getRawValue();
+    return {
+      ...(parseBase(baseSize) === null && { baseSize: SCALE_ERRORS.baseSize }),
+      ...(parseRatio(ratio) === null && { ratio: SCALE_ERRORS.ratio }),
+    };
+  }
+
   private validate(): Errors {
-    const errors: Errors = {};
+    const errors: Errors = this.scaleErrors();
     if (this.typeface() === FILE) {
       if (!this.files().regular) errors.regular = this.errors().regular ?? 'Choose the regular font file.';
       if (this.errors().bold) errors.bold = this.errors().bold;
@@ -201,7 +262,7 @@ export class FontPage {
       if (!this.form.controls.licence.value.trim()) {
         errors.licence = 'Enter the license that allows you to use this font on the web.';
       }
-    } else if (!this.googleFont()) {
+    } else if (this.typeface() === GOOGLE && !this.googleFont()) {
       errors.google = this.errors().google ?? 'Load a Google font first.';
     }
     const { organisation, systemName, decidedBy } = this.form.getRawValue();
@@ -249,6 +310,11 @@ export class FontPage {
     this.errors.update(({ [field]: _, ...rest }) => rest);
   }
 
+  /** Agentica's text field and checkbox do not delegate focus to their inner input. */
+  private focusField(field: HTMLElement | null): void {
+    (field?.shadowRoot?.querySelector('input') ?? field?.querySelector<HTMLElement>('[tabindex="0"]') ?? field)?.focus();
+  }
+
   /** Shows the errors and moves the focus to the first field in error. */
   private fail(errors: Errors): void {
     this.errors.set(errors);
@@ -258,9 +324,7 @@ export class FontPage {
           this.regularField()?.focus();
           return;
         }
-        const field = this.host.querySelector<HTMLElement>('[data-invalid="true"]');
-        // Agentica's text field and checkbox do not delegate focus to their inner input.
-        (field?.shadowRoot?.querySelector('input') ?? field?.querySelector<HTMLElement>('[tabindex="0"]') ?? field)?.focus();
+        this.focusField(this.host.querySelector('[data-invalid="true"]'));
       },
       { injector: this.injector },
     );

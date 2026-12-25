@@ -24,7 +24,7 @@
         <p>Agentica uses one typeface everywhere. Pick yours and see it on real components.</p>
       </div>
 
-      <form [formGroup]="form" (submit)="submit($event)" novalidate aria-label="Typeface">
+      <form [formGroup]="form" (submit)="submit($event)" novalidate aria-label="Typography">
         <div class="group">
           <agtc-radio-group class="typefaces" formControlName="typeface" label="Typeface">
             <agtc-radio [value]="values.default">{{ defaultFamily }}</agtc-radio>
@@ -110,9 +110,49 @@
         </div>
 
         <div class="group">
+          <div>
+            <h2>Set the type scale</h2>
+            <p>One base size and one ratio give all ten text sizes.</p>
+          </div>
+          <div class="numbers">
+            <agtc-input
+              formControlName="baseSize"
+              label="Base size in pixels"
+              helper-text="Body text. Agentica uses 16."
+              required
+              [invalid]="!!errors().baseSize"
+              [errorMessage]="errors().baseSize ?? ''"
+              [attr.data-invalid]="!!errors().baseSize"
+              (focusout)="checkScale('baseSize')"
+            ></agtc-input>
+            <agtc-input
+              formControlName="ratio"
+              label="Ratio"
+              helper-text="Agentica uses 1.2. Try 1.333 for bolder headings."
+              required
+              [invalid]="!!errors().ratio"
+              [errorMessage]="errors().ratio ?? ''"
+              [attr.data-invalid]="!!errors().ratio"
+              (focusout)="checkScale('ratio')"
+            ></agtc-input>
+          </div>
+          <p role="status">
+            Your sizes go from {{ scale().sizes.xs }} to {{ scale().sizes['6xl'] }} px.
+            @if (scale().sizes.xs < 12) {
+              Text under 12 px is hard to read.
+            }
+          </p>
+          @if (newScale()) {
+            <div>
+              <agtc-button variant="secondary" (agtc-click)="resetScale()">Use Agentica's scale</agtc-button>
+            </div>
+          }
+        </div>
+
+        <div class="group">
           <h2>Export for your agent</h2>
-          @if (typeface() === values.default) {
-            <p>Nothing to export yet. {{ defaultFamily }} is already Agentica's typeface.</p>
+          @if (!newFont() && !newScale()) {
+            <p>Nothing to export yet. Change the typeface or the type scale first.</p>
           } @else {
             <p>
               An AI agent reads this file to change your copy of Agentica.
@@ -145,11 +185,20 @@
               [errorMessage]="errors().decidedBy ?? ''"
               [attr.data-invalid]="!!errors().decidedBy"
             ></agtc-input>
-            <agtc-input
-              formControlName="rationale"
-              label="Reason (optional)"
-              helper-text="Leave it empty and the agent will ask you."
-            ></agtc-input>
+            @if (newFont()) {
+              <agtc-input
+                formControlName="rationale"
+                label="Reason for the typeface (optional)"
+                helper-text="Leave it empty and the agent will ask you."
+              ></agtc-input>
+            }
+            @if (newScale()) {
+              <agtc-input
+                formControlName="scaleRationale"
+                label="Reason for the type scale (optional)"
+                helper-text="Leave it empty and the agent will ask you."
+              ></agtc-input>
+            }
             <div><agtc-button type="submit" icon="download">Export file</agtc-button></div>
           }
           <div role="status">
@@ -166,6 +215,6 @@
 
   <aside class="stage" aria-label="Preview">
     <p class="visually-hidden" role="status">{{ previewStatus() }}</p>
-    <app-preview-frame [font]="previewed()" [theme]="theme()" (shown)="reportPreview($event)" />
+    <app-preview-frame [font]="previewed()" [sizes]="scale().sizes" [theme]="theme()" (shown)="reportPreview($event)" />
   </aside>
 </div>

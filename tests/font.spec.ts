@@ -115,7 +115,7 @@ test('applies a Google font to the preview only, then exports it', async ({ page
   expect(await page.locator('h1').evaluate((el) => getComputedStyle(el).fontFamily)).toContain('Atkinson');
   await expect(preview(page).getByText('Extrabold 800')).toBeVisible();
 
-  await field(page, 'Reason (optional)').fill('Our brand typeface');
+  await field(page, 'Reason for the typeface (optional)').fill('Our brand typeface');
   await fillOrganization(page);
   const { custom } = await exported(page);
   expect(custom.organisation).toEqual({ name: 'Kelp Cooperative', systemName: 'Kelp DS' });
@@ -232,7 +232,11 @@ test('works from the keyboard alone', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Load font' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Browse Google Fonts' })).toBeFocused();
-  for (const name of ['Organization', 'Design system name', 'Decided by', 'Reason (optional)']) {
+  for (const name of ['Base size in pixels', 'Ratio']) {
+    await page.keyboard.press('Tab');
+    await expect(field(page, name)).toBeFocused();
+  }
+  for (const name of ['Organization', 'Design system name', 'Decided by', 'Reason for the typeface (optional)']) {
     await page.keyboard.press('Tab');
     await expect(field(page, name)).toBeFocused();
     await page.keyboard.type('Kelp');

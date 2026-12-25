@@ -46,16 +46,27 @@
     </agtc-card>
   </section>
 
-  <section class="block" aria-labelledby="scale">
+  <section #scale class="block wide" aria-labelledby="scale">
     <h2 id="scale">From headline to fine print</h2>
-    <div class="scale">
-      <p class="display">Fix it, don't bin it</p>
-      <p class="heading">Repair night, every first Tuesday</p>
-      <p>
-        Bring a toaster, a lamp or a jacket with a broken zip. Volunteers show you how to mend it, and
-        you take it home working.
-      </p>
-      <p class="detail">Doors close at 9 p.m. Children are welcome with an adult.</p>
-    </div>
+    <ol class="ladder">
+      @for (rung of ladder(); track rung.step) {
+        <li>
+          <p class="detail">
+            {{ rung.name }}<br />{{ rung.size }} px
+            @if (rung.was) {
+              <span class="was">(Agentica {{ rung.was }})</span>
+            }
+          </p>
+          <p
+            class="sample"
+            [style.font-size]="rung.fontSize"
+            [style.font-weight]="rung.weight"
+            [style.line-height]="rung.lineHeight"
+          >
+            {{ rung.sample }}
+          </p>
+        </li>
+      }
+    </ol>
   </section>
 </main>
