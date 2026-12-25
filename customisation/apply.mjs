@@ -1,27 +1,29 @@
 // Applies a customisation file to a local copy of Agentica. Never run it on Agentica itself.
-// Usage: node apply.mjs <file.json> <path-to-the-copy> [--check]
-// The exported zip holds this script as a single file: see scripts/build-apply.mjs.
+// Usage: node apply.mjs agentica-custom.md <path-to-the-copy> [--check]   (or the choices alone, in JSON)
+// The exported file holds this script as a single file: see scripts/build-apply.mjs.
 // Nothing is written if the file is invalid. Low contrast does not block: it is reported and
 // the person decides. What the script cannot settle goes to customisation-report.json, for the agent.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import os from 'node:os';
 import { withAliases } from './naming.mjs';
 import { tokensHash } from './tokens-hash.mjs';
-import Ajv2020 from 'ajv/dist/2020.js';
+import { FILE_NAME, readMarkdown } from './markdown.mjs';
+import { validate } from './validate.mjs';
 import schema from './agentica-custom.schema.json' with { type: 'json' };
 import pairs from './contrast-pairs.json' with { type: 'json' };
 
 const [file, root] = process.argv.slice(2).filter(arg => arg !== '--check');
 if (!file || !root) {
-  console.error('Usage: node apply.mjs <file.json> <path-to-the-copy> [--check]');
+  console.error('Usage: node apply.mjs agentica-custom.md <path-to-the-copy> [--check]');
   process.exit(1);
 }
 const checkOnly = process.argv.includes('--check');
 const json = f => JSON.parse(fs.readFileSync(f, 'utf8'));
 const inRoot = f => path.join(root, f);
-const custom = json(file);
+const custom = file.endsWith('.md') ? readMarkdown(fs.readFileSync(file, 'utf8')) : json(file);
 const errors = [];
 const warnings = [];
 
@@ -33,19 +35,26 @@ function stopOnErrors(stage) {
 }
 
 // 1. Shape of the file
-const ajv = new Ajv2020({ allErrors: true, strict: false });
-const validate = ajv.compile(schema);
-if (!validate(custom)) {
-  for (const e of validate.errors) {
-    const detail = e.params.additionalProperty ?? e.params.propertyName ?? e.params.allowedValue ?? '';
-    errors.push(`${e.instancePath || '/'} ${e.message}${detail ? ` (${detail})` : ''}`);
-  }
-}
+errors.push(...validate(schema, custom));
 stopOnErrors('Schema');
 
 const hash = tokensHash(inRoot('tokens'));
 if (hash !== custom.agentica.tokensHash) errors.push(`The tokens of this copy (${hash}) are not those the file was made for (${custom.agentica.tokensHash}): they changed, or a file was already applied`);
 stopOnErrors('Version');
+
+// Files that stayed on the person's computer: where they are, and where they go in the copy.
+const copies = [];
+function localFile({ path: written, sha256 }, target) {
+  const home = written.replace(/^~(?=[\\/])/, () => os.homedir());
+  const places = path.isAbsolute(home) ? [home] : [inRoot(home), path.join(path.dirname(file), home)]
+    .flatMap(p => [p, p.replaceAll('\\', '/')]);
+  const from = places.find(p => fs.existsSync(p) && fs.statSync(p).isFile());
+  if (!from) errors.push(`File not found: ${written}`);
+  else if (createHash('sha256').update(fs.readFileSync(from)).digest('hex') !== sha256) errors.push(`${written} is not the file chosen in the app: its content differs`);
+  else copies.push({ from, target });
+  return target;
+}
+const extension = p => path.extname(p).toLowerCase();
 
 // 2. New tokens, in memory
 const t = Object.fromEntries(['primitives', 'primitives.dark', 'semantic', 'semantic.dark', 'component']
@@ -97,9 +106,13 @@ for (const [name, ref] of Object.entries(custom.components ?? {})) {
   }
   target.$value = ref;
 }
+const px = step => Math.round(parseFloat(t.primitives.primitive.fontSize[step].$value) * 16);
+const newPx = {}; // former size → new size, in pixels
+const formerPx = Object.fromEntries(Object.keys(custom.typeScale?.fontSize ?? {}).map(step => [step, px(step)]));
 for (const group of ['fontSize', 'fontWeight', 'lineHeight']) {
   for (const [step, value] of Object.entries(custom.typeScale?.[group] ?? {})) t.primitives.primitive[group][step].$value = value;
 }
+for (const [step, former] of Object.entries(formerPx)) newPx[former] = px(step);
 const sizes = Object.entries(t.primitives.primitive.fontSize).filter(([k]) => !/^[$_]/.test(k)).map(([k, v]) => [k, parseFloat(v.$value)]);
 sizes.forEach(([k, v], i) => { if (i && v <= sizes[i - 1][1]) errors.push(`Type scale is not increasing: ${sizes[i - 1][0]} = ${sizes[i - 1][1]}rem, ${k} = ${v}rem`); });
 const needed = new Set(['regular', 'medium', 'bold', 'extrabold'].map(k => t.primitives.primitive.fontWeight[k].$value));
@@ -109,10 +122,14 @@ for (const [role, font] of Object.entries(custom.fonts ?? {})) {
   const missing = [...needed].filter(w => !font.weights.includes(w));
   if (missing.length && role === 'base') warnings.push(`${font.family} has no weight ${missing.join(', ')}: the browser will use the closest one`);
   for (const f of font.files ?? []) {
-    const src = path.join(path.dirname(file), f.path);
-    if (!fs.existsSync(src)) errors.push(`Missing font file: ${f.path}`);
-    else if (createHash('sha256').update(fs.readFileSync(src)).digest('hex') !== f.sha256) errors.push(`Checksum mismatch: ${f.path}`);
+    // From here on, and in the file kept in the copy, the path is the one inside the copy.
+    const slug = font.family.normalize('NFD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || role;
+    f.path = localFile(f, `fonts/${slug}-${f.weight.replace(' ', '-')}${f.style === 'italic' ? '-italic' : ''}${extension(f.path)}`);
   }
+}
+const { logo, lead } = custom.organisation;
+for (const [picture, name] of [[logo, 'logo'], [logo?.dark, 'logo-dark']]) {
+  if (picture) picture.path = localFile(picture, `Brand/logo/${name}${extension(picture.path)}`);
 }
 const prefix = custom.naming?.prefix ?? 'agtc';
 const aliases = new Map(); // alias → original variable
@@ -141,7 +158,7 @@ if (!adrs.length) errors.push('No ADR in decisions/: the new ones could not be n
 stopOnErrors('References');
 
 // 3. Resolution, retired families, contrast
-const colorNames = Object.keys(validate.schema.properties.colors.properties.semantic.propertyNames.enum
+const colorNames = Object.keys(schema.properties.colors.properties.semantic.propertyNames.enum
   .reduce((o, k) => ({ ...o, [k]: 1 }), {}));
 const refFor = (name, mode) => (mode === 'dark' && at(t['semantic.dark'].semantic, name)?.$value) || at(t.semantic.semantic, name).$value;
 for (const name of colorNames) for (const mode of ['light', 'dark']) {
@@ -182,11 +199,18 @@ for (const [n, data] of Object.entries(t)) fs.writeFileSync(inRoot(`tokens/${n}.
 const edit = (f, fn) => { const before = fs.readFileSync(inRoot(f), 'utf8'); const after = fn(before); if (after !== before) fs.writeFileSync(inRoot(f), after); return after !== before; };
 
 const fonts = custom.fonts ?? {};
+const escapeHtml = text => text.replace(/[&<>"'`$\\]/g, c => `&#${c.charCodeAt(0)};`);
 const google = Object.values(fonts).filter(f => f.source === 'google');
+// No italic axis: Google refuses the whole address when a font has none. The code font shares this address.
+const googleCode = fonts.base?.source === 'google' && !fonts.mono ? '&family=Atkinson+Hyperlegible+Mono:ital,wght@0,400;0,700;1,400;1,700' : '';
 const googleUrl = google.length && `https://fonts.googleapis.com/css2?${google.map(f =>
-  `family=${f.family.replace(/ /g, '+')}:ital,wght@${['0', '1'].flatMap(i => [...f.weights].sort().map(w => `${i},${w}`)).join(';')}`).join('&')}&display=swap`;
+  `family=${f.family.replace(/ /g, '+')}:wght@${[...f.weights].sort().join(';')}`).join('&')}${googleCode}&display=swap`;
 if (googleUrl) edit('.storybook/preview-head.html', s => s.replace(/https:\/\/fonts\.googleapis\.com\/css2\?[^"]+/, googleUrl));
 if (googleUrl) edit('site/build.js', s => s.replace(/(<link rel="stylesheet" href=")https:\/\/fonts\.googleapis\.com\/css2\?[^"]+/, (_, start) => start + googleUrl));
+for (const { from, target } of copies) {
+  fs.mkdirSync(path.dirname(inRoot(target)), { recursive: true });
+  fs.copyFileSync(from, inRoot(target));
+}
 // The site and Storybook hardcode the font and sizes: connect them to the tokens.
 if (fonts.base) {
   edit('site/build.js', s => s.replace("  font-family:'Atkinson Hyperlegible',system-ui,sans-serif;", '  font-family:var(--agtc-semantic-typography-fontFamily);'));
@@ -200,8 +224,6 @@ if (custom.typeScale?.fontSize) {
 const ownFonts = Object.values(fonts).flatMap(f => (f.files ?? []).map(x => ({ family: f.family, ...x })));
 if (ownFonts.length) {
   const format = { '.woff2': 'woff2', '.woff': 'woff', '.ttf': 'truetype', '.otf': 'opentype' };
-  fs.mkdirSync(inRoot('fonts'), { recursive: true });
-  ownFonts.forEach(f => fs.copyFileSync(path.join(path.dirname(file), f.path), inRoot(f.path)));
   fs.writeFileSync(inRoot('fonts/fonts.css'), ownFonts.map(f => `@font-face {
   font-family: '${f.family}';
   font-weight: ${f.weight};
@@ -212,6 +234,24 @@ if (ownFonts.length) {
 `).join('\n'));
 }
 if (fonts.base) edit('tokens/figma-text-styles.json', s => s.replaceAll('"Atkinson Hyperlegible"', JSON.stringify(fonts.base.family)));
+edit('tokens/figma-text-styles.json', s => s.replace(/("fontSize": ")(\d+)"/g, (_, start, px) => `${start}${newPx[px] ?? px}"`)
+  .replace(/("\$description": ")(\d+)px/g, (_, start, px) => `${start}${newPx[px] ?? px}px`));
+
+if (logo) {
+  const [light, dark] = [logo, logo.dark ?? logo].map(p => path.basename(p.path));
+  const ending = { light: path.extname(light), dark: path.extname(dark) };
+  edit('site/build.js', s => s
+    .replaceAll("'Logo Agentica - color white.svg'", `'${dark}'`)
+    .replaceAll("'Logo Agentica - color.svg'", `'${light}'`)
+    .replaceAll("'Logo Agentica - teal.svg'", `'${light}'`)
+    .replaceAll('logo-color-white.svg', `logo-color-white${ending.dark}`)
+    .replaceAll('logo-color.svg', `logo-color${ending.light}`)
+    .replace(/(?<![\w-])logo\.svg/g, `logo${ending.light}`)
+    // The fixed width was that of Agentica's logo.
+    .replace(/<img [^>]*class="logo-(?:dark|light)"[^>]*>/g, tag => tag.replace(/ width="\d+"/, '').replace('alt="Agentica"', () => `alt="${escapeHtml(custom.organisation.systemName)}"`)));
+}
+// This button of the site adds a white veil by hand: its contrast would escape every check.
+if (custom.colors) edit('site/build.js', s => s.replace(/(\.brief-copy-btn\{[^}]*?background:)rgba\(255,255,255,\.06\)/, '$1var(--agtc-component-code-block-default-copy-background)'));
 
 const usedRoles = Object.entries(themeRoles);
 if (usedRoles.length) edit('style-dictionary/build.cjs', s => usedRoles.reduce((acc, [role, palette]) =>
@@ -220,7 +260,8 @@ if (usedRoles.length) edit('style-dictionary/build.cjs', s => usedRoles.reduce((
 let renamed = 0;
 if (prefix !== 'agtc') {
   const files = execFileSync('git', ['-C', root, 'ls-files', '--', 'components', 'packages', 'scripts', 'tests', 'site/build.js', '.storybook',
-    'framework-examples', 'guidelines', 'governance', '.claude', '.agents', 'style-dictionary', 'tokens', 'VERSIONING.md'], { encoding: 'utf8' })
+    'guidelines', // not framework-examples: they install the packages published by Agentica
+    'governance', '.claude', '.agents', 'style-dictionary', 'tokens', 'VERSIONING.md'], { encoding: 'utf8' })
     .split('\n').filter(f => /\.(js|cjs|mjs|ts|json|css|scss|html|md)$/.test(f) && !/CHANGELOG/.test(f));
   for (const f of files) if (edit(f, s => s.replaceAll('--agtc-', `--${prefix}-`))) renamed++;
   // The Sass variables and the Tailwind names carry the prefix too.
@@ -259,10 +300,10 @@ const mayReplace = {
   fonts: [...(custom.fonts?.base ? ['ADR-021'] : []), ...(custom.fonts?.mono ? ['ADR-028'] : [])],
 };
 const unexplained = custom.decisions.filter(d => !d.reason).map(d => d.topic);
-if (unexplained.length) agentTasks.push({ task: 'ask-reason', why: 'No reason given: ask for it before writing the ADR.', topics: unexplained });
+if (unexplained.length) agentTasks.push({ task: 'ask-reason', why: 'No reason given: ask for it. Until the answer, the ADR stays "Proposed": the choice is already applied.', topics: unexplained });
 agentTasks.push({
   task: 'adr', why: 'One ADR per decision, numbered after the last one of this copy. Read that number again just before writing. Never invent a reason.',
-  instructions: custom.agentInstructions, lastAdr: adrId(lastAdr), nextAdr: adrId(lastAdr + 1),
+  instructions: `"How to write the ADRs", in ${FILE_NAME}`, lastAdr: adrId(lastAdr), nextAdr: adrId(lastAdr + 1),
   input: custom.decisions.map(d => ({ ...d, mayReplace: mayReplace[d.topic] ?? [] })),
 });
 if (Object.keys(palettes).length) {
@@ -277,12 +318,14 @@ const staleDark = staleIn('semantic.dark');
 if (stale.length || staleDark.length) agentTasks.push({ task: 'rewrite-token-descriptions', why: 'These descriptions still name the former color or contrast, and agents read them. Take the ratios from "contrasts" in this report, or measure them.', tokens: { 'tokens/semantic.json': stale, 'tokens/semantic.dark.json': staleDark } });
 if (retired.length) agentTasks.push({ task: 'review-old-palette-mentions', why: 'Files that name a retired family (site gradients, guides). Some only use an ordinary word such as "red": skip them. replacedSteps gives the new step of each former one; for a step it leaves out, take the closest lightness in the same family. Keep the retired families in the token files: deleting a token needs a person.', replacedSteps, files: grep(`\\b(${retired.join('|')})\\b`, '.', ':!tokens', ...notHistory) });
 if (fonts.base || fonts.mono) agentTasks.push({ task: 'review-old-font-mentions', why: `Files that still name the former font.${fonts.base && !fonts.mono ? ' Atkinson Hyperlegible Mono is still the code font: leave it.' : ''}`, files: grep('Atkinson', '.', ...notHistory) });
-if (ownFonts.length) agentTasks.push({ task: 'load-own-fonts', why: "fonts/fonts.css is written, but the site, Storybook and the packages do not load it yet.", files: ['fonts/fonts.css', 'site/build.js', '.storybook/preview-head.html', 'packages/tokens/package.json'] });
+if (custom.typeScale) agentTasks.push({ task: 'review-old-scale-mentions', why: 'Files that still give the former type scale. Compare every size and ratio with tokens/primitives.json.', newSizesInPixels: newPx, files: grep('minor third|ADR-023', '.', ...notHistory) });
+if (ownFonts.length) agentTasks.push({ task: 'load-own-fonts', why: `fonts/fonts.css is written, but the site, Storybook and the packages do not load it yet. The fonts will be distributed with the copy: their license is "${Object.values(fonts).find(f => f.files).license}". Add its text next to them, and ask the person for it if you do not have it.`, files: ['fonts/fonts.css', 'site/build.js', '.storybook/preview.js', '.storybook/preview-head.html', 'packages/tokens/package.json', 'packages/tokens/build.js', '.gitignore'] });
 if (lowContrast.length) agentTasks.push({ task: 'record-low-contrast', why: 'The organisation kept these colors knowingly. Do not change them: record the gap with WCAG 2.2 AA in the colors ADR. The axe and quality gates of the copy may fail on these pairs.', pairs: lowContrast });
 const emptyThemes = usedRoles.filter(([, p]) => !Object.keys(t.primitives.primitive.color[p] ?? {}).some(k => /^([1-9]|1[0-2])$/.test(k)));
-if (emptyThemes.length) agentTasks.push({ task: 'map-material-theme', why: "The Angular Material theme expects steps 1 to 12: these palettes come out empty, with no build error.", files: ['style-dictionary/build.cjs'], roles: Object.fromEntries(emptyThemes) });
+if (emptyThemes.length) agentTasks.push({ task: 'map-material-theme', why: 'The Angular Material theme expects steps 1 to 12: these palettes come out empty, with no build error. Map their steps from the lightest to the darkest; two stops may share a step.', files: ['style-dictionary/build.cjs'], roles: Object.fromEntries(emptyThemes) });
 agentTasks.push({ task: 'replace-analytics', why: 'The analytics identifiers belong to Agentica. They stay inactive on any host other than agentica.design, so they can wait. Ask the person for theirs. Change the constants, the container and the test together: emptying the constants alone breaks the test.', files: ['site/build.js', 'site/analytics/gtm-container.json', 'tests/functional/audience-measurement.spec.js'] });
-agentTasks.push({ task: 'rename-system', why: `TRADEMARK.md: a modified fork that is distributed keeps neither the name nor the logo. New name: ${custom.organisation.systemName}. The file holds no logo: ask the person for one. Keep LICENSE, NOTICE, TRADEMARK.md and the attribution to Agentica.`, files: ['Brand/', ...grep('agentica', '.', ':!LICENSE', ':!NOTICE', ':!TRADEMARK.md', ':!Brand', ':!**/package-lock.json', ...notHistory)] });
+agentTasks.push({ task: 'rename-system', why: `TRADEMARK.md: a modified fork that is distributed keeps neither the name nor the logo. New name: ${custom.organisation.systemName}. Change the names people read: titles, texts, descriptions. Leave the technical ones, and list them for the person: packages and npm scope, agtc-* elements, storage keys, com.agentica.* keys, class names, addresses. ${logo ? 'The site already uses the new logo. Check its size, then ask for the favicons, the social image and the illustrations' : 'No logo was given: ask the person for one, with the favicons, the social image and the illustrations'}. Keep LICENSE, TRADEMARK.md, the notice of Agentica in NOTICE and its attribution.`, files: ['Brand/', ...grep('agentica', '.', ':!LICENSE', ':!NOTICE', ':!TRADEMARK.md', ':!Brand', ':!**/package-lock.json', ...notHistory)] });
+if (!lead) agentTasks.push({ task: 'ask-lead', why: 'The file does not name the person responsible for the design system. Ask who it is, with their title, and write it in DESIGN.md.' });
 agentTasks.push({
   task: 'verify', why: 'Last task. Run these in the copy and report every failure to the person, without skipping or relaxing a check. Then show them the site.',
   commands: ['npm install', 'npm run tokens', 'node site/build.js', 'npx playwright install chromium', 'npm test', 'npx playwright test tests/governance tests/functional --project=chromium'],

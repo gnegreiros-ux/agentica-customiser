@@ -3,6 +3,7 @@ import { expect, Page } from '@playwright/test';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { strFromU8, unzipSync } from 'fflate';
 import { readFileSync } from 'node:fs';
+import { readMarkdown } from '../customisation/markdown.mjs';
 
 export const preview = (page: Page) => page.frameLocator('iframe');
 export const field = (page: Page, name: string) => page.getByRole('textbox', { name });
@@ -46,9 +47,8 @@ export async function exported(page: Page) {
   const [download] = await Promise.all([page.waitForEvent('download'), exportButton(page).click()]);
   const bytes = readFileSync(await download.path());
   expect(download.suggestedFilename()).toBe('agentica-custom.zip');
-  const { 'agentica-custom.json': json, 'apply.mjs': script, ...fonts } = unzipSync(bytes);
-  expect(strFromU8(script)).toBe(readFileSync('src/app/export/apply.txt', 'utf8'));
-  const custom = JSON.parse(strFromU8(json));
+  const { 'agentica-custom.md': markdown, ...fonts } = unzipSync(bytes);
+  const custom = readMarkdown(strFromU8(markdown));
   validate(custom);
   expect(validate.errors).toBeNull();
   return { custom, fonts };
