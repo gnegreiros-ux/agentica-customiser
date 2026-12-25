@@ -382,7 +382,7 @@ if (custom.icons?.library === 'undecided') agentTasks.push({ task: 'discuss-icon
 const untracked = 'lang-audit only reads the files that git tracks: it skips the new ones, and stops on a deleted one. Run it with a temporary index (GIT_INDEX_FILE, then git add -A), so that nothing is staged for the person.';
 agentTasks.push({ task: 'record-workflows', why: 'The script turned off the workflows listed in publishing.turnedOff. Correct the rules that say they run by themselves, such as the exception for site-dist-autoheal.yml. Leave the ADRs as they are.', files: ['governance/rules/foundation.md', ...phase1(grep('autoheal|deploy-site|release\\.yml', 'governance', 'docs', '*.md', ':!decisions', ...notHistory))].filter((f, i, all) => all.indexOf(f) === i && fs.existsSync(inRoot(f))) });
 agentTasks.push({
-  task: 'verify', why: 'Last task of phase 1. Run these in the copy and report every failure to the person, without skipping or relaxing a check. They need no documentation site: axe runs on every Storybook story, light and dark.',
+  task: 'verify', why: 'Last task of phase 1. Run these in the copy and report every failure to the person, without skipping or relaxing a check. Write the numbers in "result", in this task: another agent may need them. They need no documentation site: axe runs on every Storybook story, light and dark.',
   commands: [
     'npm install', 'npm run tokens', 'npm run lang-audit', 'npm run validate:contracts', 'npm run tool-parity', 'npm run tokens-audit -- --ci',
     'npx playwright install chromium', 'npm run build-storybook', 'npx playwright test --config playwright.system.config.js',
@@ -442,7 +442,7 @@ const phase2 = {
     'Who can people contact, also about personal information?',
     'The site links to the GitHub, Figma and Storybook of Agentica, and to the LinkedIn page of its author. Which links replace them, or do you remove them? Links to outside references stay.',
   ],
-  otherwise: 'Do nothing in site/. It still holds the site of Agentica, with its logo and images: it must not be published. Offer to remove site/ and deploy-site.yml, with the checks that depend on them (scripts/audit-language.js also reads a file of site/), and wait for a yes.',
+  otherwise: 'Do nothing in site/. It still holds the site of Agentica, with its logo and images: it must not be published. If the answer is "not at all", offer to remove site/ and deploy-site.yml, with the checks that depend on them (scripts/audit-language.js also reads a file of site/), and wait for a yes.',
   ifAnsweredLater: 'A contact, an icon, a social image, links, illustrations or analytics can wait: leave them out. Whether and where to host the site is asked once it is built, in publishing. Without the languages, the pages or the home page text, do not build.',
   pages: Object.fromEntries(execFileSync('git', ['-C', root, 'ls-files', '--', 'site/dist'], { encoding: 'utf8' }).split('\n')
     .filter(file => /^site\/dist\/([a-z-]+|[a-z-]+\/index)\.html$/.test(file)).map(file => file.slice('site/dist/'.length))
@@ -456,16 +456,24 @@ const publishing = {
   turnedOff: { why: 'The script made these workflows start by hand only. The tests still run. Turn one on again only when the person has chosen what it publishes, and the account is theirs.', workflows: turnedOff },
   questions: [
     'Do you want me to commit this work? Does it stay on this computer, or go to a repository of yours: which one, and is it private?',
-    'Do you want npm packages? If not, your teams use the files of the repository. If so: on npm or on a private registry, under which names, public or private?',
+    'Do you want npm packages? If not, your teams use the files of the repository. If so: on npm or on a private registry, under which names, from which first version, public or private? On npm, the scope must be theirs, and private packages need a paid plan.',
     ...(hasSite ? ['Only if there is a site: do you want to host it? If not, it stays in the repository and opens on a computer. If so: with GitHub Pages or another host, at which address, open to whom, and may search engines list it?'] : []),
     'Do you want to host Storybook, so that your teams can see the components without installing anything?',
   ],
-  ifNo: 'Stop there: connect nothing. An answer such as "not now" is a no.',
+  ifNo: 'Stop there: connect nothing. An answer such as "not now" is a no. Without packages, write in README.md how a team uses the files of the repository: git ignores the built ones, so give the commands that build them.',
+  beforeFirstPush: [
+    'Look at git remote: a clone of Agentica still points to its repository. Replace it with the one of the organisation.',
+    'The images of Agentica are in Brand/, framework-examples/, site/ and the git history. Tell the person. They must not be distributed: for a public repository, remove them and send a new history. For a private one, the person decides.',
+    'A host can refuse a shallow clone: check with git rev-parse --is-shallow-repository. If it is one, ask whether to fetch the whole history or to start a new one.',
+    'The rules of Agentica ask to push after each commit, to rebuild site/dist, and forbid a push straight to main. For this first push, the answer of the person comes first. Do not rebuild a site that nobody adapted.',
+    ...(hasSite ? ['While the site is not adapted, the checks that read it fail on GitHub: site-freshness.yml, full-audit.yml, and parts of playwright.yml. Say it, and offer to let them start by hand only. Change them only after a yes.'] : []),
+  ],
   ifYes: [
     'Ask the person to connect their own account for that service: with a connector if you have one, or by signing in themselves. Never ask for a password, a token or a code in the conversation, and never use an account you find on the computer without asking.',
-    'Check which account and which destination are active, and show them. Nothing may go to an account, a repository, a package name or an address of Agentica: a clone of Agentica still has its repository as git remote, so change it before any push.',
+    'Check which account and which destination are active, and show them. Nothing may go to an account, a repository, a package name or an address of Agentica.',
     'Say exactly what will be sent, to whom it will be visible, and wait for a yes. A version published on npm cannot be replaced.',
-    'Before packages: put the new names in every package.json and import, and check the license of the fonts they contain. Before a site or Storybook: do the task set-address.',
+    'Before packages: put the new names in packages/, in the scripts, tests and guides, and in site/package.json, which belongs to the same workspace. Replace the addresses of Agentica in package.json, set the access, and write an ADR that replaces ADR-073. Add the text of the font licenses. Change framework-examples/ only after the first publication: they install from the registry. Ask whether to publish by hand or with release.yml.',
+    'Before a site or Storybook: do the task set-address.',
   ],
 };
 fs.writeFileSync(inRoot('customisation-report.json'), JSON.stringify({ source: path.basename(file), tokensHash: hash, renamedFiles: renamed, aliases: aliases.size, warnings, contrasts, phase1: { name: 'The design system', tasks: agentTasks }, ...(hasSite && { phase2 }), publishing }, null, 2) + '\n');

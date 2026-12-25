@@ -81,7 +81,8 @@ copies them. If it does not find one, ask the person where it is, correct only i
 
 The script writes \`customisation-report.json\` in the copy. Do the tasks of its \`phase1\` in order. The last one
 says which checks to run. In the report, add to each task a \`status\`: "done", or "waiting" when one answer is
-missing, with the question in \`question\`. Another agent may continue the work.
+missing, with the question in \`question\`. Another agent may continue the work,
+and the report is its only record: when an answer is not there, ask again.
 
 No task of phase 1 needs the documentation site: do not generate it, and leave \`site/\` as the script left it.
 
@@ -121,32 +122,9 @@ the same value in "Choices" of this file: they must say the same thing.
 Agentica comes with a script that generates its own site. Another organization may want no site, or a very
 different one. Phase 1 is complete without it.
 
-1. Ask the \`firstQuestion\` of \`phase2\`, in the report, unless the person has already answered it. Without a clear yes, follow \`otherwise\` and stop.
-2. If the person wants a site based on the one of Agentica, ask the questions of \`ifBasedOnAgentica\` **before you
-   generate anything**. Do not answer for them, but you may offer a draft or an icon made from their
-   logo. \`ifAnsweredLater\` says what can wait. Write
-   their answers in \`phase2.answers\`, in the report. Questions still open from phase 1 do not prevent you from
-   building, but remind the person of them: a missing font license prevents publishing.
-3. Do the \`tasks\` of \`phase2\`, with a \`status\` as in phase 1, then show the site on their computer. Ask only
-   then whether they want to host it.
-
-**It is forbidden to reuse the images of Agentica**: logo, favicons, illustrations, social image. If the
-organization has none, build the pages without images. A check of the last task refuses them.
-
-## Where the system goes
-
-By default, everything stays in the repository of the person: the system, the files of the packages and the site.
-Many organizations need nothing more, and nothing has to be published.
-
-\`publishing\`, in the report, holds the questions. Ask them when the customization is done, **before any commit, push
-or connection**:
-
-1. Do they want you to commit, and in which repository of theirs?
-2. Do they want npm packages, or are the files of the repository enough?
-3. Do they want to host the site or Storybook, or keep them internal?
-
-Without a clear yes, follow \`ifNo\`. For each yes, follow \`ifYes\`: the person connects their own account, such as
-npm, GitHub or their host, and approves what you send. Write their answers in \`publishing.answers\`.
+1. Ask the \`firstQuestion\` of \`phase2\`, in the report, unless the person has already answered it. Without a clear yes, follow \`ifNo\`. Before the first push, follow \`beforeFirstPush\`. For each yes, follow
+\`ifYes\`: the person connects their own account, such as npm, GitHub or their host, and approves what you send.
+Write each question and its answer in \`publishing.answers\`.
 
 The script has turned off the workflows of Agentica that publish or commit when \`main\` changes. Do not turn one on
 before the matching answer.
