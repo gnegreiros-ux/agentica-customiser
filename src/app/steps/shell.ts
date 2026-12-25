@@ -92,6 +92,16 @@ export class Shell {
     return step === 'palette' || step === 'roles' || step === 'names' ? step : 'typography';
   });
 
+  /** Safari ignores scroll-padding when the keyboard moves to a field: it stays under the sticky preview. */
+  protected uncover(event: FocusEvent, stage: HTMLElement): void {
+    const field = event.target as HTMLElement;
+    // A click must not move the page. The field itself can be inside a component.
+    if (!(event.composedPath()[0] as HTMLElement).matches(':focus-visible')) return;
+    const { top, left } = field.getBoundingClientRect();
+    const cover = stage.getBoundingClientRect();
+    if (top < cover.bottom && left >= cover.left) field.scrollIntoView({ block: 'nearest' });
+  }
+
   protected reportPreview({ family, loaded }: { family: string; loaded: boolean }): void {
     if (family !== familyOf(this.previewed())) return;
     this.status.failed.set(!loaded);

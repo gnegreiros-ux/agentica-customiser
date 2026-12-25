@@ -10,7 +10,8 @@ npm start      # http://localhost:4200
 npm test       # style audit, then Playwright and axe on the production build
 ```
 
-To use an installed Chromium: `CHROMIUM_PATH=/path/to/chromium npm test`.
+The tests run in Chromium, Firefox and WebKit, the engine of Safari. For one of them: `npm test -- --project chromium`.
+To use an installed Chromium: `CHROMIUM_PATH=/path/to/chromium npm test -- --project chromium`.
 
 ## Structure
 

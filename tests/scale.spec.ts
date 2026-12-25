@@ -96,11 +96,15 @@ test.describe('on the page', () => {
     const covered = () =>
       page.evaluate(() => {
         const frame = document.querySelector('iframe')!.getBoundingClientRect();
-        return document.activeElement!.getBoundingClientRect().top < frame.bottom;
+        const focused = document.activeElement!;
+        const { top, bottom } = focused.getBoundingClientRect();
+        return top < frame.bottom
+          ? `${focused.localName} ${focused.textContent.trim()}, ${top} to ${bottom}, preview ${frame.top} to ${frame.bottom}, scroll ${scrollY}`
+          : '';
       });
     for (const key of ['Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {
       await page.keyboard.press(key);
-      expect(await covered(), key).toBe(false);
+      expect(await covered(), key).toBe('');
     }
   });
 
