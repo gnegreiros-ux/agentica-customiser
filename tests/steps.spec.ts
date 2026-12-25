@@ -59,7 +59,7 @@ test('shows the name and the prefix live, and exports the prefix', async ({ page
 const LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 4"><path d="M0 0h8v4H0z"/></svg>';
 const logoFile = (name: string, content: string) => ({ name, mimeType: 'image/svg+xml', buffer: Buffer.from(content) });
 
-test('shows the logo, asks where it is, keeps it in the draft and exports its location', async ({ page }) => {
+test('shows the logo, keeps it in the draft and exports what identifies it, without asking where it is', async ({ page }) => {
   await page.goto('/');
   await fillOrganization(page);
   await field(page, 'Token prefix').fill('kelp');
@@ -72,25 +72,14 @@ test('shows the logo, asks where it is, keeps it in the draft and exports its lo
   await expect(logo).toBeVisible();
   await reloadWithDraft(page, 'kelp.svg');
   await expect(logo).toBeVisible();
-  const location = field(page, 'Location of the logo');
-  for (const [typed, message] of [
-    ['', 'Enter the location of kelp.svg'],
-    ['kelp.svg', 'Add the folder that holds kelp.svg.'],
-    ['/brand/other.svg', 'The path must end with kelp.svg.'],
-  ]) {
-    await location.fill(typed);
-    await button(page, 'Continue to typography').click();
-    await expect(page.getByText(message)).toBeVisible();
-    await expect(location).toBeFocused();
-  }
   await expectAccessible(page);
-  await location.fill('/brand assets/kelp.svg');
   await button(page, 'Continue to typography').click();
   await openReview(page);
-  await expect(page.getByText('gives the location of your logo')).toBeVisible();
+  await expect(page.getByText('The export does not contain your logo.')).toBeVisible();
   const { custom } = await exported(page);
   expect(custom.organisation.logo).toEqual({
-    path: '/brand assets/kelp.svg',
+    name: 'kelp.svg',
+    size: LOGO.length,
     sha256: createHash('sha256').update(LOGO).digest('hex'),
   });
 });
@@ -103,8 +92,6 @@ test('uses a second logo in the dark theme', async ({ page }) => {
   await expect(page.getByLabel('Logo for the dark theme (optional)')).toHaveCount(0);
   await page.getByLabel('Logo (optional)').setInputFiles(logoFile('kelp.svg', LOGO));
   await page.getByLabel('Logo for the dark theme (optional)').setInputFiles(logoFile('kelp-dark.svg', DARK));
-  await field(page, 'Location of the logo').fill('/brand/kelp.svg');
-  await field(page, 'Location of the dark logo').fill('/brand/kelp-dark.svg');
   const logo = preview(page).getByRole('img', { name: 'Kelp Cooperative logo' });
   const url = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
   await expect(logo).toHaveAttribute('src', url(LOGO));
@@ -115,7 +102,8 @@ test('uses a second logo in the dark theme', async ({ page }) => {
   await openReview(page);
   const { custom } = await exported(page);
   expect(custom.organisation.logo.dark).toEqual({
-    path: '/brand/kelp-dark.svg',
+    name: 'kelp-dark.svg',
+    size: DARK.length,
     sha256: createHash('sha256').update(DARK).digest('hex'),
   });
 });
@@ -126,7 +114,6 @@ test('continues without the logo once it is removed', async ({ page }) => {
   await page.getByLabel('Logo (optional)').setInputFiles(logoFile('kelp.svg', LOGO));
   await button(page, 'Remove logo').click();
   await expect(page.getByLabel('Logo (optional)')).toBeFocused();
-  await expect(field(page, 'Location of the logo')).toHaveCount(0);
   await button(page, 'Continue to typography').click();
   await openReview(page);
   await expect(page.getByText('None. The agent will ask you for it.')).toBeVisible();

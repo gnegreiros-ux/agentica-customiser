@@ -1,7 +1,6 @@
 import AGENTICA from '../../../customisation/agentica-version.json';
 import APPLY_SCRIPT from '../../../customisation/apply.txt' with { loader: 'text' };
 import { buildMarkdown, FILE_NAME } from '../../../customisation/markdown.mjs';
-import { cleanPath } from '../core/local-file';
 import { Logos } from '../core/logo';
 import { ROUND_TO, STEPS, toRem, TypeScale } from '../scale/type-scale';
 import { ColorsExport } from '../color/palette';
@@ -12,34 +11,37 @@ import { FontChoice, WEIGHTS } from '../font/font-choice';
 // PROPOSED FORMAT, not approved yet. Everything that knows the shape of the exported file is in
 // this module. The tests validate the result against customisation/agentica-custom.schema.json.
 // AGENTICA is generated with that schema: run `npm run schema` after updating @agentica-ds/tokens.
-const SCHEMA_VERSION = '2.1.0';
+const SCHEMA_VERSION = '3.0.0';
 
 export type ReplacingChoice = Exclude<FontChoice, { kind: 'default' }>;
 
 interface FileEntry {
-  /** Where the file is on the computer of the person, as they typed it. */
-  readonly path: string;
+  readonly name: string;
+  readonly size: number;
   readonly weight: string;
   readonly style: 'normal';
   readonly sha256: string;
 }
 
+/** What the script needs to find a chosen file on the computer: a browser does not tell where it is. */
+const identityOf = ({ name, size, sha256 }: { name: string; size: number; sha256: string }) => ({
+  name,
+  size,
+  sha256,
+});
+
 /** Font entries of the file and the weights they serve. The fonts stay where they are. */
-function filesOf(
-  { regular, bold }: Extract<FontChoice, { kind: 'file' }>,
-  regularPath: string,
-  boldPath: string,
-) {
+function filesOf({ regular, bold }: Extract<FontChoice, { kind: 'file' }>) {
   const entries: FileEntry[] = [];
   const weights: number[] = [];
-  const add = (file: typeof regular, path: string, served: readonly number[]): void => {
+  const add = (file: typeof regular, served: readonly number[]): void => {
     // A variable font serves a range, written as in CSS: "400 800".
     const weight = [...new Set([served[0], served.at(-1)])].join(' ');
-    entries.push({ path: cleanPath(path), weight, style: 'normal', sha256: file.sha256 });
+    entries.push({ ...identityOf(file), weight, style: 'normal' });
     weights.push(...served);
   };
-  add(regular, regularPath, !regular.variable ? [400] : bold ? [400, 500] : WEIGHTS);
-  if (bold) add(bold, boldPath, [700]);
+  add(regular, !regular.variable ? [400] : bold ? [400, 500] : WEIGHTS);
+  if (bold) add(bold, [700]);
   return { entries, weights: weights.map(String) };
 }
 
@@ -77,18 +79,7 @@ export interface ExportInput {
   /** Only what differs from Agentica is written: one decision for each change. */
   readonly changes: readonly Change[];
   readonly fields: Readonly<
-    Record<
-      | 'organisation'
-      | 'logoPath'
-      | 'logoDarkPath'
-      | 'leadName'
-      | 'leadTitle'
-      | 'licence'
-      | 'regularPath'
-      | 'boldPath'
-      | Change['reason'],
-      string
-    >
+    Record<'organisation' | 'leadName' | 'leadTitle' | 'licence' | Change['reason'], string>
   >;
   /** The icon library is chosen later, with the agent. */
   readonly iconsLater: boolean;
@@ -119,7 +110,7 @@ export function buildExport({
   const font = choice.kind === 'default' ? null : choice;
   const { entries, weights } =
     font?.kind === 'file'
-      ? filesOf(font, fields.regularPath, fields.boldPath)
+      ? filesOf(font)
       : { entries: [], weights: font?.weights.map(String) ?? [] };
   const changed = (topic: Change['topic']) => changes.some((change) => change.topic === topic);
   const aliases = (structure || handNames.length) && {
@@ -137,11 +128,8 @@ export function buildExport({
       // Without a logo, the script tells the agent to ask for one.
       ...(logo && {
         logo: {
-          path: cleanPath(fields.logoPath),
-          sha256: logo.sha256,
-          ...(logoDark && {
-            dark: { path: cleanPath(fields.logoDarkPath), sha256: logoDark.sha256 },
-          }),
+          ...identityOf(logo),
+          ...(logoDark && { dark: identityOf(logoDark) }),
         },
       }),
       lead: { name: fields.leadName.trim(), title: fields.leadTitle.trim() },

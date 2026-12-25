@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://agentica.design/schemas/customisation/2.1.0.json",
+  "$id": "https://agentica.design/schemas/customisation/3.0.0.json",
   "title": "Agentica customisation file",
   "description": "Choices made by an organisation to customise a local copy of Agentica. Generated from @agentica-ds/tokens 1.2.1. Whatever is absent keeps the Agentica value.",
   "type": "object",
@@ -10,11 +10,7 @@
       "type": "string"
     },
     "schemaVersion": {
-      "enum": [
-        "2.0.0",
-        "2.1.0"
-      ],
-      "description": "2.1.0 adds \"icons\", which is optional."
+      "const": "3.0.0"
     },
     "agentica": {
       "type": "object",
@@ -72,36 +68,54 @@
           "type": "object",
           "additionalProperties": false,
           "properties": {
-            "path": {
+            "name": {
               "type": "string",
-              "pattern": "^[^\\n\\r]+\\.(svg|SVG|png|PNG)$"
+              "pattern": "^[^\\n\\r\\\\/]+\\.(svg|SVG|png|PNG)$"
+            },
+            "size": {
+              "type": "number"
             },
             "sha256": {
               "type": "string",
               "pattern": "^[0-9a-f]{64}$"
             },
+            "path": {
+              "type": "string",
+              "pattern": "^[^\\n\\r]+\\.(svg|SVG|png|PNG)$",
+              "description": "Added by the agent when the script does not find the file: absolute, from ~, or relative to the exported file or to the copy."
+            },
             "dark": {
               "type": "object",
               "additionalProperties": false,
               "properties": {
-                "path": {
+                "name": {
                   "type": "string",
-                  "pattern": "^[^\\n\\r]+\\.(svg|SVG|png|PNG)$"
+                  "pattern": "^[^\\n\\r\\\\/]+\\.(svg|SVG|png|PNG)$"
+                },
+                "size": {
+                  "type": "number"
                 },
                 "sha256": {
                   "type": "string",
                   "pattern": "^[0-9a-f]{64}$"
+                },
+                "path": {
+                  "type": "string",
+                  "pattern": "^[^\\n\\r]+\\.(svg|SVG|png|PNG)$",
+                  "description": "Added by the agent when the script does not find the file: absolute, from ~, or relative to the exported file or to the copy."
                 }
               },
               "required": [
-                "path",
+                "name",
+                "size",
                 "sha256"
               ],
               "description": "For the dark theme. When absent, the same logo serves both."
             }
           },
           "required": [
-            "path",
+            "name",
+            "size",
             "sha256"
           ],
           "description": "When absent, the agent asks: a distributed copy cannot keep Agentica's."
@@ -1254,9 +1268,21 @@
             "type": "object",
             "additionalProperties": false,
             "properties": {
+              "name": {
+                "type": "string",
+                "pattern": "^[^\\n\\r\\\\/]+\\.(woff2|woff|ttf|otf|WOFF2|WOFF|TTF|OTF)$"
+              },
+              "size": {
+                "type": "number"
+              },
+              "sha256": {
+                "type": "string",
+                "pattern": "^[0-9a-f]{64}$"
+              },
               "path": {
                 "type": "string",
-                "pattern": "^[^\\n\\r]+\\.(woff2|woff|ttf|otf|WOFF2|WOFF|TTF|OTF)$"
+                "pattern": "^[^\\n\\r]+\\.(woff2|woff|ttf|otf|WOFF2|WOFF|TTF|OTF)$",
+                "description": "Added by the agent when the script does not find the file: absolute, from ~, or relative to the exported file or to the copy."
               },
               "weight": {
                 "type": "string",
@@ -1268,17 +1294,14 @@
                   "normal",
                   "italic"
                 ]
-              },
-              "sha256": {
-                "type": "string",
-                "pattern": "^[0-9a-f]{64}$"
               }
             },
             "required": [
-              "path",
+              "name",
+              "size",
+              "sha256",
               "weight",
-              "style",
-              "sha256"
+              "style"
             ]
           }
         }

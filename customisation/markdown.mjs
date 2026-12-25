@@ -72,10 +72,17 @@ You need Node 20.10 or later, git, and a copy of Agentica that is a git reposito
    node apply.mjs ${FILE_NAME} path/to/the/copy
    \`\`\`
 
-${logo || Object.values(custom.fonts ?? {}).some(font => font.files) ? `The fonts and the logo are not in this file. The choices give their path on the person's computer, and the script
-copies them. If it does not find one, ask the person where it is, correct only its \`path\`, and run it again.
+${logo || Object.values(custom.fonts ?? {}).some(font => font.files) ? `The fonts and the logo are not in this file: they are on the person's computer, and so must you be. The script looks
+for them in the home folder, recognizes them by their content, even under another name, and copies them. Do not ask
+the person where they are before you run it.
 
-` : ''}If the script refuses the file, give its message to the person and stop.
+If it does not find one, look yourself where it could not: another disk, a folder it could not read. If you still do
+not find it, ask the person. Then add a \`path\` to this file only, next to its \`name\` in "Choices", and run the
+script again. When the script names a file with the same name and another content, the person may have changed it
+since: ask them which version they want. For the new one, they choose it again in the app and export again.
+Never change \`sha256\` or \`size\`.
+
+` : ''}If the script refuses the file for another reason, give its message to the person and stop.
 
 ### Step 2: do the tasks
 

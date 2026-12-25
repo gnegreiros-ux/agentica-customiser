@@ -43,6 +43,11 @@ async function loadGoogleFont(page: Page, name: string) {
 }
 
 const sha256 = (bytes: Uint8Array) => createHash('sha256').update(bytes).digest('hex');
+/** What the export says of a file, so that the script finds it. */
+const identity = (path: string) => {
+  const bytes = readFileSync(path);
+  return { name: basename(path), size: bytes.length, sha256: sha256(bytes) };
+};
 
 test.beforeEach(async ({ page }) => {
   const problems: string[] = [];
@@ -146,16 +151,13 @@ test('applies font files and exports them with their checksum', async ({ page })
 
   await field(page, 'Font name').fill('Kelp Sans');
   await field(page, 'Font license').fill('OFL-1.1');
-  // Windows puts quotes around a copied path.
-  await field(page, 'Location of the regular file').fill(`"C:\\My fonts\\${basename(REGULAR)}"`);
-  await field(page, 'Location of the bold file').fill(`~/fonts/${basename(BOLD)}`);
   await openReview(page);
-  await expect(page.getByText('gives the location of your fonts')).toBeVisible();
+  await expect(page.getByText('The export does not contain your fonts.')).toBeVisible();
   const { custom } = await exported(page);
   expect(custom.fonts.base).toMatchObject({ family: 'Kelp Sans', source: 'file', license: 'OFL-1.1', weights: ['400', '700'] });
   expect(custom.fonts.base.files).toEqual([
-    { path: `C:\\My fonts\\${basename(REGULAR)}`, weight: '400', style: 'normal', sha256: sha256(readFileSync(REGULAR)) },
-    { path: `~/fonts/${basename(BOLD)}`, weight: '700', style: 'normal', sha256: sha256(readFileSync(BOLD)) },
+    { ...identity(REGULAR), weight: '400', style: 'normal' },
+    { ...identity(BOLD), weight: '700', style: 'normal' },
   ]);
 });
 
@@ -164,11 +166,10 @@ test('recognizes a variable font', async ({ page }) => {
   await page.getByLabel('Regular (weight 400)').setInputFiles(VARIABLE);
   await expect(preview(page).getByText('Extrabold 800')).toBeVisible();
   await field(page, 'Font license').fill('OFL-1.1');
-  await field(page, 'Location of the regular file').fill(`/fonts/${basename(VARIABLE)}`);
   await openReview(page);
   const { custom } = await exported(page);
   expect(custom.fonts.base.weights).toEqual(['400', '500', '700', '800']);
-  expect(custom.fonts.base.files).toMatchObject([{ path: `/fonts/${basename(VARIABLE)}`, weight: '400 800' }]);
+  expect(custom.fonts.base.files).toMatchObject([{ ...identity(VARIABLE), weight: '400 800' }]);
 });
 
 test('refuses an unreadable file and an incomplete choice', async ({ page }) => {
@@ -184,8 +185,7 @@ test('refuses an unreadable file and an incomplete choice', async ({ page }) => 
   await expect(page.getByText('atkinson-hyperlegible-latin-400-normal.woff2', { exact: true })).toBeVisible();
   await button(page, 'Continue to palette').click();
   await expect(page.getByText('Enter the license')).toBeVisible();
-  await expect(page.getByText(`Enter the location of ${basename(REGULAR)}`)).toBeVisible();
-  await expect(field(page, 'Location of the regular file')).toBeFocused();
+  await expect(field(page, 'Font license')).toBeFocused();
 });
 
 test('continuing looks up a typed Google font first', async ({ page }) => {
