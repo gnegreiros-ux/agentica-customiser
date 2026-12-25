@@ -31,6 +31,8 @@ async function openPalette(page: Page) {
 
 async function pick(page: Page, name: string, typed: string) {
   await role(page, name).fill(typed);
+  // The list of a source just chosen appears on the next frame.
+  await expect(page.getByRole('option').first()).toBeVisible();
   await role(page, name).press('Enter');
 }
 
