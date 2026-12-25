@@ -1,0 +1,149 @@
+import {
+  afterNextRender,
+  Component,
+  computed,
+  CUSTOM_ELEMENTS_SCHEMA,
+  ElementRef,
+  signal,
+  viewChild,
+} from '@angular/core';
+import '@agentica-ds/components/agtc-badge';
+import '@agentica-ds/components/agtc-banner';
+import '@agentica-ds/components/agtc-button';
+import '@agentica-ds/components/agtc-card';
+import '@agentica-ds/components/agtc-checkbox';
+import '@agentica-ds/components/agtc-input';
+import { familyOf, FontChoice, fontStack, WEIGHTS, weightsOf } from '../font/font-choice';
+import { PreviewEvent, PreviewState } from './preview-message';
+
+const FONT_TOKEN = '--agtc-primitive-fontFamily-base';
+// Own name for picked files, so that a font installed on the computer can never replace them.
+const FILE_ALIAS = 'agentica-preview';
+
+const WEIGHT_NAMES: Record<number, string> = {
+  400: 'Regular',
+  500: 'Medium',
+  700: 'Bold',
+  800: 'Extrabold',
+};
+
+@Component({
+  selector: 'app-preview-page',
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  templateUrl: './preview-page.html',
+  styleUrl: './preview-page.css',
+  host: { '(window:message)': 'receive($event)' },
+})
+export class PreviewPage {
+  protected readonly shown = signal<FontChoice>({ kind: 'default' });
+  protected readonly family = computed(() => familyOf(this.shown()));
+  protected readonly weights = computed(() =>
+    weightsOf(this.shown()).map((value) => ({ value, name: WEIGHT_NAMES[value] })),
+  );
+  /** What the browser does for the weights Agentica uses and the font lacks. */
+  protected readonly gap = computed(() => {
+    const provided = weightsOf(this.shown());
+    if (!provided.includes(700)) return 'No bold in this font. The browser fakes it for headings and buttons.';
+    const missing = WEIGHTS.filter((weight) => !provided.includes(weight));
+    if (!missing.length) return '';
+    return `No ${missing.join(' or ')} in this font. The browser uses the closest weight.`;
+  });
+  protected readonly confusable = ['Il1', 'O0o', 'bdpq', 'rnm', 'S5', 'B8'];
+
+  private readonly specimen = viewChild.required<ElementRef<HTMLElement>>('specimen');
+  private readonly root = document.documentElement;
+  private readonly files = new Set<FontFace>();
+  private stylesheet: HTMLLinkElement | null = null;
+  private current: FontChoice | null = null;
+
+  constructor() {
+    afterNextRender(() => this.send({ type: 'preview-ready' }));
+  }
+
+  protected receive(event: MessageEvent<PreviewState>): void {
+    if (event.origin !== location.origin || event.source !== parent) return;
+    if (event.data.type !== 'preview-state') return;
+    this.root.setAttribute('data-theme', event.data.theme);
+    void this.showFont(event.data.font);
+  }
+
+  private async showFont(font: FontChoice): Promise<void> {
+    this.current = font;
+    let loaded = true;
+    if (font.kind === 'google') loaded = await this.loadGoogle(font);
+    if (font.kind === 'file') loaded = await this.loadFiles(font);
+    if (this.current !== font) return; // another font was picked meanwhile
+
+    const previous = this.family();
+    if (font.kind === 'default' || !loaded) {
+      this.root.style.removeProperty(FONT_TOKEN);
+      this.shown.set({ kind: 'default' });
+    } else {
+      this.root.style.setProperty(FONT_TOKEN, fontStack(font.kind === 'google' ? font.family : FILE_ALIAS));
+      this.shown.set(font);
+    }
+    if (this.family() !== previous) this.playSpecimen();
+    this.send({ type: 'preview-font', family: familyOf(font), loaded });
+  }
+
+  /** The letters rise into place: the change is seen where it happens. */
+  private playSpecimen(): void {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    scrollTo({ top: 0, behavior: 'smooth' });
+    this.specimen().nativeElement.animate(
+      [{ transform: 'translateY(35%)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+      { duration: 450, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
+    );
+  }
+
+  private async loadGoogle(font: Extract<FontChoice, { kind: 'google' }>): Promise<boolean> {
+    if (this.stylesheet?.href !== font.stylesheet) {
+      this.stylesheet?.remove();
+      const link = document.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = font.stylesheet;
+      this.stylesheet = link;
+      const settled = new Promise<boolean>((resolve) => {
+        link.onload = () => resolve(true);
+        link.onerror = () => resolve(false);
+      });
+      document.head.append(link);
+      if (!(await settled)) return false;
+    }
+    try {
+      const faces = await Promise.all(
+        font.weights.map((weight) => document.fonts.load(`${weight} 1em '${font.family}'`)),
+      );
+      return faces.every((list) => list.length > 0);
+    } catch {
+      return false;
+    }
+  }
+
+  private async loadFiles(font: Extract<FontChoice, { kind: 'file' }>): Promise<boolean> {
+    const { regular, bold } = font;
+    const faces = [
+      new FontFace(FILE_ALIAS, regular.data, {
+        weight: regular.variable ? (bold ? '100 699' : '100 900') : '400',
+      }),
+    ];
+    if (bold) faces.push(new FontFace(FILE_ALIAS, bold.data, { weight: '700' }));
+    try {
+      await Promise.all(faces.map((face) => face.load()));
+    } catch {
+      return false;
+    }
+    if (this.current !== font) return false;
+    this.files.forEach((face) => document.fonts.delete(face));
+    this.files.clear();
+    for (const face of faces) {
+      document.fonts.add(face);
+      this.files.add(face);
+    }
+    return true;
+  }
+
+  private send(message: PreviewEvent): void {
+    if (parent !== window) parent.postMessage(message, location.origin);
+  }
+}

@@ -1,0 +1,94 @@
+/* Phones and high zoom: the preview comes first, at part of the screen, and scrolls by itself. */
+.layout {
+  display: grid;
+}
+
+.stage {
+  order: -1;
+  height: 48dvh;
+}
+
+.rail {
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--agtc-semantic-space-layout-section) var(--agtc-semantic-space-layout-component);
+}
+
+/* Media queries cannot read tokens. This width holds the rail and a preview of the same size. */
+@media (min-width: 60em) /* audit-ignore */ {
+  .layout {
+    grid-template-columns: calc(var(--agtc-semantic-size-control-max-width) + 2 * var(--agtc-semantic-space-layout-section)) minmax(0, 1fr);
+  }
+
+  .stage {
+    order: 0;
+    position: sticky;
+    top: 0;
+    height: 100dvh;
+  }
+
+  .rail {
+    padding: var(--agtc-semantic-space-layout-section);
+  }
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--agtc-semantic-space-control-gap);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--agtc-semantic-space-control-gap);
+  color: var(--agtc-semantic-color-text-primary);
+  font-weight: var(--agtc-semantic-typography-label-bold-weight);
+  text-decoration: none;
+}
+
+.brand:focus-visible {
+  outline: 2.5px solid var(--agtc-semantic-color-border-focus);
+  outline-offset: 2px;
+}
+
+main {
+  display: grid;
+  gap: var(--agtc-semantic-space-layout-section);
+  padding-block-start: var(--agtc-semantic-marketing-space-section-breathing);
+}
+
+h1 {
+  font-size: var(--agtc-semantic-typography-hero-size);
+  line-height: var(--agtc-semantic-typography-hero-line-height);
+  letter-spacing: var(--agtc-semantic-typography-letter-spacing-tight);
+}
+
+form {
+  display: grid;
+  gap: var(--agtc-semantic-marketing-space-section-breathing);
+}
+
+.group {
+  display: grid;
+  align-content: start;
+  gap: var(--agtc-semantic-space-layout-component);
+  min-width: 0;
+}
+
+.typefaces {
+  gap: var(--agtc-semantic-space-component-padding-md);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--agtc-semantic-space-layout-component);
+}
+
+.error {
+  color: var(--agtc-semantic-color-feedback-danger);
+}

@@ -1,0 +1,61 @@
+<main>
+  <section class="specimen" aria-labelledby="family">
+    <h1 id="family">{{ family() }}</h1>
+    <div class="letters" aria-hidden="true"><span #specimen>Aa</span></div>
+    <div class="evidence">
+      <ul class="weights" aria-label="Weights">
+        @for (weight of weights(); track weight.value) {
+          <li [style.font-weight]="weight.value">{{ weight.name }} {{ weight.value }}</li>
+        }
+      </ul>
+      @if (gap()) {
+        <p>{{ gap() }}</p>
+      }
+    </div>
+  </section>
+
+  <section class="block" aria-labelledby="similar">
+    <h2 id="similar">Can you tell them apart?</h2>
+    <p class="glyphs">
+      @for (group of confusable; track group) {
+        <span>{{ group }}</span>
+      }
+    </p>
+  </section>
+
+  <section class="block" aria-labelledby="sample">
+    <div>
+      <h2 id="sample">On Agentica components</h2>
+      <p>A made-up tool library, to judge your typeface in real use. It is not part of the export.</p>
+    </div>
+    <agtc-card variant="elevated" padding="lg">
+      <div class="screen">
+        <div class="row">
+          <h3>Borrow a cordless drill</h3>
+          <agtc-badge variant="success">Available</agtc-badge>
+        </div>
+        <p>Pick it up at the tool library on Friday from 4 p.m. and bring it back within a week.</p>
+        <agtc-input label="Email" type="email" helper-text="We send your pickup code here."></agtc-input>
+        <agtc-checkbox label="Remind me the day before it is due" checked></agtc-checkbox>
+        <div class="row">
+          <agtc-button>Reserve the drill</agtc-button>
+          <agtc-button variant="secondary">See other tools</agtc-button>
+        </div>
+        <agtc-banner variant="info" heading="Bits are not included">Ask at the desk for the size you need.</agtc-banner>
+      </div>
+    </agtc-card>
+  </section>
+
+  <section class="block" aria-labelledby="scale">
+    <h2 id="scale">From headline to fine print</h2>
+    <div class="scale">
+      <p class="display">Fix it, don't bin it</p>
+      <p class="heading">Repair night, every first Tuesday</p>
+      <p>
+        Bring a toaster, a lamp or a jacket with a broken zip. Volunteers show you how to mend it, and
+        you take it home working.
+      </p>
+      <p class="detail">Doors close at 9 p.m. Children are welcome with an adult.</p>
+    </div>
+  </section>
+</main>
