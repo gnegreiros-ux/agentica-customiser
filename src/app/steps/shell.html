@@ -21,9 +21,9 @@
 </header>
 
 <div class="layout">
-  <main class="rail"><router-outlet /></main>
+  <main class="rail" (focusin)="uncover($event, stage)"><router-outlet /></main>
 
-  <aside class="stage" aria-label="Preview">
+  <aside #stage class="stage" aria-label="Preview">
     <p class="visually-hidden" role="status">{{ status.message() }}</p>
     <app-preview-frame
       [font]="previewed()"
