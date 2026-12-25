@@ -66,6 +66,7 @@ test.describe('applying a file', () => {
     ['cti', 'color-background-page', 'color-background-button-primary-hover'],
     ['bem', 'color-background-page', 'button-background-primary-hover'],
     ['functional', 'page-background-color', 'button-primary-color-background-hover'],
+    ['concept', 'color-page-background', 'button-color-background-primary-hover'],
   ];
   for (const [structure, semantic, component] of structures) {
     test(`names every token in the ${structure} structure`, () => {

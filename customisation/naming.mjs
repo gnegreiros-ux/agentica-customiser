@@ -1,12 +1,17 @@
-// The naming structures offered for aliases, after Romina Kavcic, Design Tokens Naming Playbook:
-// https://thedesignsystem.guide/design-tokens-naming-playbook
+// The naming structures offered for aliases.
 //   cti         category, type, item           color-background-page   color-background-button-primary-hover
 //   bem         block, element, modifier       color-background-page   button-background-primary-hover
 //   functional  practical use                  page-background-color   button-primary-color-background-hover
+//   concept     concept before property        color-page-background   button-color-background-primary-hover
+// The first three: Romina Kavcic, https://thedesignsystem.guide/design-tokens-naming-playbook
+// The last one: Nathan Curtis, https://medium.com/eightshapes-llc/naming-tokens-in-design-systems-9e86c7444676
+// (object, then category, concept and property, then variant and state).
 // The playbook gives C-T-I and BEM the same example, and the semantic names of Agentica already follow
-// that order. The two structures therefore only differ on component tokens.
-export const STRUCTURES = ['cti', 'bem', 'functional'];
+// that order. These two therefore only differ on component tokens.
+export const STRUCTURES = ['cti', 'bem', 'functional', 'concept'];
 
+// Properties a semantic color name can start with. Other names start with a concept: action, brand, feedback.
+const PROPERTIES = ['background', 'text', 'border', 'icon'];
 const STATE = /^(.+?)-((?:off|on|hover|focus|error|disabled|active|pulse|compact|comfortable)(?:-hover)?)$/;
 
 function categoryOf(property, type) {
@@ -20,10 +25,17 @@ function categoryOf(property, type) {
 function nameOf(structure, { level, path, type }, hasVariants) {
   const parts = path.split('.');
   if (level === 'semantic') {
-    if (structure !== 'functional') return parts.join('-');
-    const [category, ...rest] = parts;
-    // color.background.page → page-background-color. Elsewhere only the category moves.
-    return [...(category === 'color' ? rest.reverse() : rest), category].join('-');
+    if (structure === 'cti' || structure === 'bem') return parts.join('-');
+    const [category, ...name] = parts;
+    let state;
+    if (category === 'color') {
+      const item = name.pop();
+      const [, base, end] = item.match(/^(.+)-(hover|disabled)$/) ?? [, item];
+      name.push(base);
+      state = end;
+      if (PROPERTIES.includes(name[0])) name.reverse();
+    }
+    return (structure === 'functional' ? [...name, category, state] : [category, ...name, state]).filter(Boolean).join('-');
   }
   const component = parts.shift();
   const leaf = parts.pop();
@@ -39,6 +51,7 @@ function nameOf(structure, { level, path, type }, hasVariants) {
     bem: [component, property, ...variants, state],
     // Padding, radius or font-size already say what they are: only colors name their category.
     functional: [component, ...variants, ...(category === 'color' ? what : [property]), state],
+    concept: [component, ...what, ...variants, state],
   }[structure];
   return name.filter(Boolean).join('-');
 }
