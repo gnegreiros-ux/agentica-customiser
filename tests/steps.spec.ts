@@ -166,6 +166,31 @@ test('keeps a draft after a reload, until starting over', async ({ page }) => {
   await expect(field(page, 'Organization')).toHaveValue('');
 });
 
+test('keeps Lucide, or leaves the icons for later', async ({ page }) => {
+  await page.goto('/');
+  await fillOrganization(page);
+  await field(page, 'Token prefix').fill('kelp');
+  await button(page, 'Continue to typography').click();
+  await expect(page.getByRole('radio', { name: 'Keep Lucide' })).toBeChecked();
+  await openReview(page);
+  const kept = await exported(page);
+  expect(kept.custom.icons).toEqual({ library: 'lucide' });
+
+  await page.getByRole('link', { name: 'Edit icons' }).click();
+  await expect(title(page)).toBeFocused();
+  await page.getByRole('radio', { name: 'Decide later' }).click();
+  await expect(page.getByText('Lucide stays in place for now.')).toBeVisible();
+  await reloadWithDraft(page, '"icons":"undecided"');
+  await expect(page.getByRole('radio', { name: 'Decide later' })).toBeChecked();
+  await expectAccessible(page);
+  await openReview(page);
+  await expect(page.getByText('To decide later. Lucide stays for now.')).toBeVisible();
+  const later = await exported(page);
+  expect(later.custom.icons).toEqual({ library: 'undecided' });
+  // Nothing is decided: no decision record to write.
+  expect(later.custom.decisions).toEqual(kept.custom.decisions);
+});
+
 test('ignores a damaged draft', async ({ page }) => {
   await page.addInitScript(() =>
     localStorage.setItem('agentica-customiser-draft', '{"fields":{"organisation":3,"leadName":"Ana"},"logos":{"logo":{"name":"x.svg","dataUrl":"https://example.com/x.svg"}},"googleFont":{"family":"\'x"},"reached":99}'),
@@ -201,6 +226,12 @@ test('works from the keyboard alone', async ({ page }) => {
   await expect(button(page, "Use Agentica's scale")).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(button(page, "Use Agentica's scale")).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('radio', { name: 'Keep Lucide' })).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('radio', { name: 'Decide later' })).toBeChecked();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: /^Browse Lucide icons/ })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(button(page, 'Continue to palette')).toBeFocused();
   await page.keyboard.press('Enter');

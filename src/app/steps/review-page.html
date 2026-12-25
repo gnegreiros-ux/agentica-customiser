@@ -1,6 +1,10 @@
 <div>
   <h1 tabindex="-1">Review and export</h1>
-  <p>An AI agent reads the exported file to change your copy of Agentica.</p>
+  <p>
+    An AI agent reads the exported file to change your copy of Agentica. It builds your design
+    system first. A documentation site is a second, optional phase: the agent asks you before it
+    starts.
+  </p>
 </div>
 
 <form [formGroup]="data.form" (submit)="submit($event)" novalidate aria-label="Review and export">
@@ -37,8 +41,15 @@
           <dt>Responsible</dt>
           <dd>{{ data.decidedBy() }}</dd>
         </div>
+        <div>
+          <dt>Icons</dt>
+          <dd>{{ data.iconsLater() ? 'To decide later. Lucide stays for now.' : 'Lucide' }}</dd>
+        </div>
       </dl>
-      <div><agtc-link step="organization">Edit organization</agtc-link></div>
+      <div class="row">
+        <agtc-link step="organization">Edit organization</agtc-link>
+        <agtc-link step="typography">Edit icons</agtc-link>
+      </div>
     </div>
 
     @for (change of data.changes(); track change.topic) {

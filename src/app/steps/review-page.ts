@@ -55,6 +55,7 @@ export class ReviewPage {
       colors: this.data.palette().export,
       components: this.data.components(),
       changes: this.data.changes(),
+      iconsLater: this.data.iconsLater(),
       systemName: this.data.systemName(),
       decidedBy: this.data.decidedBy(),
       logos: this.data.logos(),
