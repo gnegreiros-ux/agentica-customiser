@@ -31,3 +31,8 @@ agtc-radio-group { display: grid; justify-items: start; gap: var(--agtc-semantic
   border: 0;
   white-space: nowrap;
 }
+
+/* Same condition as the sticky preview of font-page.css: keeps a focused field out from under it. */
+@media (max-width: 59.99em) and (min-height: 40em) /* audit-ignore */ {
+  :root { scroll-padding-top: 45dvh; }
+}
