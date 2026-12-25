@@ -15,7 +15,7 @@ import '@agentica-ds/components/agtc-checkbox';
 import '@agentica-ds/components/agtc-input';
 import { familyOf, FontChoice, fontStack, WEIGHTS, weightsOf } from '../font/font-choice';
 import { AGENTICA_SIZES, Sizes, Step, STEPS, toRem } from '../scale/type-scale';
-import { PreviewEvent, PreviewState } from './preview-message';
+import { Identity, PreviewEvent, PreviewState, View } from './preview-message';
 
 const FONT_TOKEN = '--agtc-primitive-fontFamily-base';
 const SIZE_TOKEN = '--agtc-primitive-fontSize-';
@@ -56,6 +56,14 @@ const ROLES: Record<Step, { name: string; token: string; sample: string }> = {
 })
 export class PreviewPage {
   protected readonly shown = signal<FontChoice>({ kind: 'default' });
+  protected readonly view = signal<View>('identity');
+  protected readonly identity = signal<Identity>({ name: '', prefix: 'agtc' });
+  /** A few names, to show what the prefix changes. */
+  protected readonly tokens = computed(() =>
+    ['color-action-primary', 'color-text-primary', 'space-layout-section'].map(
+      (name) => `--${this.identity().prefix}-semantic-${name}`,
+    ),
+  );
   protected readonly family = computed(() => familyOf(this.shown()));
   protected readonly weights = computed(() =>
     weightsOf(this.shown()).map((value) => ({ value, name: WEIGHT_NAMES[value] })),
@@ -90,7 +98,7 @@ export class PreviewPage {
   );
 
   private readonly scale = viewChild.required<ElementRef<HTMLElement>>('scale');
-  private readonly specimen = viewChild.required<ElementRef<HTMLElement>>('specimen');
+  private readonly specimen = viewChild<ElementRef<HTMLElement>>('specimen');
   private readonly root = document.documentElement;
   private readonly files = new Set<FontFace>();
   private stylesheet: HTMLLinkElement | null = null;
@@ -104,6 +112,11 @@ export class PreviewPage {
     if (event.origin !== location.origin || event.source !== parent) return;
     if (event.data.type !== 'preview-state') return;
     this.root.setAttribute('data-theme', event.data.theme);
+    this.identity.set(event.data.identity);
+    if (event.data.view !== this.view()) {
+      this.view.set(event.data.view);
+      scrollTo({ top: 0, behavior: 'instant' });
+    }
     this.showSizes(event.data.sizes);
     if (!this.sameFont(event.data.font)) void this.showFont(event.data.font);
   }
@@ -155,7 +168,7 @@ export class PreviewPage {
   private playSpecimen(): void {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     scrollTo({ top: 0, behavior: 'smooth' });
-    this.specimen().nativeElement.animate(
+    this.specimen()?.nativeElement.animate(
       [{ transform: 'translateY(35%)', opacity: 0 }, { transform: 'none', opacity: 1 }],
       { duration: 450, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
     );

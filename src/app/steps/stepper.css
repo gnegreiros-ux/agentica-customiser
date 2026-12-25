@@ -1,0 +1,103 @@
+/* Narrow screens: numbers only, with the current step written above them. */
+nav {
+  display: grid;
+  gap: var(--agtc-semantic-space-control-gap);
+}
+
+.summary {
+  font-size: var(--agtc-semantic-typography-label-size);
+  font-weight: var(--agtc-semantic-typography-label-bold-weight);
+}
+
+ol {
+  display: flex;
+  gap: var(--agtc-semantic-space-control-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+a,
+.closed {
+  display: flex;
+  align-items: center;
+  gap: var(--agtc-semantic-space-control-gap);
+  color: var(--agtc-semantic-color-text-secondary);
+  font-size: var(--agtc-semantic-typography-label-size);
+  font-weight: var(--agtc-semantic-typography-label-weight);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+a:hover .label {
+  text-decoration: underline;
+}
+
+a:focus-visible {
+  outline: 2.5px solid var(--agtc-semantic-color-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--agtc-semantic-radius-control);
+}
+
+.label {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--agtc-semantic-space-layout-section);
+  height: var(--agtc-semantic-space-layout-section);
+  border: 1.5px solid var(--agtc-semantic-color-border-control);
+  border-radius: var(--agtc-semantic-radius-pill);
+}
+
+/* Not built yet: it cannot be reached by completing the steps before it. */
+.closed.unavailable .mark {
+  border-style: dashed;
+}
+
+.current a {
+  color: var(--agtc-semantic-color-text-primary);
+  font-weight: var(--agtc-semantic-typography-label-bold-weight);
+}
+
+.current .mark {
+  border-color: var(--agtc-semantic-color-action-primary);
+  background: var(--agtc-semantic-color-action-primary);
+  color: var(--agtc-semantic-color-text-on-action);
+}
+
+.complete .mark {
+  border-color: var(--agtc-semantic-color-action-primary);
+  color: var(--agtc-semantic-color-action-primary-text);
+}
+
+.error .mark {
+  border-color: var(--agtc-semantic-color-feedback-danger);
+  color: var(--agtc-semantic-color-feedback-danger);
+}
+
+/* Media queries cannot read tokens. From this width, the six labels fit on one line. */
+@media (min-width: 80em) /* audit-ignore */ {
+  .summary {
+    display: none;
+  }
+
+  ol {
+    gap: var(--agtc-semantic-space-layout-component);
+  }
+
+  .label {
+    position: static;
+    overflow: visible;
+    width: auto;
+    height: auto;
+    clip-path: none;
+  }
+}

@@ -33,6 +33,24 @@ main {
   display: inline-block;
 }
 
+.specimen .system {
+  align-self: center;
+  grid-row: 2;
+  font-size: min(15cqi, 30dvh);
+}
+
+.tokens {
+  display: grid;
+  grid-row: 3;
+  gap: var(--agtc-semantic-space-control-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--agtc-semantic-typography-mono-family);
+  font-size: var(--agtc-semantic-typography-body-size);
+  overflow-wrap: anywhere;
+}
+
 .evidence {
   display: grid;
   gap: var(--agtc-semantic-space-control-gap);

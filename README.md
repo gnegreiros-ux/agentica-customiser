@@ -1,7 +1,8 @@
 # Agentica Customiser
 
 Angular 21 app that guides an organization through customizing [Agentica](https://agentica.design) and
-exports a file an AI agent can apply. So far: the typeface and the type scale.
+exports a file an AI agent can apply. Six steps are planned; Organization,
+Typography, and Review and export work so far.
 
 ```bash
 npm install
@@ -15,6 +16,7 @@ To use an installed Chromium: `CHROMIUM_PATH=/path/to/chromium npm test`.
 
 | Folder | Role |
 |---|---|
+| `src/app/steps` | Pages, stepper, and `customisation.ts`: every choice, its errors and the draft |
 | `src/app/font` | Typeface choice: Google Fonts or files |
 | `src/app/scale` | Type scale: ten sizes from a base size and a ratio |
 | `src/app/preview` | Specimen and components, in an iframe |
@@ -32,11 +34,15 @@ To use an installed Chromium: `CHROMIUM_PATH=/path/to/chromium npm test`.
   `customisation/agentica-custom.schema.json`, generated from the installed `@agentica-ds/tokens`. A variable font is listed with a weight range, `400 800`.
 - **Type scale.** Sizes above the base are rounded to 2 px. The two smaller ones keep Agentica's proportions.
   Agentica's own scale (16 px, 1.2) was adjusted by hand, so it is kept as is.
-- **Privacy.** Font files stay in the browser. Google is contacted only when someone loads
-  a Google font by name.
+- **Privacy.** Nothing is sent to a server of ours. Choices are saved in the browser's local storage, without
+  font files, which must be picked again after a reload. Google is contacted when someone loads a Google font
+  by name, and again when a draft with that font is reopened.
 - **Google Fonts errors.** An unknown font gets an answer without CORS headers, exactly like a network
   failure. The app then checks a known font to tell the two apart. The browser console shows a harmless CORS
   error.
+
+- **Adding a step.** Set `available` in `src/app/steps/steps.ts`, add the page in `src/app/app.ts`, its checks in
+  `validate` and its entry in `changes`. The review and the exported decisions follow.
 
 ## Limits
 

@@ -1,0 +1,335 @@
+import { computed, effect, inject, Injectable, linkedSignal, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { FormControl, FormGroup } from '@angular/forms';
+import { distinctUntilChanged, skip, startWith } from 'rxjs';
+import {
+  DEFAULT_FAMILY,
+  familyFromFileName,
+  familyOf,
+  FontChoice,
+  FontFile,
+  isValidFamily,
+  readFontFile,
+} from '../font/font-choice';
+import { findGoogleFont } from '../font/google-fonts';
+import {
+  AGENTICA_BASE,
+  AGENTICA_RATIO,
+  BASE_LIMITS,
+  isAgenticaScale,
+  parseBase,
+  parseRatio,
+  RATIO_LIMITS,
+  typeScale,
+} from '../scale/type-scale';
+import { DraftStorage } from './draft-storage';
+import { lastPosition, positionOf, StepId } from './steps';
+
+export const DEFAULT = 'default';
+export const GOOGLE = 'google';
+export const FILE = 'file';
+export const AGENTICA_PREFIX = 'agtc';
+
+export type Slot = 'regular' | 'bold';
+export type ScaleField = 'baseSize' | 'ratio';
+type TextField = 'family' | 'licence' | 'organisation' | 'systemName' | 'prefix' | 'decidedBy';
+export type Errors = Partial<Record<'googleName' | Slot | ScaleField | TextField, string>>;
+export type GoogleFont = Extract<FontChoice, { kind: 'google' }>;
+
+export interface Change {
+  readonly topic: 'naming' | 'fonts' | 'typeScale';
+  readonly title: string;
+  readonly summary: string;
+  readonly step: StepId;
+  /** Form field that holds the reason. */
+  readonly reason: 'namingRationale' | 'rationale' | 'scaleRationale';
+}
+
+const TRADEMARK = /agentica/i;
+
+const text = (value = '') => new FormControl(value, { nonNullable: true });
+
+/** Everything the person decides, shared by the steps and kept in this browser as a draft. */
+@Injectable({ providedIn: 'root' })
+export class Customisation {
+  readonly form = new FormGroup({
+    organisation: text(),
+    systemName: text(),
+    prefix: text(AGENTICA_PREFIX),
+    decidedBy: text(),
+    typeface: text(DEFAULT),
+    googleName: text(),
+    family: text(),
+    licence: text(),
+    baseSize: text(`${AGENTICA_BASE}`),
+    ratio: text(`${AGENTICA_RATIO}`),
+    namingRationale: text(),
+    rationale: text(),
+    scaleRationale: text(),
+  });
+  readonly fields = toSignal(this.form.valueChanges, { initialValue: this.form.value });
+  readonly errors = signal<Errors>({});
+  readonly files = signal<Partial<Record<Slot, FontFile>>>({});
+  readonly googleFont = signal<GoogleFont | null>(null);
+  readonly searching = signal(false);
+  /** Furthest step reached so far: this one and those before it can be opened. */
+  readonly reached = signal(0);
+  /** Name of the last downloaded file, while it matches the choices. */
+  readonly exported = signal('');
+
+  readonly typeface = computed(() => this.fields().typeface ?? DEFAULT);
+  readonly systemName = computed(() => (this.fields().systemName ?? '').trim());
+  private readonly family = computed(() => (this.fields().family ?? '').trim());
+
+  /** null while the choice is incomplete. */
+  readonly choice = computed<FontChoice | null>(() => {
+    switch (this.typeface()) {
+      case DEFAULT:
+        return { kind: 'default' };
+      case FILE: {
+        const { regular, bold } = this.files();
+        const family = this.family();
+        if (!regular || !isValidFamily(family)) return null;
+        return { kind: 'file', family, regular, bold: bold ?? null };
+      }
+      default:
+        return this.googleFont();
+    }
+  });
+
+  // While a value is incomplete or out of range, the preview keeps the last valid one.
+  readonly prefix = this.lastValid(() => parsePrefix(this.fields().prefix ?? ''), AGENTICA_PREFIX);
+  private readonly baseSize = this.lastValid(() => parseBase(this.fields().baseSize ?? ''), AGENTICA_BASE);
+  private readonly ratio = this.lastValid(() => parseRatio(this.fields().ratio ?? ''), AGENTICA_RATIO);
+  readonly scale = computed(() => typeScale(this.baseSize(), this.ratio()));
+  readonly newScale = computed(() => !isAgenticaScale(this.scale()));
+
+  /** What differs from Agentica: the review lists it and the exported file records it. */
+  readonly changes = computed<readonly Change[]>(() => {
+    const changes: Change[] = [];
+    if (this.prefix() !== AGENTICA_PREFIX) {
+      changes.push({
+        topic: 'naming',
+        title: 'Token prefix',
+        summary: `Prefix ${this.prefix()} replaces ${AGENTICA_PREFIX}`,
+        step: 'organization',
+        reason: 'namingRationale',
+      });
+    }
+    const choice = this.choice();
+    if (choice && choice.kind !== 'default') {
+      changes.push({
+        topic: 'fonts',
+        title: 'Typeface',
+        summary: `${familyOf(choice)} replaces ${DEFAULT_FAMILY}`,
+        step: 'typography',
+        reason: 'rationale',
+      });
+    }
+    if (this.newScale()) {
+      const { base, ratio } = this.scale();
+      changes.push({
+        topic: 'typeScale',
+        title: 'Type scale',
+        summary: `Base ${base} px and ratio ${ratio} replace ${AGENTICA_BASE} px and ${AGENTICA_RATIO}`,
+        step: 'typography',
+        reason: 'scaleRationale',
+      });
+    }
+    return changes;
+  });
+
+  private readonly storage = inject(DraftStorage);
+  private searchId = 0;
+  private readonly readIds: Record<Slot, number> = { regular: 0, bold: 0 };
+
+  constructor() {
+    this.restore();
+    effect(() =>
+      this.storage.save({
+        fields: this.fields() as Record<string, string>,
+        googleFont: this.googleFont(),
+        reached: this.reached(),
+      }),
+    );
+    // Any change makes the last downloaded file out of date.
+    effect(() => {
+      this.fields();
+      this.files();
+      this.googleFont();
+      this.exported.set('');
+    });
+
+    // Fields report the same value again on Enter and on blur: only a real change counts.
+    const { typeface, googleName, ...others } = this.form.controls;
+    for (const control of [typeface, googleName]) {
+      control.valueChanges.pipe(startWith(control.value), distinctUntilChanged(), skip(1)).subscribe(() => {
+        if (control === typeface) this.errors.set({});
+        this.resetSearch();
+      });
+    }
+    for (const [name, control] of Object.entries(others)) {
+      control.valueChanges
+        .pipe(distinctUntilChanged())
+        .subscribe(() => this.clearError(name as keyof Errors));
+    }
+  }
+
+  /** Errors of one step, with the values as they are now. */
+  validate(step: StepId): Errors {
+    if (step === 'organization') return this.organizationErrors();
+    if (step === 'typography') return { ...this.typefaceErrors(), ...this.scaleErrors() };
+    return {};
+  }
+
+  /** Same as `validate`, recomputed when a value changes. */
+  isValid(step: StepId): boolean {
+    this.fields();
+    this.files();
+    this.googleFont();
+    return !Object.keys(this.validate(step)).length;
+  }
+
+  complete(step: StepId): void {
+    this.reached.update((reached) => Math.max(reached, Math.min(positionOf(step) + 1, lastPosition)));
+  }
+
+  scaleErrors(): Pick<Errors, ScaleField> {
+    const { baseSize, ratio } = this.form.getRawValue();
+    return {
+      ...(parseBase(baseSize) === null && {
+        baseSize: `Enter a whole number from ${BASE_LIMITS.min} to ${BASE_LIMITS.max}.`,
+      }),
+      ...(parseRatio(ratio) === null && {
+        ratio: `Enter a number from ${RATIO_LIMITS.min} to ${RATIO_LIMITS.max}, for example 1.25.`,
+      }),
+    };
+  }
+
+  /** Looks for the typed name on Google Fonts. The result is in `googleFont` or in `errors`. */
+  async searchGoogle(): Promise<void> {
+    const name = this.form.controls.googleName.value;
+    if (!isValidFamily(name)) {
+      this.setError('googleName', 'Enter a font name, for example Work Sans.');
+      return;
+    }
+    const id = ++this.searchId;
+    this.clearError('googleName');
+    this.googleFont.set(null);
+    this.searching.set(true);
+    const result = await findGoogleFont(name);
+    if (id !== this.searchId) return;
+    this.searching.set(false);
+    if (result.ok) {
+      this.googleFont.set(result.choice);
+      return;
+    }
+    this.setError(
+      'googleName',
+      result.reason === 'network'
+        ? 'Google Fonts is not responding. Check your connection, then try again.'
+        : `Google Fonts has no “${name.trim()}”. Check the spelling.`,
+    );
+  }
+
+  async pickFile(slot: Slot, file: File): Promise<void> {
+    const id = ++this.readIds[slot];
+    this.clearError(slot);
+    const font = await readFontFile(file);
+    if (id !== this.readIds[slot]) return;
+    this.files.update((files) => ({ ...files, [slot]: font ?? undefined }));
+    if (!font) {
+      this.setError(slot, `${file.name} is not a readable font. Choose a WOFF2, TTF or OTF file.`);
+      return;
+    }
+    if (slot === 'regular' && !this.family()) {
+      this.form.controls.family.setValue(familyFromFileName(file.name));
+    }
+  }
+
+  removeBold(): void {
+    this.readIds.bold++;
+    this.files.update(({ regular }) => ({ regular }));
+    this.clearError('bold');
+  }
+
+  /** Back to Agentica's values, with nothing left in this browser. */
+  startOver(): void {
+    this.form.reset();
+    this.resetSearch();
+    this.readIds.regular++;
+    this.readIds.bold++;
+    this.files.set({});
+    this.errors.set({});
+    this.reached.set(0);
+  }
+
+  setError(field: keyof Errors, message: string): void {
+    this.errors.update((errors) => ({ ...errors, [field]: message }));
+  }
+
+  private clearError(field: keyof Errors): void {
+    this.errors.update(({ [field]: _, ...rest }) => rest);
+  }
+
+  private organizationErrors(): Errors {
+    const { organisation, systemName, prefix, decidedBy } = this.form.getRawValue();
+    const errors: Errors = {};
+    if (!organisation.trim()) errors.organisation = 'Enter the name of your organization.';
+    if (!systemName.trim()) errors.systemName = 'Enter the name of your design system.';
+    else if (TRADEMARK.test(systemName)) {
+      errors.systemName = 'Choose a name without “Agentica”, which is a trademark.';
+    }
+    if (parsePrefix(prefix) === null) {
+      errors.prefix = TRADEMARK.test(prefix)
+        ? 'Choose a prefix without “agentica”, which is a trademark.'
+        : 'Use 2 to 12 lowercase letters or digits, starting with a letter.';
+    }
+    if (!decidedBy.trim()) errors.decidedBy = 'Enter the name or role of the person who decides.';
+    return errors;
+  }
+
+  private typefaceErrors(): Errors {
+    const errors: Errors = {};
+    if (this.typeface() === FILE) {
+      if (!this.files().regular) errors.regular = this.errors().regular ?? 'Choose the regular font file.';
+      if (this.errors().bold) errors.bold = this.errors().bold;
+      if (!isValidFamily(this.family())) {
+        errors.family = 'Enter a name made of letters, digits, spaces or hyphens.';
+      }
+      if (!this.form.controls.licence.value.trim()) {
+        errors.licence = 'Enter the license that allows you to use this font on the web.';
+      }
+    } else if (this.typeface() === GOOGLE && !this.googleFont()) {
+      errors.googleName = this.errors().googleName ?? 'Load a Google font first.';
+    }
+    return errors;
+  }
+
+  private resetSearch(): void {
+    this.searchId++;
+    this.searching.set(false);
+    this.googleFont.set(null);
+    this.clearError('googleName');
+  }
+
+  private restore(): void {
+    const draft = this.storage.load();
+    if (!draft) return;
+    this.form.patchValue(draft.fields);
+    this.googleFont.set(draft.googleFont);
+    this.reached.set(Math.min(draft.reached, lastPosition));
+  }
+
+  private lastValid<T>(source: () => T | null, fallback: T) {
+    return linkedSignal<T | null, T>({
+      source,
+      computation: (typed, previous) => typed ?? previous?.value ?? fallback,
+    });
+  }
+}
+
+function parsePrefix(typed: string): string | null {
+  const prefix = typed.trim();
+  return /^[a-z][a-z0-9]{1,11}$/.test(prefix) && !TRADEMARK.test(prefix) ? prefix : null;
+}
