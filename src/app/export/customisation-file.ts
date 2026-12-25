@@ -2,6 +2,7 @@ import { zipSync, strToU8 } from 'fflate';
 import AGENT_INSTRUCTIONS from '../../../customisation/agent-instructions.json';
 import AGENTICA from '../../../customisation/agentica-version.json';
 import { ROUND_TO, STEPS, toRem, TypeScale } from '../scale/type-scale';
+import { ColorsExport } from '../color/palette';
 import { Change } from '../steps/customisation';
 import { FontChoice, WEIGHTS } from '../font/font-choice';
 
@@ -76,6 +77,7 @@ export interface ExportInput {
   readonly choice: FontChoice;
   readonly scale: TypeScale;
   readonly prefix: string;
+  readonly colors: ColorsExport;
   /** Only what differs from Agentica is written: one decision for each change. */
   readonly changes: readonly Change[];
   readonly fields: Readonly<
@@ -84,7 +86,7 @@ export interface ExportInput {
 }
 
 /** A JSON file, or a zip with the JSON and the fonts when the organisation supplies them. */
-export function buildExport({ choice, scale, prefix, changes, fields }: ExportInput): {
+export function buildExport({ choice, scale, prefix, colors, changes, fields }: ExportInput): {
   name: string;
   blob: Blob;
 } {
@@ -102,6 +104,7 @@ export function buildExport({ choice, scale, prefix, changes, fields }: ExportIn
     ...(changed('naming') && { naming: { prefix } }),
     ...(font && { fonts: { base: fontOf(font, entries, weights, fields.licence) } }),
     ...(changed('typeScale') && { typeScale: typeScaleOf(scale) }),
+    ...(changed('colors') && { colors }),
     decisions: changes.map(({ topic, summary, reason }) => ({
       topic,
       choice: summary,

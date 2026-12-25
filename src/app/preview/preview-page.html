@@ -8,6 +8,22 @@
         }
       </ul>
     </section>
+  } @else if (view() === 'palette') {
+    <section class="palette" aria-labelledby="palette">
+      <h1 id="palette">Your palette</h1>
+      <ul>
+        @for (ramp of ramps(); track ramp.role) {
+          <li>
+            <span>{{ ramp.role }} <span class="family">{{ ramp.family }}</span></span>
+            <span class="shades" aria-hidden="true">
+              @for (shade of ramp.shades; track $index) {
+                <span [style.background-color]="shade"></span>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+    </section>
   } @else {
     <section class="specimen" aria-labelledby="family">
       <h1 id="family">{{ family() }}</h1>
@@ -25,19 +41,21 @@
     </section>
   }
 
-  <section class="block" aria-labelledby="similar">
-    <h2 id="similar">Can you tell them apart?</h2>
-    <p class="glyphs">
-      @for (group of confusable; track group) {
-        <span>{{ group }}</span>
-      }
-    </p>
-  </section>
+  @if (view() !== 'palette') {
+    <section class="block" aria-labelledby="similar">
+      <h2 id="similar">Can you tell them apart?</h2>
+      <p class="glyphs">
+        @for (group of confusable; track group) {
+          <span>{{ group }}</span>
+        }
+      </p>
+    </section>
+  }
 
   <section class="block" aria-labelledby="sample">
     <div>
       <h2 id="sample">On Agentica components</h2>
-      <p>A made-up tool library, to judge your typeface in real use. It is not part of the export.</p>
+      <p>A made-up tool library, to judge your choices in real use. It is not part of the export.</p>
     </div>
     <agtc-card variant="elevated" padding="lg">
       <div class="screen">
@@ -59,6 +77,28 @@
     </agtc-card>
   </section>
 
+  @if (view() === 'palette') {
+    <section class="block" aria-labelledby="messages">
+      <h2 id="messages">Messages and states</h2>
+      <div class="screen">
+        <agtc-banner variant="success" heading="Drill reserved">Pick it up on Friday from 4 p.m.</agtc-banner>
+        <agtc-banner variant="warning" heading="Due tomorrow">Bring it back before 7 p.m.</agtc-banner>
+        <agtc-banner variant="danger" heading="Reservation failed">This drill was lent a minute ago.</agtc-banner>
+        <agtc-input
+          label="Membership number"
+          value="12"
+          invalid
+          error-message="Enter the six digits on your card."
+        ></agtc-input>
+        <div class="row">
+          <agtc-badge variant="brand">New</agtc-badge>
+          <agtc-badge variant="info">On loan</agtc-badge>
+          <agtc-badge variant="warning">Due soon</agtc-badge>
+          <agtc-badge variant="danger">Overdue</agtc-badge>
+        </div>
+      </div>
+    </section>
+  } @else {
   <section #scale class="block wide" aria-labelledby="scale">
     <h2 id="scale">From headline to fine print</h2>
     <ol class="ladder">
@@ -82,4 +122,5 @@
       }
     </ol>
   </section>
+  }
 </main>

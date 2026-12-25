@@ -64,7 +64,7 @@ test.describe('on the page', () => {
     await ratio.press('Enter');
     await expect(page.getByText('Enter a number from 1.125 to 1.5')).toBeVisible();
     await expect(preview(page).getByText('Mend it', { exact: true })).toHaveCSS('font-size', '76px');
-    await button(page, 'Continue to review').click();
+    await button(page, 'Continue to palette').click();
     await expect(ratio).toBeFocused();
   });
 

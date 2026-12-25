@@ -22,6 +22,7 @@ const reached =
 const PAGES: Partial<Record<StepId, () => Promise<Type<unknown>>>> = {
   organization: () => import('./steps/organization-page').then((m) => m.OrganizationPage),
   typography: () => import('./steps/typography-page').then((m) => m.TypographyPage),
+  palette: () => import('./steps/palette-page').then((m) => m.PalettePage),
   review: () => import('./steps/review-page').then((m) => m.ReviewPage),
 };
 

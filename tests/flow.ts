@@ -31,6 +31,8 @@ export async function openTypography(page: Page) {
 }
 
 export async function openReview(page: Page) {
+  await button(page, 'Continue to palette').click();
+  await expect(title(page)).toHaveText('Choose your colors');
   await button(page, 'Continue to review').click();
   await expect(title(page)).toHaveText('Review and export');
 }
@@ -41,7 +43,9 @@ export async function exported(page: Page) {
   const bytes = readFileSync(await download.path());
   const zipped = download.suggestedFilename() === 'agentica-custom.zip';
   if (!zipped) expect(download.suggestedFilename()).toBe('agentica-custom.json');
-  const files: Record<string, Uint8Array> = zipped ? unzipSync(bytes) : { 'agentica-custom.json': bytes };
+  const files: Record<string, Uint8Array> = zipped
+    ? unzipSync(bytes)
+    : { 'agentica-custom.json': bytes };
   const { 'agentica-custom.json': json, ...fonts } = files;
   const custom = JSON.parse(strFromU8(json));
   validate(custom);
@@ -49,14 +53,24 @@ export async function exported(page: Page) {
   return { custom, fonts };
 }
 
-export async function expectAccessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page })
+/** `withPreview: false` when the person chose colors that fail on purpose. */
+export async function expectAccessible(page: Page, { withPreview = true } = {}) {
+  const axe = new AxeBuilder({ page });
+  const { violations } = await (withPreview ? axe : axe.exclude('iframe'))
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
     .analyze();
-  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+  expect(
+    violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`),
+  ).toEqual([]);
 }
 
 export async function expectNoOverflow(page: Page) {
-  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
-  expect(await preview(page).locator('html').evaluate((el) => el.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(
+    await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
+  ).toBeLessThanOrEqual(0);
+  expect(
+    await preview(page)
+      .locator('html')
+      .evaluate((el) => el.scrollWidth - innerWidth),
+  ).toBeLessThanOrEqual(0);
 }

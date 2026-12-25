@@ -11,6 +11,9 @@ import {
   isValidFamily,
   readFontFile,
 } from '../font/font-choice';
+import { Family, LIBRARY_FAMILIES, libraryName, SourceId } from '../color/families';
+import { importColors, ImportedColors } from '../color/import-colors';
+import { buildPalette, matchRoles, RoleId, ROLES, Selection } from '../color/palette';
 import { findGoogleFont } from '../font/google-fonts';
 import {
   AGENTICA_BASE,
@@ -33,17 +36,28 @@ export const AGENTICA_PREFIX = 'agtc';
 export type Slot = 'regular' | 'bold';
 export type ScaleField = 'baseSize' | 'ratio';
 type TextField = 'family' | 'licence' | 'organisation' | 'systemName' | 'prefix' | 'decidedBy';
-export type Errors = Partial<Record<'googleName' | Slot | ScaleField | TextField, string>>;
+export type Errors = Partial<Record<'googleName' | 'colorFile' | Slot | ScaleField | TextField, string>>;
 export type GoogleFont = Extract<FontChoice, { kind: 'google' }>;
 
 export interface Change {
-  readonly topic: 'naming' | 'fonts' | 'typeScale';
+  readonly topic: 'naming' | 'fonts' | 'typeScale' | 'colors';
   readonly title: string;
   readonly summary: string;
   readonly step: StepId;
   /** Form field that holds the reason. */
-  readonly reason: 'namingRationale' | 'rationale' | 'scaleRationale';
+  readonly reason: 'namingRationale' | 'rationale' | 'scaleRationale' | 'colorRationale';
 }
+
+/** Families the organization brings, with what the import left out. */
+export interface OwnColors extends ImportedColors {
+  readonly fileName: string;
+}
+
+export type Families = Readonly<Partial<Record<RoleId, string>>>;
+
+/** Where a family comes from. */
+export const nameOf = ({ source, file }: Family): string =>
+  source === 'file' ? file!.name : libraryName(source);
 
 const TRADEMARK = /agentica/i;
 
@@ -63,14 +77,19 @@ export class Customisation {
     licence: text(),
     baseSize: text(`${AGENTICA_BASE}`),
     ratio: text(`${AGENTICA_RATIO}`),
+    paletteSource: text('radix'),
     namingRationale: text(),
     rationale: text(),
     scaleRationale: text(),
+    colorRationale: text(),
   });
   readonly fields = toSignal(this.form.valueChanges, { initialValue: this.form.value });
   readonly errors = signal<Errors>({});
   readonly files = signal<Partial<Record<Slot, FontFile>>>({});
   readonly googleFont = signal<GoogleFont | null>(null);
+  readonly ownColors = signal<OwnColors | null>(null);
+  /** Id of the family chosen for a role. A role left out keeps Agentica's. */
+  readonly families = signal<Families>({});
   readonly searching = signal(false);
   /** Furthest step reached so far: this one and those before it can be opened. */
   readonly reached = signal(0);
@@ -104,6 +123,28 @@ export class Customisation {
   readonly scale = computed(() => typeScale(this.baseSize(), this.ratio()));
   readonly newScale = computed(() => !isAgenticaScale(this.scale()));
 
+  readonly source = computed(() => (this.fields().paletteSource ?? 'radix') as SourceId);
+  /** Families of the source being looked at. */
+  readonly available = computed<readonly Family[]>(() =>
+    this.source() === 'file'
+      ? (this.ownColors()?.families ?? [])
+      : LIBRARY_FAMILIES.filter(({ source }) => source === this.source()),
+  );
+  readonly selection = computed<Selection>(() => {
+    const all = [...LIBRARY_FAMILIES, ...(this.ownColors()?.families ?? [])];
+    return Object.fromEntries(
+      Object.entries(this.families()).flatMap(([role, id]) => {
+        const family = all.find((candidate) => candidate.id === id);
+        return family ? [[role, family]] : [];
+      }),
+    );
+  });
+  readonly palette = computed(() => buildPalette(this.selection()));
+  /** Agentica's ADR-114 only accepts Radix. */
+  readonly outsideRadix = computed(() =>
+    Object.values(this.selection()).some(({ source }) => source !== 'radix'),
+  );
+
   /** What differs from Agentica: the review lists it and the exported file records it. */
   readonly changes = computed<readonly Change[]>(() => {
     const changes: Change[] = [];
@@ -136,11 +177,26 @@ export class Customisation {
         reason: 'scaleRationale',
       });
     }
+    if (this.palette().changed.length) {
+      const selection = this.selection();
+      const chosen = ROLES.flatMap(({ id, label }) => {
+        const family = selection[id];
+        return family ? [`${label.toLowerCase()} ${family.name} (${nameOf(family)})`] : [];
+      });
+      changes.push({
+        topic: 'colors',
+        title: 'Colors',
+        summary: `New families: ${chosen.join(', ')}`,
+        step: 'palette',
+        reason: 'colorRationale',
+      });
+    }
     return changes;
   });
 
   private readonly storage = inject(DraftStorage);
   private searchId = 0;
+  private colorId = 0;
   private readonly readIds: Record<Slot, number> = { regular: 0, bold: 0 };
 
   constructor() {
@@ -149,6 +205,8 @@ export class Customisation {
       this.storage.save({
         fields: this.fields() as Record<string, string>,
         googleFont: this.googleFont(),
+        ownColors: this.ownColors(),
+        families: this.families(),
         reached: this.reached(),
       }),
     );
@@ -157,6 +215,7 @@ export class Customisation {
       this.fields();
       this.files();
       this.googleFont();
+      this.selection();
       this.exported.set('');
     });
 
@@ -171,7 +230,7 @@ export class Customisation {
     for (const [name, control] of Object.entries(others)) {
       control.valueChanges
         .pipe(distinctUntilChanged())
-        .subscribe(() => this.clearError(name as keyof Errors));
+        .subscribe(() => this.clearError(name === 'paletteSource' ? 'colorFile' : (name as keyof Errors)));
     }
   }
 
@@ -253,13 +312,46 @@ export class Customisation {
     this.clearError('bold');
   }
 
+  /** Reads a color file, then gives its families to the roles they are named after. */
+  async pickColors(file: File): Promise<void> {
+    const id = ++this.colorId;
+    this.clearError('colorFile');
+    const result = await importColors(file);
+    if (id !== this.colorId) return;
+    if (!result.ok) {
+      // The previous file, if any, stays in use.
+      this.setError('colorFile', result.reason);
+      return;
+    }
+    const { families, ignored } = result;
+    this.ownColors.set({ fileName: file.name, families, ignored });
+    // A family of the previous file may not exist in this one.
+    const kept = Object.entries(this.families()).filter(([, family]) => !family.startsWith('file:'));
+    this.families.set({ ...Object.fromEntries(kept), ...matchRoles(families) });
+  }
+
+  pickFamily(role: RoleId, family: string): void {
+    this.families.update(({ [role]: _, ...others }) => (family ? { ...others, [role]: family } : others));
+  }
+
+  useFamilies(families: Families): void {
+    this.families.update((current) => ({ ...current, ...families }));
+  }
+
+  resetColors(): void {
+    this.families.set({});
+  }
+
   /** Back to Agentica's values, with nothing left in this browser. */
   startOver(): void {
     this.form.reset();
     this.resetSearch();
     this.readIds.regular++;
     this.readIds.bold++;
+    this.colorId++;
     this.files.set({});
+    this.ownColors.set(null);
+    this.resetColors();
     this.errors.set({});
     this.reached.set(0);
   }
@@ -318,6 +410,8 @@ export class Customisation {
     if (!draft) return;
     this.form.patchValue(draft.fields);
     this.googleFont.set(draft.googleFont);
+    this.ownColors.set(draft.ownColors);
+    this.families.set(draft.families);
     this.reached.set(Math.min(draft.reached, lastPosition));
   }
 
