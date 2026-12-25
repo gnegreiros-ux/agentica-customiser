@@ -55,10 +55,21 @@
     straight to it.
   </p>
   <p>
-    Before the first push, turn off <code>deploy-site.yml</code> and <code>release.yml</code> in
-    <code>.github/workflows/</code>. They start when <code>main</code> changes, and still hold
-    Agentica’s web address and package names.
+    Before the first push, turn off what starts by itself when <code>main</code> changes. These
+    files are in <code>.github/workflows/</code>:
   </p>
+  <ul>
+    <li><code>deploy-site.yml</code> publishes the site with Agentica’s web address.</li>
+    <li><code>release.yml</code> tries to publish the packages under Agentica’s names.</li>
+    <li>
+      <code>playwright.yml</code> publishes a test report. Remove only its
+      <code>publish-report</code> job, and keep the tests.
+    </li>
+    <li>
+      <code>site-dist-autoheal.yml</code> rebuilds the site and commits straight to
+      <code>main</code>, signed by Agentica’s bot.
+    </li>
+  </ul>
   <ol>
     <li>
       In your repository settings, require a pull request before merging into <code>main</code>.

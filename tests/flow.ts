@@ -85,10 +85,27 @@ export async function expectAccessible(page: Page, { withPreview = true } = {}) 
   ).toEqual([]);
 }
 
+/** The elements that end past the right edge, with the ones inside components, for the error message. */
+function tooWide(page: Page) {
+  return page.evaluate(() => {
+    const found: string[] = [];
+    const look = (root: Document | ShadowRoot) => {
+      for (const el of root.querySelectorAll('*')) {
+        const { left, right } = el.getBoundingClientRect();
+        if (right > innerWidth + 1) {
+          found.push(`${el.localName}.${el.className} ${Math.round(left)} to ${Math.round(right)}`);
+        }
+        if (el.shadowRoot) look(el.shadowRoot);
+      }
+    };
+    look(document);
+    return found.join('\n');
+  });
+}
+
 export async function expectNoOverflow(page: Page) {
-  expect(
-    await page.evaluate(() => document.documentElement.scrollWidth - innerWidth),
-  ).toBeLessThanOrEqual(0);
+  const extra = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(extra, extra > 0 ? await tooWide(page) : '').toBeLessThanOrEqual(0);
   expect(
     await preview(page)
       .locator('html')
