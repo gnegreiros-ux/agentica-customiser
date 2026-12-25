@@ -3,7 +3,6 @@ import { ReactiveFormsModule } from '@angular/forms';
 import '@agentica-ds/components/agtc-button';
 import '@agentica-ds/components/agtc-input';
 import { AGENTICA_FORMS } from '../core/agentica-forms';
-import { pathHint } from '../core/local-file';
 import { Logos } from '../core/logo';
 import { FileField } from '../font/file-field';
 import { FieldError, StepForm } from './step-form';
@@ -35,14 +34,8 @@ import { FieldError, StepForm } from './step-form';
           (picked)="data.pickLogo('logo', $event)"
         />
         @if (data.logos().logo; as logo) {
-          <agtc-input
-            formControlName="logoPath"
-            label="Location of the logo"
-            [attr.helper-text]="pathHint(logo.name)"
-            required
-          ></agtc-input>
           <p class="detail">
-            The agent copies the logo from there. A browser can't see where your files are.
+            Your logo stays on this computer. Don't move or change it until the agent has finished.
           </p>
           <div>
             <agtc-button variant="ghost" (agtc-click)="removeLogo('logo')">Remove logo</agtc-button>
@@ -56,12 +49,6 @@ import { FieldError, StepForm } from './step-form';
             (picked)="data.pickLogo('logoDark', $event)"
           />
           @if (data.logos().logoDark; as dark) {
-            <agtc-input
-              formControlName="logoDarkPath"
-              label="Location of the dark logo"
-              [attr.helper-text]="pathHint(dark.name)"
-              required
-            ></agtc-input>
             <div>
               <agtc-button variant="ghost" (agtc-click)="removeLogo('logoDark')">
                 Remove dark logo
@@ -95,7 +82,6 @@ import { FieldError, StepForm } from './step-form';
 })
 export class OrganizationPage extends StepForm {
   protected readonly step = 'organization';
-  protected readonly pathHint = pathHint;
 
   protected removeLogo(slot: keyof Logos): void {
     this.data.removeLogo(slot);

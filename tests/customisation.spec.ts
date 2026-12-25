@@ -4,7 +4,7 @@ import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { buildMarkdown, readMarkdown } from '../customisation/markdown.mjs';
 import { validate } from '../customisation/validate.mjs';
 
@@ -12,7 +12,16 @@ import { validate } from '../customisation/validate.mjs';
 const AGENTICA = process.env['AGENTICA_PATH'];
 const EXAMPLE = 'customisation/examples/kelp.json';
 
-const node = (...args: string[]) => spawnSync('node', args, { encoding: 'utf8' });
+/** The script looks for files in the home folder: each test has its own. */
+const env = () => ({ ...process.env, HOME: join(dir, 'home'), USERPROFILE: join(dir, 'home') });
+const node = (...args: string[]) => spawnSync('node', args, { encoding: 'utf8', env: env() });
+/** Writes a file in the home folder and gives what the app exports about it. */
+function keep(place: string, content: string, name = basename(place)) {
+  const file = join(dir, 'home', place);
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, content);
+  return { name, size: Buffer.byteLength(content), sha256: createHash('sha256').update(content).digest('hex') };
+}
 const read = (...path: string[]) => readFileSync(join(...path), 'utf8');
 
 let dir: string;
@@ -42,8 +51,10 @@ test('the light validator agrees with ajv', () => {
     (d) => (d.schemaVersion = '1.0.0'),
     (d) => (d.extra = true),
     (d) => (d.organisation.lead = { name: 'Robin' }),
-    (d) => (d.organisation.logo = { path: 'logo.gif', sha256: 'a'.repeat(64) }),
-    (d) => (d.organisation.logo = { path: 'C:\\My files\\logo.svg', sha256: 'a'.repeat(64) }),
+    (d) => (d.organisation.logo = { name: 'logo.gif', size: 9, sha256: 'a'.repeat(64) }),
+    (d) => (d.organisation.logo = { name: 'logo.svg', sha256: 'a'.repeat(64) }),
+    (d) => (d.organisation.logo = { name: 'My files/logo.svg', size: 9, sha256: 'a'.repeat(64) }),
+    (d) => (d.organisation.logo = { name: 'logo.svg', size: 9, sha256: 'a'.repeat(64), path: 'C:\\My files\\logo.svg' }),
     (d) => (d.naming.prefix = 'Not a prefix'),
     (d) => (d.naming.aliases.structure = 'bem'),
     (d) => (d.fonts.base.weights = []),
@@ -147,22 +158,16 @@ test.describe('applying a file', () => {
     writeFileSync(join(folder, 'agentica-custom.md'), markdown);
     const commands = [...markdown.split('### Step 2')[0].matchAll(/^ +(node .*)$/gm)].map(([, c]) => c.replace('path/to/the/copy', copy));
     expect(commands).toHaveLength(3);
-    return spawnSync('sh', ['-ec', commands.join('\n')], { cwd: folder, encoding: 'utf8' });
+    return spawnSync('sh', ['-ec', commands.join('\n')], { cwd: folder, encoding: 'utf8', env: env() });
   }
 
-  test('the commands of the Markdown file work, with files kept on the computer', () => {
+  test('the commands of the Markdown file work, and find the files kept on the computer', () => {
     const copy = copyOfAgentica();
-    const local = join(dir, 'My files');
-    mkdirSync(local);
-    const file = (name: string, content: string) => {
-      writeFileSync(join(local, name), content);
-      return { path: join(local, name), sha256: createHash('sha256').update(content).digest('hex') };
-    };
     const custom = JSON.parse(read(EXAMPLE));
-    custom.organisation.logo = { ...file('Our logo.PNG', 'light'), dark: file('white.svg', 'dark') };
+    custom.organisation.logo = { ...keep('Work/My files/Our logo.PNG', 'light'), dark: keep('Desktop/white.svg', 'dark') };
     custom.fonts.base = {
       family: 'Our Sans', fallback: ['sans-serif'], source: 'file', weights: ['400'], license: 'OFL-1.1',
-      files: [{ ...file('Our Sans.woff2', 'font'), weight: '400', style: 'normal' }],
+      files: [{ ...keep('Library/Fonts/Our Sans.woff2', 'font'), weight: '400', style: 'normal' }],
     };
     const script = read('customisation/apply.txt');
     const { status, stderr } = followMarkdown(buildMarkdown(custom, script), copy);
@@ -186,12 +191,24 @@ test.describe('applying a file', () => {
     expect(stderr).toContain('The script was altered');
   });
 
-  test('refuses a logo that is missing or was changed', () => {
-    const logo = join(dir, 'logo.svg');
-    const choose = (d: any) => (d.organisation.logo = { path: logo, sha256: '0'.repeat(64) });
-    expect(check(choose).stderr).toContain(`File not found: ${logo}`);
-    writeFileSync(logo, '<svg/>');
-    expect(check(choose).stderr).toContain('its content differs');
+  test('finds a file by its content, even renamed, and not by its name alone', () => {
+    keep('Desktop/logo.svg', '<svg>old</svg>');
+    keep('Downloads/other.svg', '<svg>two</svg>');
+    const logo = keep('Documents/2026/logo (1).svg', '<svg>new</svg>', 'logo.svg');
+    const { status, stdout } = check((d) => (d.organisation.logo = logo));
+    expect(status).toBe(0);
+    expect(stdout).toContain(`logo.svg: ${join(dir, 'home/Documents/2026/logo (1).svg')}`);
+  });
+
+  test('refuses a logo that is missing or was changed, and accepts the path the agent adds', () => {
+    const logo = keep('.hidden/logo.svg', '<svg/>');
+    const choose = (extra = {}) => (d: any) => (d.organisation.logo = { ...logo, ...extra });
+    expect(check(choose()).stderr).toContain('File not found on this computer: logo.svg (6 bytes)');
+    expect(check(choose({ path: '~/.hidden/logo.svg' })).status).toBe(0);
+    expect(check(choose({ path: '/nowhere/logo.svg' })).stderr).toContain('File not found: /nowhere/logo.svg');
+    keep('Desktop/logo.svg', '<svg>changed</svg>');
+    expect(check(choose()).stderr).toContain(`${join(dir, 'home/Desktop/logo.svg')} has this name, but its content differs`);
+    expect(check(choose({ path: '~/Desktop/logo.svg' })).stderr).toContain('its content differs');
   });
 
   test('the bundled script gives the same result as the source', () => {
@@ -267,7 +284,7 @@ test.describe('applying a file', () => {
     test(`icons: ${library} ${asked ? 'asks later' : 'asks nothing'}`, () => {
       const copy = copyOfAgentica();
       const file = join(dir, 'custom.json');
-      writeFileSync(file, JSON.stringify({ ...JSON.parse(read(EXAMPLE)), schemaVersion: '2.1.0', icons: { library } }));
+      writeFileSync(file, JSON.stringify({ ...JSON.parse(read(EXAMPLE)), icons: { library } }));
       expect(node('customisation/apply.mjs', file, copy).status).toBe(0);
       const { tasks } = JSON.parse(read(copy, 'customisation-report.json')).phase1;
       expect(tasks.some((t: { task: string }) => t.task === 'discuss-icons')).toBe(asked);

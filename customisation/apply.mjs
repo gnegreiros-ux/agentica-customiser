@@ -11,6 +11,7 @@ import os from 'node:os';
 import { withAliases } from './naming.mjs';
 import { tokensHash } from './tokens-hash.mjs';
 import { CONFIG, SITE_IMAGES, STORIES } from './copy-files.mjs';
+import { findFiles } from './find-files.mjs';
 import { FILE_NAME, readMarkdown } from './markdown.mjs';
 import { validate } from './validate.mjs';
 import schema from './agentica-custom.schema.json' with { type: 'json' };
@@ -43,17 +44,36 @@ const hash = tokensHash(inRoot('tokens'));
 if (hash !== custom.agentica.tokensHash) errors.push(`The tokens of this copy (${hash}) are not those the file was made for (${custom.agentica.tokensHash}): they changed, or a file was already applied`);
 stopOnErrors('Version');
 
-// Files that stayed on the person's computer: where they are, and where they go in the copy.
-const copies = [];
-function localFile({ path: written, sha256 }, target) {
-  const home = written.replace(/^~(?=[\\/])/, () => os.homedir());
-  const places = path.isAbsolute(home) ? [home] : [inRoot(home), path.join(path.dirname(file), home)]
-    .flatMap(p => [p, p.replaceAll('\\', '/')]);
-  const from = places.find(p => fs.existsSync(p) && fs.statSync(p).isFile());
-  if (!from) errors.push(`File not found: ${written}`);
-  else if (createHash('sha256').update(fs.readFileSync(from)).digest('hex') !== sha256) errors.push(`${written} is not the file chosen in the app: its content differs`);
-  else copies.push({ from, target });
+// Files that stayed on the person's computer, and where they go in the copy.
+const wanted = [];
+function localFile({ name, size, sha256, path: given }, target) {
+  wanted.push({ name, size, sha256, given, target });
   return target;
+}
+const copies = [];
+function findLocalFiles() {
+  // A path is only there when the agent added it, for a file that the search did not find.
+  const search = wanted.filter(({ given }) => !given);
+  const { found, others, denied, stopped } = search.length
+    ? findFiles(search, [path.dirname(file), root])
+    : { found: new Map() };
+  for (const { name, size, sha256, given, target } of wanted) {
+    let from = found.get(sha256);
+    if (given) {
+      const place = given.replace(/^~(?=[\\/])/, () => os.homedir());
+      from = [path.resolve(path.dirname(file), place), path.resolve(root, place)].find(p => fs.existsSync(p) && fs.statSync(p).isFile());
+      if (!from) { errors.push(`File not found: ${given}`); continue; }
+      if (createHash('sha256').update(fs.readFileSync(from)).digest('hex') !== sha256) { errors.push(`${given} is not the file chosen in the app: its content differs`); continue; }
+    }
+    if (from) {
+      console.log(`✓ ${name}: ${from}`);
+      copies.push({ from, target });
+    } else {
+      errors.push(`File not found on this computer: ${name} (${size} bytes)${others.has(sha256) ? `. ${others.get(sha256)} has this name, but its content differs from the file chosen in the app` : ''}`);
+    }
+  }
+  if (errors.length && denied?.length) errors.push(`These folders could not be read: ${denied.join(', ')}`);
+  if (errors.length && stopped) errors.push('The search stopped before the end: this computer holds many folders');
 }
 const extension = p => path.extname(p).toLowerCase();
 
@@ -125,13 +145,14 @@ for (const [role, font] of Object.entries(custom.fonts ?? {})) {
   for (const f of font.files ?? []) {
     // From here on, and in the file kept in the copy, the path is the one inside the copy.
     const slug = font.family.normalize('NFD').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').toLowerCase() || role;
-    f.path = localFile(f, `fonts/${slug}-${f.weight.replace(' ', '-')}${f.style === 'italic' ? '-italic' : ''}${extension(f.path)}`);
+    f.path = localFile(f, `fonts/${slug}-${f.weight.replace(' ', '-')}${f.style === 'italic' ? '-italic' : ''}${extension(f.name)}`);
   }
 }
 const { logo, lead } = custom.organisation;
 for (const [picture, name] of [[logo, 'logo'], [logo?.dark, 'logo-dark']]) {
-  if (picture) picture.path = localFile(picture, `Brand/logo/${name}${extension(picture.path)}`);
+  if (picture) picture.path = localFile(picture, `Brand/logo/${name}${extension(picture.name)}`);
 }
+findLocalFiles();
 const prefix = custom.naming?.prefix ?? 'agtc';
 const aliases = new Map(); // alias → original variable
 if (custom.naming?.aliases) {

@@ -27,18 +27,24 @@ const ref = name => ({ $ref: `#/$defs/${name}` });
 const steps = (group, valueRef) => obj(Object.fromEntries(
   Object.keys(prim[group]).filter(k => !/^[$_]/.test(k)).map(k => [k, ref(valueRef)])));
 
-// Files stay on the person's computer: absolute path, from ~, or relative to the copy or to the exported file.
-const localFile = extensions => ({ type: 'string', pattern: `^[^\\n\\r]+\\.(${extensions})$` });
-const picture = { path: localFile('svg|SVG|png|PNG'), sha256: { type: 'string', pattern: '^[0-9a-f]{64}$' } };
+// Files stay on the person's computer, and a browser does not tell where: the script finds them by their content.
+const localFile = extensions => ({
+  name: { type: 'string', pattern: `^[^\\n\\r\\\\/]+\\.(${extensions})$` },
+  size: { type: 'number' },
+  sha256: { type: 'string', pattern: '^[0-9a-f]{64}$' },
+  path: { type: 'string', pattern: `^[^\\n\\r]+\\.(${extensions})$`, description: 'Added by the agent when the script does not find the file: absolute, from ~, or relative to the exported file or to the copy.' },
+});
+const FOUND_BY = ['name', 'size', 'sha256'];
+const picture = localFile('svg|SVG|png|PNG');
 
 const schema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
-  $id: 'https://agentica.design/schemas/customisation/2.1.0.json',
+  $id: 'https://agentica.design/schemas/customisation/3.0.0.json',
   title: 'Agentica customisation file',
   description: `Choices made by an organisation to customise a local copy of Agentica. Generated from @agentica-ds/tokens ${tokensVersion}. Whatever is absent keeps the Agentica value.`,
   ...obj({
     $schema: { type: 'string' },
-    schemaVersion: { enum: ['2.0.0', '2.1.0'], description: '2.1.0 adds "icons", which is optional.' },
+    schemaVersion: { const: '3.0.0' },
     agentica: obj({
       tokensHash: { const: hash, description: 'Fingerprint of the token files this schema was generated from. Other tokens need a regenerated schema.' },
       tokensVersion: { const: tokensVersion },
@@ -50,8 +56,8 @@ const schema = {
         { description: 'Person responsible for the design system, who approves the choices. When absent, the agent asks.' }),
       logo: obj({
         ...picture,
-        dark: obj(picture, ['path', 'sha256'], { description: 'For the dark theme. When absent, the same logo serves both.' }),
-      }, ['path', 'sha256'], { description: "When absent, the agent asks: a distributed copy cannot keep Agentica's." }),
+        dark: obj(picture, FOUND_BY, { description: 'For the dark theme. When absent, the same logo serves both.' }),
+      }, FOUND_BY, { description: "When absent, the agent asks: a distributed copy cannot keep Agentica's." }),
     }, ['name', 'systemName']),
     naming: obj({
       prefix: { type: 'string', pattern: '^[a-z][a-z0-9]{1,11}$', description: 'Replaces "agtc" in --agtc-*. Custom element tags (<agtc-button>) do not change.' },
@@ -134,10 +140,9 @@ const schema = {
       files: {
         type: 'array', minItems: 1,
         items: obj({
-          path: localFile('woff2|woff|ttf|otf|WOFF2|WOFF|TTF|OTF'),
+          ...localFile('woff2|woff|ttf|otf|WOFF2|WOFF|TTF|OTF'),
           weight: { type: 'string', pattern: '^[1-9]00( [1-9]00)?$', description: 'One weight, or a range for a variable font: "400 800".' }, style: { enum: ['normal', 'italic'] },
-          sha256: { type: 'string', pattern: '^[0-9a-f]{64}$' },
-        }, ['path', 'weight', 'style', 'sha256']),
+        }, [...FOUND_BY, 'weight', 'style']),
       },
     }, ['family', 'fallback', 'source', 'weights'], {
       if: { properties: { source: { const: 'file' } } }, then: { required: ['files', 'license'] },

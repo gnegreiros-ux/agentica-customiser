@@ -2,8 +2,9 @@ import { sha256 } from './local-file';
 
 export interface Logo {
   readonly name: string;
+  readonly size: number;
   readonly sha256: string;
-  /** Shown in the preview and kept in the draft. The exported file only gives the location. */
+  /** Shown in the preview and kept in the draft. The exported file only says how to recognize it. */
   readonly dataUrl: string;
 }
 
@@ -39,7 +40,7 @@ export async function readLogo(file: File): Promise<Logo | { readonly reason: st
   });
   if (!readable)
     return { reason: `${file.name} is not a readable image. Choose an SVG or PNG file.` };
-  return { name: file.name, sha256: await sha256(data), dataUrl };
+  return { name: file.name, size: file.size, sha256: await sha256(data), dataUrl };
 }
 
 /** Logos from a stored draft. */
@@ -49,6 +50,12 @@ export function storedLogos(logos: Partial<Logos> | null | undefined): Logos {
   return { ...(logo && { logo }), ...(logoDark && { logoDark }) };
 }
 
+/** Size of the file in a data URL: a draft saved by an older version does not give it. */
+function sizeOf(dataUrl: string): number {
+  const base64 = dataUrl.slice(dataUrl.indexOf(',') + 1);
+  return (base64.length * 3) / 4 - (base64.match(/=+$/)?.[0].length ?? 0);
+}
+
 /** A logo from a stored draft, which may have been edited. */
 function storedLogo(logo: Partial<Logo> | null | undefined): Logo | null {
   const { name, sha256: hash, dataUrl } = logo ?? {};
@@ -56,6 +63,6 @@ function storedLogo(logo: Partial<Logo> | null | undefined): Logo | null {
     /^[0-9a-f]{64}$/.test(`${hash}`) &&
     typeof dataUrl === 'string' &&
     DATA_URL.test(dataUrl)
-    ? { name, sha256: hash!, dataUrl }
+    ? { name, size: sizeOf(dataUrl), sha256: hash!, dataUrl }
     : null;
 }

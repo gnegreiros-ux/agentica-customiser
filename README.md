@@ -26,7 +26,7 @@ To use an installed Chromium: `CHROMIUM_PATH=/path/to/chromium npm test -- --pro
 | `src/app/export` | Exported file |
 | `src/app/guide` | Guide on what the steps leave out: ADRs, rules, agents, license, and the 54 parts one can change |
 | `customisation` | Schema of the exported file, and the script that applies it to a copy of Agentica |
-| `src/app/core` | Form directives copied from Agentica's `framework-examples/angular-app`, logo and local file locations |
+| `src/app/core` | Form directives copied from Agentica's `framework-examples/angular-app`, logo and checksum of local files |
 | `docs/gaps` | What Agentica lacks |
 
 ## Good to know
@@ -36,8 +36,8 @@ To use an installed Chromium: `CHROMIUM_PATH=/path/to/chromium npm test -- --pro
 - **The export is one Markdown file.** `agentica-custom.md` holds the instructions, the choices and the script
   (`customisation/apply.txt`, generated: run `npm run bundle` after a change in `customisation/`). The tests validate the choices with `customisation/agentica-custom.schema.json`, generated from the installed
   `@agentica-ds/tokens`. A variable font is listed with a weight range, `400 800`.
-- **Fonts and logo are not in the export.** It gives their location, typed by the person because a browser only
-  knows the name of a file, and a checksum so that the script can tell it found the right one.
+- **Fonts and logo are not in the export.** A browser never tells where a chosen file is, so the export gives its
+  name, size and checksum, and the script looks for it on the computer (`customisation/find-files.mjs`).
 - **Type scale.** Sizes above the base are rounded to 2 px. The two smaller ones keep Agentica's proportions.
   Agentica's own scale (16 px, 1.2) was adjusted by hand, so it is kept as is.
 - **Colors.** `src/app/color/*.json` is generated: run `npm run colors` after updating the tokens, Radix, Tailwind

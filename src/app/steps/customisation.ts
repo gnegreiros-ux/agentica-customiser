@@ -11,7 +11,6 @@ import {
   isValidFamily,
   readFontFile,
 } from '../font/font-choice';
-import { pathProblem } from '../core/local-file';
 import { Logos, readLogo } from '../core/logo';
 import { Mode } from '../color/contrast';
 import { readable } from '../color/labels';
@@ -55,11 +54,7 @@ export type ScaleField = 'baseSize' | 'ratio';
 type TextField =
   | 'family'
   | 'licence'
-  | 'regularPath'
-  | 'boldPath'
   | 'organisation'
-  | 'logoPath'
-  | 'logoDarkPath'
   | 'prefix'
   | 'leadName'
   | 'leadTitle';
@@ -109,8 +104,6 @@ const text = (value = '') => new FormControl(value, { nonNullable: true });
 export class Customisation {
   readonly form = new FormGroup({
     organisation: text(),
-    logoPath: text(),
-    logoDarkPath: text(),
     prefix: text(AGENTICA_PREFIX),
     leadName: text(),
     leadTitle: text(),
@@ -118,8 +111,6 @@ export class Customisation {
     googleName: text(),
     family: text(),
     licence: text(),
-    regularPath: text(),
-    boldPath: text(),
     baseSize: text(`${AGENTICA_BASE}`),
     ratio: text(`${AGENTICA_RATIO}`),
     icons: text(LUCIDE),
@@ -421,7 +412,6 @@ export class Customisation {
     const font = await readFontFile(file);
     if (id !== this.readIds[slot]) return;
     this.files.update((files) => ({ ...files, [slot]: font ?? undefined }));
-    this.clearError(`${slot}Path`);
     if (!font) {
       this.setError(slot, `${file.name} is not a readable font. Choose a WOFF2, TTF or OTF file.`);
       return;
@@ -435,7 +425,6 @@ export class Customisation {
     this.readIds.bold++;
     this.files.update(({ regular }) => ({ regular }));
     this.clearError('bold');
-    this.form.controls.boldPath.reset();
   }
 
   async pickLogo(slot: keyof Logos, file: File): Promise<void> {
@@ -445,10 +434,7 @@ export class Customisation {
     if (id !== this.logoIds[slot]) return;
     // The previous logo, if any, stays in use.
     if ('reason' in logo) this.setError(slot, logo.reason);
-    else {
-      this.logos.update((logos) => ({ ...logos, [slot]: logo }));
-      this.clearError(`${slot}Path`);
-    }
+    else this.logos.update((logos) => ({ ...logos, [slot]: logo }));
   }
 
   /** The dark version goes with the logo: it can't be used alone. */
@@ -457,7 +443,6 @@ export class Customisation {
       this.logoIds[removed]++;
       this.logos.update(({ [removed]: _, ...others }) => others);
       this.clearError(removed);
-      this.form.controls[`${removed}Path`].reset();
     }
   }
 
@@ -591,18 +576,12 @@ export class Customisation {
   }
 
   private organizationErrors(): Errors {
-    const { organisation, logoPath, logoDarkPath, prefix, leadName, leadTitle } =
-      this.form.getRawValue();
+    const { organisation, prefix, leadName, leadTitle } = this.form.getRawValue();
     const errors: Errors = {};
     if (!organisation.trim()) errors.organisation = 'Enter the name of your organization.';
     else if (TRADEMARK.test(organisation)) {
       errors.organisation = 'Enter a name without “Agentica”, which is a trademark.';
     }
-    const { logo, logoDark } = this.logos();
-    const logoError = logo && pathProblem(logoPath, logo.name);
-    if (logoError) errors.logoPath = logoError;
-    const darkError = logoDark && pathProblem(logoDarkPath, logoDark.name);
-    if (darkError) errors.logoDarkPath = darkError;
     const prefixError = prefixProblem(prefix);
     if (prefixError) errors.prefix = prefixError;
     if (!leadName.trim()) errors.leadName = 'Enter the name of the person responsible.';
@@ -613,14 +592,9 @@ export class Customisation {
   private typefaceErrors(): Errors {
     const errors: Errors = {};
     if (this.typeface() === FILE) {
-      const { regular, bold } = this.files();
-      const { regularPath, boldPath } = this.form.getRawValue();
+      const { regular } = this.files();
       if (!regular) errors.regular = this.errors().regular ?? 'Choose the regular font file.';
-      const regularError = regular && pathProblem(regularPath, regular.name);
-      if (regularError) errors.regularPath = regularError;
       if (this.errors().bold) errors.bold = this.errors().bold;
-      const boldError = bold && pathProblem(boldPath, bold.name);
-      if (boldError) errors.boldPath = boldError;
       if (!isValidFamily(this.family())) {
         errors.family = 'Enter a name made of letters, digits, spaces or hyphens.';
       }

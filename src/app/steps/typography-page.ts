@@ -8,7 +8,6 @@ import '@agentica-ds/components/agtc-link';
 import '@agentica-ds/components/agtc-radio';
 import '@agentica-ds/components/agtc-radio-group';
 import { AGENTICA_FORMS } from '../core/agentica-forms';
-import { pathHint } from '../core/local-file';
 import { FileField } from '../font/file-field';
 import { DEFAULT_FAMILY } from '../font/font-choice';
 import { PreviewStatus } from '../preview/preview-status';
@@ -35,7 +34,6 @@ export class TypographyPage extends StepForm {
   /** A few Lucide icons, to know what is kept. */
   protected readonly icons = ['search', 'calendar', 'user', 'bell', 'settings', 'heart', 'trash-2'];
   protected readonly defaultFamily = DEFAULT_FAMILY;
-  protected readonly pathHint = pathHint;
   protected readonly preview = inject(PreviewStatus);
   protected readonly sizes = computed(() => this.data.scale().sizes);
 
