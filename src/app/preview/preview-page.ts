@@ -12,13 +12,31 @@ import '@agentica-ds/components/agtc-banner';
 import '@agentica-ds/components/agtc-button';
 import '@agentica-ds/components/agtc-card';
 import '@agentica-ds/components/agtc-checkbox';
+import '@agentica-ds/components/agtc-code-block';
 import '@agentica-ds/components/agtc-input';
+import '@agentica-ds/components/agtc-link';
+import '@agentica-ds/components/agtc-radio';
+import '@agentica-ds/components/agtc-radio-group';
+import '@agentica-ds/components/agtc-segmented';
+import '@agentica-ds/components/agtc-table';
+import '@agentica-ds/components/agtc-tabs';
+import '@agentica-ds/components/agtc-toggle';
+import '@agentica-ds/components/agtc-top-nav';
 import { familyOf, FontChoice, fontStack, WEIGHTS, weightsOf } from '../font/font-choice';
 import { AGENTICA_SIZES, Sizes, Step, STEPS, toRem } from '../scale/type-scale';
-import { Identity, PreviewColors, PreviewEvent, PreviewState, RoleRamp, View } from './preview-message';
+import {
+  Identity,
+  PreviewColors,
+  PreviewEvent,
+  PreviewState,
+  RoleRamp,
+  View,
+} from './preview-message';
 
 const FONT_TOKEN = '--agtc-primitive-fontFamily-base';
 const SEMANTIC = '--agtc-semantic-';
+const COMPONENT = '--agtc-component-';
+const cssName = (prefix: string, token: string): string => prefix + token.replaceAll('.', '-');
 const SIZE_TOKEN = '--agtc-primitive-fontSize-';
 // Own name for picked files, so that a font installed on the computer can never replace them.
 const FILE_ALIAS = 'agentica-preview';
@@ -42,10 +60,15 @@ const ROLES: Record<Step, { name: string; token: string; sample: string }> = {
   base: {
     name: 'Body',
     token: 'typography-body',
-    sample: 'Volunteers show you how to mend it, and you take it home working. Tools and tea are on us.',
+    sample:
+      'Volunteers show you how to mend it, and you take it home working. Tools and tea are on us.',
   },
   sm: { name: 'Label', token: 'typography-label', sample: 'Email address' },
-  xs: { name: 'Detail', token: 'typography-detail', sample: 'Doors close at 9 p.m. Children are welcome with an adult.' },
+  xs: {
+    name: 'Detail',
+    token: 'typography-detail',
+    sample: 'Doors close at 9 p.m. Children are welcome with an adult.',
+  },
 };
 
 @Component({
@@ -73,11 +96,28 @@ export class PreviewPage {
   /** What the browser does for the weights Agentica uses and the font lacks. */
   protected readonly gap = computed(() => {
     const provided = weightsOf(this.shown());
-    if (!provided.includes(700)) return 'No bold in this font. The browser fakes it for headings and buttons.';
+    if (!provided.includes(700))
+      return 'No bold in this font. The browser fakes it for headings and buttons.';
     const missing = WEIGHTS.filter((weight) => !provided.includes(weight));
     if (!missing.length) return '';
     return `No ${missing.join(' or ')} in this font. The browser uses the closest weight.`;
   });
+  protected readonly nav = [
+    { label: 'Tools', href: '#tools' },
+    { label: 'Opening hours', href: '#hours' },
+    { label: 'Join', href: '#join', cta: true },
+  ];
+  protected readonly tabs = [
+    { value: 'tools', label: 'Power tools' },
+    { value: 'garden', label: 'Garden' },
+  ];
+  protected readonly days = ['Today', 'This week', 'Later'];
+  protected readonly columns = ['Tool', 'Shelf', 'Due'];
+  protected readonly rows = [
+    ['Cordless drill', 'A4', 'Friday'],
+    ['Belt sander', 'A7', 'Sunday'],
+    ['Heat gun', 'B2', 'Monday'],
+  ];
   protected readonly confusable = ['Il1', 'O0o', 'bdpq', 'rnm', 'S5', 'B8'];
 
   private colorTokens: readonly string[] = [];
@@ -125,10 +165,16 @@ export class PreviewPage {
     if (!this.sameFont(event.data.font)) void this.showFont(event.data.font);
   }
 
-  private showColors({ semantic, ramps }: PreviewColors): void {
+  private showColors({ semantic, components, ramps }: PreviewColors): void {
     this.colorTokens.forEach((token) => this.root.style.removeProperty(token));
-    this.colorTokens = Object.entries(semantic).map(([name, value]) => {
-      const token = SEMANTIC + name.replaceAll('.', '-');
+    const values = [
+      ...Object.entries(semantic).map(([name, value]) => [cssName(SEMANTIC, name), value]),
+      ...Object.entries(components).map(([name, value]) => [
+        cssName(COMPONENT, name),
+        value === 'transparent' ? value : `var(${cssName(SEMANTIC, value)})`,
+      ]),
+    ];
+    this.colorTokens = values.map(([token, value]) => {
       this.root.style.setProperty(token, value);
       return token;
     });
@@ -149,7 +195,8 @@ export class PreviewPage {
   private sameFont(font: FontChoice): boolean {
     const { current } = this;
     if (current?.kind !== font.kind) return false;
-    if (font.kind === 'google') return current.kind === 'google' && current.stylesheet === font.stylesheet;
+    if (font.kind === 'google')
+      return current.kind === 'google' && current.stylesheet === font.stylesheet;
     return font.kind === 'default';
   }
 
@@ -172,7 +219,10 @@ export class PreviewPage {
       this.root.style.removeProperty(FONT_TOKEN);
       this.shown.set({ kind: 'default' });
     } else {
-      this.root.style.setProperty(FONT_TOKEN, fontStack(font.kind === 'google' ? font.family : FILE_ALIAS));
+      this.root.style.setProperty(
+        FONT_TOKEN,
+        fontStack(font.kind === 'google' ? font.family : FILE_ALIAS),
+      );
       this.shown.set(font);
     }
     if (this.family() !== previous) this.playSpecimen();
@@ -184,7 +234,10 @@ export class PreviewPage {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     scrollTo({ top: 0, behavior: 'smooth' });
     this.specimen()?.nativeElement.animate(
-      [{ transform: 'translateY(35%)', opacity: 0 }, { transform: 'none', opacity: 1 }],
+      [
+        { transform: 'translateY(35%)', opacity: 0 },
+        { transform: 'none', opacity: 1 },
+      ],
       { duration: 450, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
     );
   }

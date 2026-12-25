@@ -1,0 +1,67 @@
+#contrast {
+  outline: none; /* focused by the app when a button disappears, never by the person */
+}
+
+.roles,
+.checks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.roles li + li {
+  border-block-start: 1px solid var(--agtc-semantic-color-border-default);
+}
+
+.role {
+  display: grid;
+  grid-template-columns: var(--agtc-semantic-space-layout-section) 1fr auto;
+  align-items: center;
+  gap: var(--agtc-semantic-space-component-padding-md);
+  width: 100%;
+  padding: var(--agtc-semantic-space-component-padding-sm) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.role:hover {
+  background: var(--agtc-semantic-color-background-hover);
+}
+
+.role:focus-visible {
+  outline: 2.5px solid var(--agtc-semantic-color-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--agtc-semantic-radius-control);
+}
+
+.role .name,
+.role .detail {
+  display: block;
+}
+
+.role[aria-expanded='true'] .name {
+  font-weight: var(--agtc-semantic-typography-label-bold-weight);
+}
+
+.editor {
+  display: grid;
+  gap: var(--agtc-semantic-space-layout-component);
+  padding-block: var(--agtc-semantic-space-component-padding-sm)
+    var(--agtc-semantic-space-layout-component);
+}
+
+.checks {
+  display: grid;
+  gap: var(--agtc-semantic-space-component-padding-2xs);
+}
+
+.checks li {
+  border: 0;
+  color: var(--agtc-semantic-color-text-secondary);
+  font-size: var(--agtc-semantic-typography-detail-size);
+  line-height: var(--agtc-semantic-typography-detail-line-height);
+}

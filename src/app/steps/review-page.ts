@@ -5,6 +5,7 @@ import '@agentica-ds/components/agtc-banner';
 import '@agentica-ds/components/agtc-button';
 import '@agentica-ds/components/agtc-input';
 import '@agentica-ds/components/agtc-link';
+import { contrastStatus } from '../color/labels';
 import { AGENTICA_FORMS } from '../core/agentica-forms';
 import { buildExport, download } from '../export/customisation-file';
 import { Customisation } from './customisation';
@@ -31,6 +32,10 @@ export class ReviewPage {
       .map((step) => step.label)
       .join(' and '),
   );
+  protected readonly contrast = computed(() => {
+    const { gaps, checked } = this.data.palette();
+    return contrastStatus(gaps.length, checked);
+  });
   protected readonly withFonts = computed(() => this.data.choice()?.kind === 'file');
 
   protected submit(event: Event): void {
@@ -42,6 +47,7 @@ export class ReviewPage {
       scale: this.data.scale(),
       prefix: this.data.prefix(),
       colors: this.data.palette().export,
+      components: this.data.components(),
       changes: this.data.changes(),
       fields: this.data.form.getRawValue(),
     });

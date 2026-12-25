@@ -11,9 +11,19 @@ import {
   isValidFamily,
   readFontFile,
 } from '../font/font-choice';
+import { Mode } from '../color/contrast';
+import { readable } from '../color/labels';
 import { Family, LIBRARY_FAMILIES, libraryName, SourceId } from '../color/families';
 import { importColors, ImportedColors } from '../color/import-colors';
-import { buildPalette, matchRoles, RoleId, ROLES, Selection } from '../color/palette';
+import {
+  buildPalette,
+  COMPONENT_COLORS,
+  matchRoles,
+  RoleId,
+  ROLES,
+  Selection,
+  Shades,
+} from '../color/palette';
 import { findGoogleFont } from '../font/google-fonts';
 import {
   AGENTICA_BASE,
@@ -36,16 +46,19 @@ export const AGENTICA_PREFIX = 'agtc';
 export type Slot = 'regular' | 'bold';
 export type ScaleField = 'baseSize' | 'ratio';
 type TextField = 'family' | 'licence' | 'organisation' | 'systemName' | 'prefix' | 'decidedBy';
-export type Errors = Partial<Record<'googleName' | 'colorFile' | Slot | ScaleField | TextField, string>>;
+export type Errors = Partial<
+  Record<'googleName' | 'colorFile' | Slot | ScaleField | TextField, string>
+>;
 export type GoogleFont = Extract<FontChoice, { kind: 'google' }>;
 
 export interface Change {
-  readonly topic: 'naming' | 'fonts' | 'typeScale' | 'colors';
+  readonly topic: 'naming' | 'fonts' | 'typeScale' | 'colors' | 'components';
   readonly title: string;
   readonly summary: string;
   readonly step: StepId;
   /** Form field that holds the reason. */
-  readonly reason: 'namingRationale' | 'rationale' | 'scaleRationale' | 'colorRationale';
+  readonly reason:
+    'namingRationale' | 'rationale' | 'scaleRationale' | 'colorRationale' | 'componentRationale';
 }
 
 /** Families the organization brings, with what the import left out. */
@@ -82,6 +95,7 @@ export class Customisation {
     rationale: text(),
     scaleRationale: text(),
     colorRationale: text(),
+    componentRationale: text(),
   });
   readonly fields = toSignal(this.form.valueChanges, { initialValue: this.form.value });
   readonly errors = signal<Errors>({});
@@ -90,6 +104,10 @@ export class Customisation {
   readonly ownColors = signal<OwnColors | null>(null);
   /** Id of the family chosen for a role. A role left out keeps Agentica's. */
   readonly families = signal<Families>({});
+  /** Shades set by hand at the Color roles step. */
+  readonly shades = signal<Shades>({});
+  /** Component colors pointed at another role: "button.primary.text" to "color.text.primary". */
+  readonly components = signal<Readonly<Record<string, string>>>({});
   readonly searching = signal(false);
   /** Furthest step reached so far: this one and those before it can be opened. */
   readonly reached = signal(0);
@@ -118,8 +136,14 @@ export class Customisation {
 
   // While a value is incomplete or out of range, the preview keeps the last valid one.
   readonly prefix = this.lastValid(() => parsePrefix(this.fields().prefix ?? ''), AGENTICA_PREFIX);
-  private readonly baseSize = this.lastValid(() => parseBase(this.fields().baseSize ?? ''), AGENTICA_BASE);
-  private readonly ratio = this.lastValid(() => parseRatio(this.fields().ratio ?? ''), AGENTICA_RATIO);
+  private readonly baseSize = this.lastValid(
+    () => parseBase(this.fields().baseSize ?? ''),
+    AGENTICA_BASE,
+  );
+  private readonly ratio = this.lastValid(
+    () => parseRatio(this.fields().ratio ?? ''),
+    AGENTICA_RATIO,
+  );
   readonly scale = computed(() => typeScale(this.baseSize(), this.ratio()));
   readonly newScale = computed(() => !isAgenticaScale(this.scale()));
 
@@ -139,7 +163,7 @@ export class Customisation {
       }),
     );
   });
-  readonly palette = computed(() => buildPalette(this.selection()));
+  readonly palette = computed(() => buildPalette(this.selection(), this.shades()));
   /** Agentica's ADR-114 only accepts Radix. */
   readonly outsideRadix = computed(() =>
     Object.values(this.selection()).some(({ source }) => source !== 'radix'),
@@ -179,6 +203,7 @@ export class Customisation {
     }
     if (this.palette().changed.length) {
       const selection = this.selection();
+      const { custom } = this.palette();
       const chosen = ROLES.flatMap(({ id, label }) => {
         const family = selection[id];
         return family ? [`${label.toLowerCase()} ${family.name} (${nameOf(family)})`] : [];
@@ -186,9 +211,28 @@ export class Customisation {
       changes.push({
         topic: 'colors',
         title: 'Colors',
-        summary: `New families: ${chosen.join(', ')}`,
-        step: 'palette',
+        summary: [
+          chosen.length ? `New families: ${chosen.join(', ')}` : '',
+          custom.length
+            ? `Shades set by hand: ${custom.map((name) => readable(name).toLowerCase()).join(', ')}`
+            : '',
+        ]
+          .filter(Boolean)
+          .join('. '),
+        step: chosen.length ? 'palette' : 'roles',
         reason: 'colorRationale',
+      });
+    }
+    const exceptions = Object.entries(this.components());
+    if (exceptions.length) {
+      changes.push({
+        topic: 'components',
+        title: 'Component colors',
+        summary: exceptions
+          .map(([token, name]) => `${token} uses ${name.replace('color.', '')}`)
+          .join(', '),
+        step: 'roles',
+        reason: 'componentRationale',
       });
     }
     return changes;
@@ -207,6 +251,8 @@ export class Customisation {
         googleFont: this.googleFont(),
         ownColors: this.ownColors(),
         families: this.families(),
+        shades: this.shades(),
+        components: this.components(),
         reached: this.reached(),
       }),
     );
@@ -215,22 +261,27 @@ export class Customisation {
       this.fields();
       this.files();
       this.googleFont();
-      this.selection();
+      this.palette();
+      this.components();
       this.exported.set('');
     });
 
     // Fields report the same value again on Enter and on blur: only a real change counts.
     const { typeface, googleName, ...others } = this.form.controls;
     for (const control of [typeface, googleName]) {
-      control.valueChanges.pipe(startWith(control.value), distinctUntilChanged(), skip(1)).subscribe(() => {
-        if (control === typeface) this.errors.set({});
-        this.resetSearch();
-      });
+      control.valueChanges
+        .pipe(startWith(control.value), distinctUntilChanged(), skip(1))
+        .subscribe(() => {
+          if (control === typeface) this.errors.set({});
+          this.resetSearch();
+        });
     }
     for (const [name, control] of Object.entries(others)) {
       control.valueChanges
         .pipe(distinctUntilChanged())
-        .subscribe(() => this.clearError(name === 'paletteSource' ? 'colorFile' : (name as keyof Errors)));
+        .subscribe(() =>
+          this.clearError(name === 'paletteSource' ? 'colorFile' : (name as keyof Errors)),
+        );
     }
   }
 
@@ -250,7 +301,9 @@ export class Customisation {
   }
 
   complete(step: StepId): void {
-    this.reached.update((reached) => Math.max(reached, Math.min(positionOf(step) + 1, lastPosition)));
+    this.reached.update((reached) =>
+      Math.max(reached, Math.min(positionOf(step) + 1, lastPosition)),
+    );
   }
 
   scaleErrors(): Pick<Errors, ScaleField> {
@@ -326,20 +379,45 @@ export class Customisation {
     const { families, ignored } = result;
     this.ownColors.set({ fileName: file.name, families, ignored });
     // A family of the previous file may not exist in this one.
-    const kept = Object.entries(this.families()).filter(([, family]) => !family.startsWith('file:'));
+    const kept = Object.entries(this.families()).filter(
+      ([, family]) => !family.startsWith('file:'),
+    );
     this.families.set({ ...Object.fromEntries(kept), ...matchRoles(families) });
   }
 
   pickFamily(role: RoleId, family: string): void {
-    this.families.update(({ [role]: _, ...others }) => (family ? { ...others, [role]: family } : others));
+    this.families.update(({ [role]: _, ...others }) =>
+      family ? { ...others, [role]: family } : others,
+    );
   }
 
   useFamilies(families: Families): void {
     this.families.update((current) => ({ ...current, ...families }));
   }
 
+  /** Agentica's families and shades. Component colors keep pointing at the roles they were given. */
   resetColors(): void {
     this.families.set({});
+    this.shades.set({});
+  }
+
+  pickShade(name: string, mode: Mode, reference: string): void {
+    this.shades.update((shades) => ({ ...shades, [name]: { ...shades[name], [mode]: reference } }));
+  }
+
+  resetShade(name: string): void {
+    this.shades.update(({ [name]: _, ...others }) => others);
+  }
+
+  pickComponent(token: string, name: string): void {
+    this.components.update(({ [token]: _, ...others }) =>
+      name === COMPONENT_COLORS[token] ? others : { ...others, [token]: name },
+    );
+  }
+
+  resetRoles(): void {
+    this.shades.set({});
+    this.components.set({});
   }
 
   /** Back to Agentica's values, with nothing left in this browser. */
@@ -352,6 +430,7 @@ export class Customisation {
     this.files.set({});
     this.ownColors.set(null);
     this.resetColors();
+    this.resetRoles();
     this.errors.set({});
     this.reached.set(0);
   }
@@ -384,7 +463,8 @@ export class Customisation {
   private typefaceErrors(): Errors {
     const errors: Errors = {};
     if (this.typeface() === FILE) {
-      if (!this.files().regular) errors.regular = this.errors().regular ?? 'Choose the regular font file.';
+      if (!this.files().regular)
+        errors.regular = this.errors().regular ?? 'Choose the regular font file.';
       if (this.errors().bold) errors.bold = this.errors().bold;
       if (!isValidFamily(this.family())) {
         errors.family = 'Enter a name made of letters, digits, spaces or hyphens.';
@@ -412,6 +492,8 @@ export class Customisation {
     this.googleFont.set(draft.googleFont);
     this.ownColors.set(draft.ownColors);
     this.families.set(draft.families);
+    this.shades.set(draft.shades);
+    this.components.set(draft.components);
     this.reached.set(Math.min(draft.reached, lastPosition));
   }
 

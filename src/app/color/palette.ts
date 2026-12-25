@@ -100,12 +100,27 @@ export interface Gap extends Pair {
   readonly fromAgentica: boolean;
 }
 
+/** Shades set by hand: "{primitive.color.teal.10}" for a semantic color, in one or both modes. */
+export type Shades = Readonly<Record<string, Readonly<Partial<Record<Mode, string>>>>>;
+
+/** A shade a semantic color can take. */
+export interface Shade {
+  readonly reference: string;
+  readonly label: string;
+  readonly value: string;
+}
+
 /** What the exported file says about colors: customisation/agentica-custom.schema.json. */
 export interface ColorsExport {
   readonly palettes?: Record<string, { source: object; light: Scale; dark?: Scale }>;
   readonly semantic: Record<string, Record<Mode, string>>;
   readonly retired: readonly string[];
   readonly themeRoles: Record<string, string>;
+}
+
+export interface Check extends Pair {
+  readonly ratio: number;
+  readonly passes: boolean;
 }
 
 export interface Palette {
@@ -115,7 +130,16 @@ export interface Palette {
   readonly changed: readonly string[];
   readonly gaps: readonly Gap[];
   readonly checked: number;
+  /** Colors with a shade set by hand that is still possible with these families. */
+  readonly custom: readonly string[];
   readonly export: ColorsExport;
+  readonly shadeOf: (name: string, mode: Mode) => Shade;
+  /** Shades of the family behind this color. Empty when Agentica fixes the color, as for overlays. */
+  readonly shadesFor: (name: string, mode: Mode) => readonly Shade[];
+  /** The pairs this color is part of, as they would be with another shade. */
+  readonly checksOf: (name: string, mode: Mode, reference?: string) => readonly Check[];
+  /** The smallest move that satisfies a pair without breaking another one. */
+  readonly fixFor: (gap: Gap) => { readonly name: string; readonly shade: Shade } | null;
 }
 
 const AGENTICA_PRIMITIVES = AGENTICA.primitives as unknown as Primitives;
@@ -135,6 +159,28 @@ export const SEMANTIC_NAMES: readonly string[] = Object.keys(AGENTICA_REFERENCES
 
 const valueOf = (primitives: Primitives, { scope, family, step }: Reference): string =>
   primitives[scope][family][step];
+
+/** Colors that are white in one mode at least: the family their other shades come from. */
+const WHITE = 'neutral';
+const FAMILY_BEHIND_WHITE: Readonly<Record<string, RoleId>> = {
+  'color.text.on-action': 'action',
+  'color.text.on-danger': 'danger',
+  'color.background.surface': 'neutral',
+  'color.background.surface-raised': 'neutral',
+};
+
+const roleOf = (name: string): Role | undefined => {
+  const id = FAMILY_BEHIND_WHITE[name];
+  if (id) return ROLES.find((candidate) => candidate.id === id);
+  const { family } = AGENTICA_REFERENCES[name].light;
+  return ROLES.find(({ families }) => families.includes(family));
+};
+
+/** Semantic colors a person can adjust. The others are translucent, or belong to Agentica's logo. */
+export const ADJUSTABLE_NAMES: readonly string[] = SEMANTIC_NAMES.filter(roleOf);
+
+/** Agentica's component colors: "button.primary.background" to "color.action.primary". */
+export const COMPONENT_COLORS: Readonly<Record<string, string>> = AGENTICA.component;
 
 /** Agentica already ships this Radix family in both modes: it is used under its own name. */
 const isBuiltIn = ({ source, name }: Family): boolean =>
@@ -195,7 +241,7 @@ function translate(name: string, from: Reference, family: Family): Reference {
 }
 
 /** All 78 semantic colors, from one family for each role. */
-export function buildPalette(selection: Selection): Palette {
+export function buildPalette(selection: Selection, shades: Shades = {}): Palette {
   const primitives: Primitives = {
     color: { ...AGENTICA_PRIMITIVES.color },
     'color-dark': { ...AGENTICA_PRIMITIVES['color-dark'] },
@@ -275,6 +321,73 @@ export function buildPalette(selection: Selection): Palette {
     }
   }
 
+  const toShade = (reference: Reference): Shade => ({
+    reference: write(reference),
+    label: reference.family === WHITE ? 'White' : reference.step,
+    value: valueOf(primitives, reference),
+  });
+  const shadesFor = (name: string, mode: Mode): Shade[] => {
+    const role = roleOf(name);
+    if (!role) return [];
+    const [main] = role.families;
+    const current = AGENTICA_REFERENCES[name][mode];
+    // White has a single shade, and no dark scale: the mode tells which scale to offer.
+    const from =
+      current.family === WHITE
+        ? ({ scope: mode === 'dark' ? 'color-dark' : 'color', family: main } as const)
+        : current;
+    const chosen = familyFor.get(from.family);
+    const family = chosen ? primitiveName(chosen) : from.family;
+    const scope = chosen && !isBuiltIn(chosen) && !chosen.dark ? 'color' : from.scope;
+    const scale = Object.keys(primitives[scope][family]).map((step) =>
+      toShade({ scope, family, step }),
+    );
+    return name in FAMILY_BEHIND_WHITE
+      ? [toShade({ scope: 'color', family: WHITE, step: '0' }), ...scale]
+      : scale;
+  };
+
+  const custom: string[] = [];
+  for (const name of ADJUSTABLE_NAMES) {
+    for (const mode of MODES) {
+      const wanted = shades[name]?.[mode];
+      // A shade of a family that was replaced since is ignored.
+      if (!wanted || !shadesFor(name, mode).some(({ reference }) => reference === wanted)) continue;
+      references[name][mode] = parse(wanted);
+      if (!custom.includes(name)) custom.push(name);
+    }
+  }
+
+  const checksOf = (name: string, mode: Mode, reference?: string): Check[] => {
+    const current = references[name][mode];
+    if (reference) references[name][mode] = parse(reference);
+    const checks = CONTRAST_PAIRS.filter(
+      ({ foreground, background }) => foreground === name || background === name,
+    ).map((pair) => {
+      const ratio = ratioOf(pair, mode);
+      return { ...pair, ratio, passes: ratio >= pair.minimum };
+    });
+    references[name][mode] = current;
+    return checks;
+  };
+  const fixFor = ({ foreground, background, mode }: Gap) => {
+    for (const name of [foreground, background]) {
+      const start = color(name, mode);
+      const failing = checksOf(name, mode).filter(({ passes }) => !passes).length;
+      const [shade] = shadesFor(name, mode)
+        .filter(({ reference }) => {
+          const checks = checksOf(name, mode, reference);
+          const fixed = checks.find(
+            (pair) => pair.foreground === foreground && pair.background === background,
+          );
+          return fixed?.passes && checks.filter(({ passes }) => !passes).length < failing;
+        })
+        .sort((a, b) => distance(a.value, start) - distance(b.value, start));
+      if (shade) return { name, shade };
+    }
+    return null;
+  };
+
   const values = (mode: Mode) =>
     Object.fromEntries(SEMANTIC_NAMES.map((name) => [name, color(name, mode)]));
   const changed = SEMANTIC_NAMES.filter((name) => MODES.some((mode) => isMoved(name, mode)));
@@ -300,6 +413,11 @@ export function buildPalette(selection: Selection): Palette {
     values: { light: values('light'), dark: values('dark') },
     changed,
     gaps,
+    custom,
+    shadeOf: (name, mode) => toShade(references[name][mode]),
+    shadesFor,
+    checksOf,
+    fixFor,
     checked: CONTRAST_PAIRS.length * MODES.length,
     export: {
       ...(added.size && {

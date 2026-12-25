@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { readFamily } from '../color/import-colors';
-import { ROLES } from '../color/palette';
+import { ADJUSTABLE_NAMES, COMPONENT_COLORS, ROLES, Shades } from '../color/palette';
 import { isValidFamily, WEIGHTS } from '../font/font-choice';
 import { stylesheetUrl } from '../font/google-fonts';
 import type { Families, GoogleFont, OwnColors } from './customisation';
@@ -12,6 +12,8 @@ export interface Draft {
   readonly googleFont: GoogleFont | null;
   readonly ownColors: OwnColors | null;
   readonly families: Families;
+  readonly shades: Shades;
+  readonly components: Readonly<Record<string, string>>;
   readonly reached: number;
 }
 
@@ -29,7 +31,7 @@ export class DraftStorage {
   /** The stored text can come from an older version or have been edited: nothing in it is trusted. */
   load(): Draft | null {
     try {
-      const { fields, googleFont, ownColors, families, reached } = JSON.parse(
+      const { fields, googleFont, ownColors, families, shades, components, reached } = JSON.parse(
         localStorage.getItem(KEY) ?? 'null',
       );
       return {
@@ -43,6 +45,24 @@ export class DraftStorage {
         families: Object.fromEntries(
           ROLES.flatMap(({ id }) =>
             typeof families?.[id] === 'string' ? [[id, families[id]]] : [],
+          ),
+        ),
+        // A shade that does not exist is ignored when the palette is built.
+        shades: Object.fromEntries(
+          ADJUSTABLE_NAMES.flatMap((name) => {
+            const { light, dark } = shades?.[name] ?? {};
+            const kept = {
+              ...(typeof light === 'string' && { light }),
+              ...(typeof dark === 'string' && { dark }),
+            };
+            return Object.keys(kept).length ? [[name, kept]] : [];
+          }),
+        ),
+        components: Object.fromEntries(
+          Object.entries(components ?? {}).filter(
+            (entry): entry is [string, string] =>
+              entry[0] in COMPONENT_COLORS &&
+              (entry[1] === 'transparent' || ADJUSTABLE_NAMES.includes(entry[1] as string)),
           ),
         ),
         reached: Number.isInteger(reached) && reached > 0 ? reached : 0,

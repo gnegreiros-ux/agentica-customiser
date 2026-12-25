@@ -1,0 +1,143 @@
+<div>
+  <h1 tabindex="-1">Adjust the color roles</h1>
+  <p>Your palette already gives every role a shade. Change only what you need.</p>
+</div>
+
+<form [formGroup]="data.form" (submit)="submit($event)" novalidate aria-label="Color roles">
+  <div class="group">
+    <h2 id="contrast" tabindex="-1">Check the contrast</h2>
+    <p role="status">{{ status() }}</p>
+    @if (gaps().length) {
+      <p>You can keep them. The accessibility tests of your copy will then fail on these pairs.</p>
+      <ul class="gaps">
+        @for (item of gaps(); track item.id) {
+          <li>
+            {{ item.text }}<br /><span class="detail">{{ item.ratio }}</span>
+            @if (item.fix; as fix) {
+              <div>
+                <agtc-button variant="secondary" (agtc-click)="this.fix(fix, item.gap)">{{
+                  fix.label
+                }}</agtc-button>
+              </div>
+            } @else {
+              <br /><span class="detail"
+                >No shade of these families is enough. Try another family.</span
+              >
+            }
+          </li>
+        }
+      </ul>
+    }
+  </div>
+
+  @for (group of groups(); track group.title) {
+    <div class="group">
+      <h2>{{ group.title }}</h2>
+      <ul class="roles">
+        @for (row of group.rows; track row.name) {
+          <li>
+            <button
+              type="button"
+              class="role"
+              [id]="row.id"
+              [attr.aria-expanded]="opened() === row.name"
+              [attr.aria-controls]="opened() === row.name ? row.id + '-editor' : null"
+              (click)="toggle(row.name)"
+            >
+              <app-ramp [colors]="row.colors" />
+              <span>
+                <span class="name">{{ row.label }}</span>
+                <span class="detail">
+                  {{ row.detail }}
+                  @if (row.custom) {
+                    Set by you.
+                  }
+                </span>
+              </span>
+              <agtc-icon
+                [attr.name]="opened() === row.name ? 'chevron-up' : 'chevron-down'"
+                size="inline"
+                decorative
+              ></agtc-icon>
+            </button>
+            @if (opened() === row.name && editor(); as editor) {
+              <div class="editor" [id]="row.id + '-editor'">
+                @for (field of editor.fields; track field.mode) {
+                  <div class="group">
+                    <app-combobox
+                      [label]="field.label"
+                      [hint]="field.selected.description"
+                      [options]="field.options"
+                      [selected]="field.selected"
+                      (picked)="pickShade(editor.name, field.mode, $event)"
+                    />
+                    @if (field.checks.length) {
+                      <ul class="checks">
+                        @for (check of field.checks; track $index) {
+                          <li>{{ check }}</li>
+                        }
+                      </ul>
+                    }
+                  </div>
+                }
+                @if (row.custom) {
+                  <div>
+                    <agtc-button variant="ghost" (agtc-click)="resetShade(row.name)"
+                      >Use the automatic shade</agtc-button
+                    >
+                  </div>
+                }
+              </div>
+            }
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
+  <div class="group">
+    <div>
+      <h2>Components</h2>
+      <p>
+        Components follow the roles above. Point one of their colors to another role only for an
+        exception.
+      </p>
+    </div>
+    <agtc-toggle
+      label="Customize by component"
+      [checked]="byComponent()"
+      (agtc-change)="showComponents($event)"
+    ></agtc-toggle>
+    @if (byComponent()) {
+      <p>The contrast check above does not cover these exceptions.</p>
+      <app-combobox
+        label="Component"
+        [hint]="selectedComponent().description"
+        [options]="componentOptions"
+        [selected]="selectedComponent()"
+        (picked)="component.set($event)"
+      />
+      @for (row of componentRows(); track row.token) {
+        <app-combobox
+          [label]="row.label"
+          [hint]="row.hint"
+          [options]="row.options"
+          [selected]="row.selected"
+          (picked)="data.pickComponent(row.token, $event)"
+        />
+      }
+    }
+    @if (changed()) {
+      <div>
+        <agtc-button variant="secondary" (agtc-click)="resetAll()"
+          >Undo every adjustment</agtc-button
+        >
+      </div>
+    }
+  </div>
+
+  <div class="row">
+    <agtc-button type="submit">Continue to review</agtc-button>
+    <agtc-link step="palette">Back to palette</agtc-link>
+  </div>
+</form>

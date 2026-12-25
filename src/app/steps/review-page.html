@@ -59,16 +59,17 @@
         }
         @if (data.palette().gaps.length) {
           <p>
-            {{ data.palette().gaps.length }} color pairs stay below WCAG AA. The export tells the agent to keep them, and
-            the accessibility tests of your copy will fail on them.
+            {{ contrast() }} The export tells the agent to keep these colors, and the accessibility
+            tests of your copy will fail on them.
           </p>
-          <div><agtc-link step="palette">See these pairs</agtc-link></div>
+          <div><agtc-link step="roles">See these pairs</agtc-link></div>
         }
         <div><agtc-button type="submit" icon="download">Export file</agtc-button></div>
         <div role="status">
           @if (data.exported()) {
             <agtc-banner variant="success">
-              {{ data.exported() }} is downloaded. Give it to the agent working on your copy of Agentica.
+              {{ data.exported() }} is downloaded. Give it to the agent working on your copy of
+              Agentica.
             </agtc-banner>
           }
         </div>
@@ -79,7 +80,11 @@
   <div class="group">
     <p class="detail">Starting over erases every choice saved in this browser.</p>
     <div>
-      <agtc-button variant="critical" confirm-label="Erase everything?" (agtc-confirm)="startOver()">
+      <agtc-button
+        variant="critical"
+        confirm-label="Erase everything?"
+        (agtc-confirm)="startOver()"
+      >
         Start over
       </agtc-button>
     </div>

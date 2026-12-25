@@ -38,7 +38,9 @@ export class Shell {
     { value: 'dark', label: 'Dark' },
   ];
   protected readonly theme = signal<Theme>('light');
-  protected readonly previewed = computed<FontChoice>(() => this.data.choice() ?? { kind: 'default' });
+  protected readonly previewed = computed<FontChoice>(
+    () => this.data.choice() ?? { kind: 'default' },
+  );
   protected readonly identity = computed(() => ({
     name: this.data.systemName(),
     prefix: this.data.prefix(),
@@ -49,6 +51,7 @@ export class Shell {
     const theme = this.theme();
     return {
       semantic: Object.fromEntries(changed.map((name) => [name, values[theme][name]])),
+      components: this.data.components(),
       ramps: ROLES.map((role) => {
         const family = this.data.selection()[role.id] ?? agenticaScale(role);
         const scale = (theme === 'dark' && family.dark) || family.light;
@@ -58,7 +61,9 @@ export class Shell {
   });
 
   private readonly router = inject(Router);
-  private readonly navigated = this.router.events.pipe(filter((event) => event instanceof NavigationEnd));
+  private readonly navigated = this.router.events.pipe(
+    filter((event) => event instanceof NavigationEnd),
+  );
   private readonly url = toSignal(this.navigated.pipe(map((event) => event.urlAfterRedirects)), {
     initialValue: this.router.url,
   });
@@ -68,7 +73,8 @@ export class Shell {
 
   protected readonly view = computed<View>(() => {
     const step = this.step();
-    return step === 'organization' ? 'identity' : step === 'palette' ? 'palette' : 'typography';
+    if (step === 'organization') return 'identity';
+    return step === 'palette' || step === 'roles' ? step : 'typography';
   });
 
   constructor() {
