@@ -12,7 +12,7 @@ import { FontChoice, WEIGHTS } from '../font/font-choice';
 // PROPOSED FORMAT, not approved yet. Everything that knows the shape of the exported file is in
 // this module. The tests validate the result against customisation/agentica-custom.schema.json.
 // AGENTICA is generated with that schema: run `npm run schema` after updating @agentica-ds/tokens.
-const SCHEMA_VERSION = '2.0.0';
+const SCHEMA_VERSION = '2.1.0';
 
 export type ReplacingChoice = Exclude<FontChoice, { kind: 'default' }>;
 
@@ -90,6 +90,8 @@ export interface ExportInput {
       string
     >
   >;
+  /** The icon library is chosen later, with the agent. */
+  readonly iconsLater: boolean;
   readonly systemName: string;
   readonly decidedBy: string;
   readonly logos: Logos;
@@ -106,6 +108,7 @@ export function buildExport({
   components,
   changes,
   fields,
+  iconsLater,
   systemName,
   decidedBy,
   logos: { logo, logoDark },
@@ -155,6 +158,8 @@ export function buildExport({
         ]),
       ),
     }),
+    // Not a decision: Lucide stays in place in both cases.
+    icons: { library: iconsLater ? 'undecided' : 'lucide' },
     decisions: changes.map(({ topic, summary, reason }) => ({
       topic,
       choice: summary,

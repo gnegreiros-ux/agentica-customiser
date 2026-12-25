@@ -2,6 +2,7 @@ import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/co
 import { ReactiveFormsModule } from '@angular/forms';
 import '@agentica-ds/components/agtc-banner';
 import '@agentica-ds/components/agtc-button';
+import '@agentica-ds/components/agtc-icon';
 import '@agentica-ds/components/agtc-input';
 import '@agentica-ds/components/agtc-link';
 import '@agentica-ds/components/agtc-radio';
@@ -12,7 +13,7 @@ import { FileField } from '../font/file-field';
 import { DEFAULT_FAMILY } from '../font/font-choice';
 import { PreviewStatus } from '../preview/preview-status';
 import { AGENTICA_BASE, AGENTICA_RATIO } from '../scale/type-scale';
-import { DEFAULT, FILE, GOOGLE, ScaleField } from './customisation';
+import { DEFAULT, FILE, GOOGLE, LUCIDE, ScaleField, UNDECIDED } from './customisation';
 import { FieldError, focusOn, StepForm, StepLink } from './step-form';
 
 @Component({
@@ -24,7 +25,15 @@ import { FieldError, focusOn, StepForm, StepLink } from './step-form';
 })
 export class TypographyPage extends StepForm {
   protected readonly step = 'typography';
-  protected readonly values = { default: DEFAULT, google: GOOGLE, file: FILE };
+  protected readonly values = {
+    default: DEFAULT,
+    google: GOOGLE,
+    file: FILE,
+    lucide: LUCIDE,
+    undecided: UNDECIDED,
+  };
+  /** A few Lucide icons, to know what is kept. */
+  protected readonly icons = ['search', 'calendar', 'user', 'bell', 'settings', 'heart', 'trash-2'];
   protected readonly defaultFamily = DEFAULT_FAMILY;
   protected readonly pathHint = pathHint;
   protected readonly preview = inject(PreviewStatus);

@@ -44,6 +44,9 @@ import { lastPosition, positionOf, StepId } from './steps';
 export const DEFAULT = 'default';
 export const GOOGLE = 'google';
 export const FILE = 'file';
+/** Agentica's icon library, and the answer of someone who has not chosen yet. */
+export const LUCIDE = 'lucide';
+export const UNDECIDED = 'undecided';
 export const NO_STRUCTURE = 'none';
 export const AGENTICA_PREFIX = 'agtc';
 
@@ -119,6 +122,7 @@ export class Customisation {
     boldPath: text(),
     baseSize: text(`${AGENTICA_BASE}`),
     ratio: text(`${AGENTICA_RATIO}`),
+    icons: text(LUCIDE),
     paletteSource: text('radix'),
     structure: text(NO_STRUCTURE),
     handName: text(),
@@ -194,6 +198,9 @@ export class Customisation {
     const value = this.fields().structure ?? '';
     return isStructure(value) ? value : null;
   });
+
+  /** Either way Lucide stays in place: a later choice is made with the agent. */
+  readonly iconsLater = computed(() => this.fields().icons === UNDECIDED);
 
   readonly source = computed(() => (this.fields().paletteSource ?? 'radix') as SourceId);
   /** Families of the source being looked at. */

@@ -81,7 +81,9 @@
           ></agtc-input>
         }
         @if (data.files().bold || data.errors().bold) {
-          <div><agtc-button variant="ghost" (agtc-click)="data.removeBold()">Remove bold</agtc-button></div>
+          <div>
+            <agtc-button variant="ghost" (agtc-click)="data.removeBold()">Remove bold</agtc-button>
+          </div>
         }
         <agtc-input
           formControlName="family"
@@ -128,9 +130,34 @@
     </p>
     @if (data.newScale()) {
       <div>
-        <agtc-button variant="secondary" (agtc-click)="resetScale()">Use Agentica's scale</agtc-button>
+        <agtc-button variant="secondary" (agtc-click)="resetScale()"
+          >Use Agentica's scale</agtc-button
+        >
       </div>
     }
+  </div>
+
+  <div class="group">
+    <div>
+      <h2>Choose your icons</h2>
+      <p>Agentica's components and pages use Lucide, a free and open source library.</p>
+    </div>
+    <div class="row">
+      @for (icon of icons; track icon) {
+        <agtc-icon [attr.name]="icon" decorative></agtc-icon>
+      }
+    </div>
+    <agtc-radio-group class="typefaces" formControlName="icons" label="Icon library">
+      <agtc-radio [value]="values.lucide">Keep Lucide</agtc-radio>
+      <agtc-radio [value]="values.undecided">Decide later</agtc-radio>
+    </agtc-radio-group>
+    <p role="status">
+      @if (data.iconsLater()) {
+        Lucide stays in place for now. Another library means changing code and icon names, so you
+        will choose it with your agent once your design system is ready.
+      }
+    </p>
+    <div><agtc-link href="https://lucide.dev/icons" external>Browse Lucide icons</agtc-link></div>
   </div>
 
   <div class="row">
