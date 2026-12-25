@@ -233,10 +233,10 @@ test('starts over without a trace of the colors', async ({ page }) => {
   await page.getByRole('button', { name: 'Start over' }).click();
   await page.waitForTimeout(600); // The button ignores a second click within 500 ms.
   await page.getByRole('button', { name: 'Erase everything?' }).click();
-  await expect(title(page)).not.toHaveText('Review and export');
-  expect(
-    await page.evaluate(() => localStorage.getItem('agentica-customiser-draft')),
-  ).not.toContain('iris');
+  await expect(title(page)).toHaveText('Name your design system');
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('agentica-customiser-draft')))
+    .not.toContain('iris');
 });
 
 test('is accessible with an open list, in both themes and from 320 px', async ({ page }) => {
