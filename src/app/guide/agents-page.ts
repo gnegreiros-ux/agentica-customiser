@@ -45,12 +45,16 @@ export class AgentsPage {
 4. Where do we track work?
 5. Which font and which main color do we use, and which ADR says so?`;
   protected readonly request = `Update the instructions that agents read in this copy.
+System: [name]. Organization: [name]. Owner: [name, title]. Site: [address, or none].
+Principal Designer: [name]. Design System Lead: [name].
 
-1. In DESIGN.md and AGENTS.md, replace Agentica's name, owner, site and links with ours: [name, owner, site]. Leave LICENSE and NOTICE alone.
-2. Write governance/instructions/session-spec.md again from the current tokens, components and active ADRs.
-3. In .claude/skills/pipelines/adr-conformity.md, rewrite the sections of the ADRs we superseded.
-4. List every remaining mention of Agentica, its author or its board, and say for each one whether it should stay.
+1. In DESIGN.md and AGENTS.md, replace Agentica's name, organization, author, site and links with ours. Leave LICENSE and NOTICE alone.
+2. Put our two names next to the roles, in DESIGN.md, governance/rules/tokens-system.md and governance/instructions/session-spec.md. Keep who approves what as it is.
+3. Write governance/instructions/session-spec.md again from the current tokens and components. It is read at every session, so keep it short: list only the ADRs an agent needs most, and point to decisions/README.md for the others.
+4. In .claude/skills/pipelines/adr-conformity.md, rewrite only the sections of ADRs marked as superseded. If our tokens contradict an ADR that is still active, leave the rule as it is and tell me: an ADR of ours is missing.
+5. In the other rules, instructions and skills, correct fonts, colors and sizes that no longer match the tokens.
+6. List what still mentions Agentica, its author or its board, grouped by file, and say whether each should stay. Change nothing for this point. Skip generated files. ADRs, changelogs, license notices and com.agentica keys stay.
 
-Do not give any agent a right it does not have today.
+Do not give any agent a right it does not have today, and do not sign anything for a person.
 Show me the changes before you commit.`;
 }

@@ -77,24 +77,40 @@
 </section>
 
 <section>
-  <h2>Replace one of Agentica’s</h2>
+  <h2>Change one of Agentica’s</h2>
   <p>
     You can go against a decision of Agentica. You cannot rewrite it: the old ADR keeps what was
     known at the time.
   </p>
-  <ol>
-    <li>Write a new ADR that names the one it replaces.</li>
-    <li>
-      Repeat in it the former rules that stay in force. A superseded ADR no longer applies, not even
-      in part.
-    </li>
-    <li>In the old one, change the status line and nothing else.</li>
+  <p>First check how much of it you change. Many ADRs of Agentica settle several things at once.</p>
+  <div class="pair">
+    <div class="group">
+      <h3>Only a part: amend</h3>
+      <p>
+        Your ADR says which part it changes, and names the old one as amended. The old one stays
+        active and its file does not change.
+      </p>
+    </div>
+    <div class="group">
+      <h3>The whole decision: replace</h3>
+      <p>
+        Your ADR repeats the former rules that stay in force. In the old one, change the status and
+        nothing else. ADRs 001 to 070 are in two languages, so change it twice.
+      </p>
+    </div>
+  </div>
+  <p>In both cases, make the rest of the copy follow:</p>
+  <ul>
     <li>
       Rewrite the matching section of <code>.claude/skills/pipelines/adr-conformity.md</code>.
       Otherwise agents keep enforcing the former decision.
     </li>
-    <li>Update the rules and guides that quote it.</li>
-  </ol>
+    <li>
+      Search for the number of the old ADR and update every rule, guide and instruction that quotes
+      it. Leave other ADRs and changelogs alone: they are history.
+    </li>
+  </ul>
+  <p>When you replace an ADR, its status line becomes:</p>
   <div class="pair">
     <div class="group">
       <h3>Old ADR, before</h3>

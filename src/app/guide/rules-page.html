@@ -54,6 +54,11 @@
     The protection is a setting of GitHub, not a file. A new copy has none, so an agent could push
     straight to it.
   </p>
+  <p>
+    Before the first push, turn off <code>deploy-site.yml</code> and <code>release.yml</code> in
+    <code>.github/workflows/</code>. They start when <code>main</code> changes, and still hold
+    Agentica’s web address and package names.
+  </p>
   <ol>
     <li>
       In your repository settings, require a pull request before merging into <code>main</code>.
@@ -75,7 +80,11 @@
     [columns]="ruleColumns"
     [rows]="rules"
   ></agtc-table>
-  <p>Start with work tracking: until you change it, agents are told to use Agentica’s own board.</p>
+  <p>
+    Start with work tracking: until you change it, agents are told to use Agentica’s own board. The
+    board is named well beyond the rule itself: in a trial, an agent changed more than 30 files to
+    move it to another tool.
+  </p>
   <agtc-link to="/guide/changes">Files for each rule</agtc-link>
 </section>
 
@@ -83,10 +92,11 @@
   <h2>Change a rule safely</h2>
   <ol>
     <li>Read the ADR that the rule quotes. It says what the rule protects.</li>
-    <li>If you depart from it, write your ADR first.</li>
+    <li>If you depart from it, write your ADR first, as “Proposed” until a person approves it.</li>
     <li>
       Change the rule and its check together: script, test or checklist. A rule without its check is
-      forgotten, and a check without its rule blocks people for no visible reason.
+      forgotten, and a check without its rule blocks people for no visible reason. Some rules have
+      no check at all: only the text tells agents what to do.
     </li>
     <li>Run the checks, then have a person approve.</li>
   </ol>
