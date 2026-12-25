@@ -41,6 +41,14 @@ export async function openReview(page: Page) {
   await expect(title(page)).toHaveText('Review and export');
 }
 
+/** The draft is saved a few milliseconds after the page shows a change: a reload before that loses it. */
+export async function reloadWithDraft(page: Page, expected: string) {
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('agentica-customiser-draft')))
+    .toContain(expected);
+  await page.reload();
+}
+
 /** Exports, checks the choices in the Markdown file against the schema and returns them. */
 export async function exported(page: Page) {
   const [download] = await Promise.all([page.waitForEvent('download'), exportButton(page).click()]);

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { createHash } from 'node:crypto';
-import { button, expectAccessible, exportButton, exported, expectNoOverflow, field, fillOrganization, openReview, openTypography, preview, title } from './flow';
+import { button, expectAccessible, exportButton, exported, expectNoOverflow, field, fillOrganization, openReview, openTypography, preview, reloadWithDraft, title } from './flow';
 
 const steps = (page: import('@playwright/test').Page) => page.getByRole('navigation', { name: 'Steps' });
 
@@ -70,7 +70,7 @@ test('shows the logo, asks where it is, keeps it in the draft and exports its lo
 
   await page.getByLabel('Logo (optional)').setInputFiles(logoFile('kelp.svg', LOGO));
   await expect(logo).toBeVisible();
-  await page.reload();
+  await reloadWithDraft(page, 'kelp.svg');
   await expect(logo).toBeVisible();
   const location = field(page, 'Location of the logo');
   for (const [typed, message] of [
@@ -151,7 +151,7 @@ test('keeps a draft after a reload, until starting over', async ({ page }) => {
   await openTypography(page);
   await field(page, 'Ratio').fill('1.25');
   await openReview(page);
-  await page.reload();
+  await reloadWithDraft(page, '"reached":5');
   await expect(title(page)).toHaveText('Review and export');
   await expect(page.getByText('Base 16 px and ratio 1.25')).toBeVisible();
 

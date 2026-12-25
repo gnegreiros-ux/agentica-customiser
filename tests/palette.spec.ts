@@ -12,6 +12,7 @@ import {
   openTypography,
   preview,
   title,
+  reloadWithDraft,
 } from './flow';
 
 const role = (page: Page, name: string) => page.getByRole('combobox', { name });
@@ -116,7 +117,7 @@ test('mixes sources, exports the scales and keeps the choice in the draft', asyn
   await source(page, 'Tailwind CSS').click();
   await pick(page, 'Neutral', 'stone');
   await expect(role(page, 'Action')).toHaveValue('Violet');
-  await page.reload();
+  await reloadWithDraft(page, 'stone');
   await expect(role(page, 'Neutral')).toHaveValue('Stone');
   await review(page);
   await field(page, 'Reason for the colors').fill('Existing identity');
@@ -187,7 +188,7 @@ test('reads a token file: aliases, dark scale, object values, and what is left o
   await expect(role(page, 'Action')).toHaveValue(/primary/i);
   await expect(role(page, 'Neutral')).toHaveValue(/gray/i);
   await expect(role(page, 'Danger')).toHaveValue('Red');
-  await page.reload();
+  await reloadWithDraft(page, '"families":{"action":"file:');
   await expect(role(page, 'Action')).toHaveValue(/primary/i);
   await expectAccessible(page);
   await review(page);

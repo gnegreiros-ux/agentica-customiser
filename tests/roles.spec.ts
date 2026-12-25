@@ -11,6 +11,7 @@ import {
   openTypography,
   preview,
   title,
+  reloadWithDraft,
 } from './flow';
 
 const combobox = (page: Page, name: string) => page.getByRole('combobox', { name, exact: true });
@@ -80,7 +81,7 @@ test('exports a kept gap and a component exception, and applies them', async ({ 
   await expect
     .poll(() => token(page, 'component-link-default-text'))
     .toBe(await token(page, 'semantic-color-brand-accent-text'));
-  await page.reload();
+  await reloadWithDraft(page, 'brand.accent-text');
   await expect(row(page, 'Action primary')).toContainText('Set by you');
   await expect(page.getByRole('switch', { name: 'Customize by component' })).toBeChecked();
   await review(page);
