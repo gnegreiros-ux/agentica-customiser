@@ -35,7 +35,7 @@ const ROLES: Record<Step, { name: string; token: string; sample: string }> = {
   '5xl': { name: 'Hero', token: 'typography-hero', sample: "Fix it, don't bin it" },
   '4xl': { name: 'Heading 1', token: 'typography-heading-1', sample: 'Repair night' },
   '3xl': { name: 'Heading 2', token: 'typography-heading-2', sample: 'Bring a broken lamp' },
-  '2xl': { name: 'Heading 3', token: 'typography-heading-3', sample: 'Volunteers show you how' },
+  '2xl': { name: 'Heading 3', token: 'typography-heading-3', sample: 'Meet the volunteers' },
   xl: { name: 'Heading 4', token: 'typography-heading-4', sample: 'What you can bring' },
   lg: { name: 'Heading 5', token: 'typography-heading-5', sample: 'Toasters, lamps and jackets' },
   base: {

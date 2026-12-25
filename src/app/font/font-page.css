@@ -1,11 +1,21 @@
-/* Phones and high zoom: the preview comes first, at part of the screen, and scrolls by itself. */
+/* Phones and high zoom: the preview comes first, at part of the screen, and scrolls by itself.
+   It stays in view above the form, unless the screen is too short to share. */
 .layout {
   display: grid;
 }
 
 .stage {
   order: -1;
-  height: 48dvh;
+  height: 40dvh;
+}
+
+@media (max-width: 59.99em) and (min-height: 40em) /* audit-ignore */ {
+  .stage {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    border-block-end: 1px solid var(--agtc-semantic-color-border-strong);
+  }
 }
 
 .rail {

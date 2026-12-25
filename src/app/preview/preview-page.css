@@ -1,5 +1,6 @@
 main {
   container-type: inline-size;
+  overflow-wrap: anywhere;
 }
 
 .specimen {
@@ -49,6 +50,7 @@ main {
 
 .block {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--agtc-semantic-space-layout-component);
   max-width: var(--agtc-semantic-size-control-max-width-multiline);
   padding: var(--agtc-semantic-marketing-space-section-breathing) var(--agtc-semantic-space-layout-section) 0;
@@ -68,6 +70,7 @@ main {
 
 .screen {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--agtc-semantic-space-layout-component);
 }
 

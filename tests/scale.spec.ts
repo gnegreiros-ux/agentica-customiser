@@ -109,6 +109,21 @@ test.describe('on the page', () => {
     });
   }
 
+  test('keeps the preview in view on a phone, never over the focused field', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await field(page, 'Ratio').fill('1.25');
+    await expect(preview(page).getByText('Mend it', { exact: true })).toBeInViewport();
+    const covered = () =>
+      page.evaluate(() => {
+        const frame = document.querySelector('iframe')!.getBoundingClientRect();
+        return document.activeElement!.getBoundingClientRect().top < frame.bottom;
+      });
+    for (const key of ['Tab', 'Tab', 'Tab', 'Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab', 'Shift+Tab']) {
+      await page.keyboard.press(key);
+      expect(await covered(), key).toBe(false);
+    }
+  });
+
   test('fits 320 px with the strongest scale', async ({ page }) => {
     await page.setViewportSize({ width: 320, height: 800 });
     await field(page, 'Base size in pixels').fill('20');
