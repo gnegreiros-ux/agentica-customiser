@@ -1,6 +1,6 @@
-import AGENT_INSTRUCTIONS from '../../../customisation/agent-instructions.json';
 import AGENTICA from '../../../customisation/agentica-version.json';
-import { buildMarkdown } from '../../../customisation/markdown.mjs';
+import APPLY_SCRIPT from '../../../customisation/apply.txt' with { loader: 'text' };
+import { buildMarkdown, FILE_NAME } from '../../../customisation/markdown.mjs';
 import { cleanPath } from '../core/local-file';
 import { Logos } from '../core/logo';
 import { ROUND_TO, STEPS, toRem, TypeScale } from '../scale/type-scale';
@@ -12,9 +12,7 @@ import { FontChoice, WEIGHTS } from '../font/font-choice';
 // PROPOSED FORMAT, not approved yet. Everything that knows the shape of the exported file is in
 // this module. The tests validate the result against customisation/agentica-custom.schema.json.
 // AGENTICA is generated with that schema: run `npm run schema` after updating @agentica-ds/tokens.
-const SCHEMA_VERSION = '1.2.0';
-
-export const FILE_NAME = 'agentica-custom.md';
+const SCHEMA_VERSION = '2.0.0';
 
 export type ReplacingChoice = Exclude<FontChoice, { kind: 'default' }>;
 
@@ -130,11 +128,10 @@ export function buildExport({
   const customisation = {
     schemaVersion: SCHEMA_VERSION,
     agentica: AGENTICA,
-    agentInstructions: AGENT_INSTRUCTIONS,
     organisation: {
       name: fields.organisation.trim(),
       systemName,
-      // Without a logo, the instructions tell the agent to ask for one.
+      // Without a logo, the script tells the agent to ask for one.
       ...(logo && {
         logo: {
           path: cleanPath(fields.logoPath),
@@ -166,7 +163,7 @@ export function buildExport({
       decidedBy,
     })),
   };
-  const text = buildMarkdown(customisation);
+  const text = buildMarkdown(customisation, APPLY_SCRIPT);
   return { name: FILE_NAME, blob: new Blob([text], { type: 'text/markdown' }) };
 }
 

@@ -21,6 +21,10 @@ const PNG = [0x89, 0x50, 0x4e, 0x47];
 export async function readLogo(file: File): Promise<Logo | { readonly reason: string }> {
   if (file.size > MAX_BYTES)
     return { reason: `${file.name} is over 500 KB. Choose a lighter file.` };
+  // The script that copies the logo goes by its extension.
+  if (!/\.(svg|SVG|png|PNG)$/.test(file.name)) {
+    return { reason: `${file.name} is not an SVG or PNG file.` };
+  }
   const data = await file.arrayBuffer();
   const bytes = new Uint8Array(data);
   const type = PNG.every((byte, index) => bytes[index] === byte) ? 'png' : 'svg+xml';

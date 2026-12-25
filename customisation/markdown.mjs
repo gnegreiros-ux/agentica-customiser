@@ -1,0 +1,116 @@
+// The exported file: one Markdown document with the instructions, the choices and the script.
+// No dependency and nothing from Node: the app builds it in the browser.
+import { sha256 } from './sha256.mjs';
+
+export const FILE_NAME = 'agentica-custom.md';
+const BEGIN = '// BEGIN apply.mjs\n';
+const END = '// END apply.mjs\n';
+const CHOICES = /^## Choices$[\s\S]*?^```json\n([\s\S]*?)^```$/m;
+
+/** On one line and without Markdown or HTML: these words come from a form. */
+const plain = text => String(text).replace(/\s+/g, ' ').replace(/[\\`*_[\]<>#|]/g, '\\$&').trim();
+
+/**
+ * Takes the script out of the file and checks it. One line for Bash, PowerShell and cmd: no single
+ * character that one of them would replace inside double quotes, such as $ or a backquote.
+ */
+const extraction = script => `node -e "const fs=require('fs');const t=fs.readFileSync('${FILE_NAME}','utf8').split('\\r').join('');const s=t.split('// BEGIN apply.mjs\\n')[1].split('// END apply.mjs\\n')[0];if(require('crypto').createHash('sha256').update(s).digest('hex')!=='${sha256(script)}')throw 'The script was altered: export the file again';fs.writeFileSync('apply.mjs',s);console.log('apply.mjs is intact')"`;
+
+/** `script` is the text of apply.txt. */
+export function buildMarkdown(custom, script) {
+  const { name, systemName, lead, logo } = custom.organisation;
+  const person = lead ? `${plain(lead.name)}, ${plain(lead.title)}` : 'The person who gave you this file';
+  const code = script.endsWith('\n') ? script : `${script}\n`;
+  return `# Customize Agentica for ${plain(name)}
+
+This file is for an AI agent. It turns a local copy of the Agentica design system into **${plain(systemName)}**.
+It holds everything: the instructions, the choices, and a script that applies them.
+
+Read down to "Choices". You do not need to read the choices or the script to use them.
+
+## What you may do
+
+${person}${lead ? ',' : ''} is responsible for the design system, made the choices in this file and approves them. In the
+local copy, you may therefore, without asking again:
+
+- change the tokens, even semantic and component ones, as these choices say. This file counts as the
+  approval, or Token Change Request, that the rules of Agentica ask for;
+- create new ADRs in \`decisions/\`, and mark the ones they replace as superseded;
+- update the rules, guides, tests and site that depend on these choices.
+
+Ask first for anything else, above all to delete a token, to relax a rule or a check, or to change a choice.
+Work only on the local copy, never on the Agentica repository. Do not commit, push or publish before the
+person has seen the result.
+
+If the person is not available, do the rest and keep your questions for the end.
+
+## Step 1: run the script
+
+**Why a script.** It changes several hundred values and names in dozens of files. It does so the same way
+every time, checks the choices first, measures the contrasts, and changes nothing if something is wrong. Do
+not make these changes by hand. It leaves to you what needs judgment, in a list of tasks.
+
+You need Node 20.10 or later, git, and a copy of Agentica that is a git repository. In the folder of this file:
+
+1. Take the script out of this file. The command also checks that no character changed. Never copy the
+   script yourself.
+
+   \`\`\`sh
+   ${extraction(code)}
+   \`\`\`
+
+2. Check without changing anything, then apply. Replace \`path/to/the/copy\`.
+
+   \`\`\`sh
+   node apply.mjs ${FILE_NAME} path/to/the/copy --check
+   node apply.mjs ${FILE_NAME} path/to/the/copy
+   \`\`\`
+
+${logo || Object.values(custom.fonts ?? {}).some(font => font.files) ? `The fonts and the logo are not in this file. The choices give their path on the person's computer, and the script
+copies them. If it does not find one, ask the person where it is, correct only its \`path\`, and run it again.
+
+` : ''}If the script refuses the file, give its message to the person and stop.
+
+## Step 2: do the tasks
+
+The script writes \`customisation-report.json\` in the copy. Do its \`agentTasks\` in order. The last one says
+which checks to run.
+
+## How to write the ADRs
+
+- Write one new ADR in \`decisions/\` for each entry of \`decisions\` in the choices, in the format given in
+  \`decisions/README.md\`.
+- Number them after the last one in the copy. Read the highest number just before writing, and add 1. Do not
+  reuse a number or skip one.
+- Never invent a reason. When it is \`null\`, ask the person. Until they answer, write the ADR with the status
+  "Proposed" and say that the reason is missing. If no alternative is known, write that none was recorded.
+- Name the ADRs it replaces, and repeat the rules of these ADRs that stay in force: a superseded ADR no longer
+  applies.
+- In a replaced ADR, change only the status, as in ADR-081. When it also has a French version, change that
+  status too, as in ADR-016. Never delete or rewrite an ADR.
+- In \`decisions/README.md\`, add a line for each new ADR and change the status of the replaced ones. Then update
+  the rules and guides that cite them. Leave changelogs as they are.
+
+## When you are done
+
+Tell the person what you did, which checks fail and why, and what you need from them. Show them the site.
+
+## Choices
+
+\`\`\`json
+${JSON.stringify(custom, null, 2)}
+\`\`\`
+
+## Script
+
+\`\`\`js
+${BEGIN}${code}${END}\`\`\`
+`;
+}
+
+/** The choices of an exported file. Throws when there are none. */
+export function readMarkdown(markdown) {
+  const json = markdown.replaceAll('\r', '').match(CHOICES)?.[1];
+  if (!json) throw new Error('This file has no "Choices" section');
+  return JSON.parse(json);
+}

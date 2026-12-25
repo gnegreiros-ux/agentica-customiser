@@ -33,6 +33,7 @@
     ["color.icon.nav", ["color.background.page"]],
     ["color.icon.inline", ["color.background.page"]],
     ["color.feedback.warning", ["color.feedback.warning-subtle"]],
+    ["color.feedback.success-solid", ["color.background.subtle", "color.feedback.success-subtle"]],
     ["color.feedback.info", ["color.feedback.info-subtle"]]
   ]
 }
