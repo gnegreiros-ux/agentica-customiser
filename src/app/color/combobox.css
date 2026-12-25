@@ -1,5 +1,7 @@
 :host {
   display: grid;
+  /* The field shrinks with its column: its natural width is larger in Firefox. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--agtc-semantic-space-control-gap);
   min-width: 0;
 }

@@ -71,10 +71,12 @@ test('says when a change needs an ADR', async ({ page }) => {
   await expect(status(page)).toContainText('Write an ADR.');
 });
 
-test('copies a template without extra spaces', async ({ page }) => {
+test('copies a template without extra spaces', async ({ page, context, browserName }) => {
+  // Headless Chromium needs a permission to copy, and the other browsers do not know it.
+  if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/guide/decisions');
   await button(page, 'Copy template').click();
-  // Pasted as a person would: only Chromium lets a test read the clipboard.
+  // Pasted as a person would: only Chromium lets a test read the clipboard directly.
   await page.evaluate(() => {
     const area = document.createElement('textarea');
     area.id = 'paste-here';
