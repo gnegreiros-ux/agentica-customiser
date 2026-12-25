@@ -30,7 +30,7 @@ test.describe('applying a file', () => {
   // What the script reads and writes, as a git repository: it lists files with git.
   function copyOfAgentica(): string {
     const copy = join(dir, 'copy');
-    for (const path of ['tokens', 'components', 'style-dictionary', '.storybook', 'packages/tokens/package.json', 'site/build.js']) {
+    for (const path of ['decisions', 'tokens', 'components', 'style-dictionary', '.storybook', 'packages/tokens/package.json', 'site/build.js']) {
       cpSync(join(AGENTICA!, path), join(copy, path), { recursive: true });
     }
     spawnSync('git', ['init', '-q', copy]);
@@ -51,7 +51,7 @@ test.describe('applying a file', () => {
     ['with a primitive in a component', (d) => (d.components['button.primary.text'] = '{primitive.color.teal.9}'), '/components/button.primary.text'],
     ['that forgets a color', (d) => delete d.colors.semantic['color.border.focus'], 'color.border.focus (light) still cites teal'],
     ['that keeps the Agentica name', (d) => (d.organisation.systemName = 'Agentica Plus'), '/organisation/systemName'],
-    ['with an alias already taken', (d) => (d.naming.aliases.custom['action-primary'] = 'semantic.color.text.primary'), 'already taken'],
+    ['with an alias already taken', (d) => (d.naming.aliases.custom['page-background-color'] = 'semantic.color.text.primary'), 'already taken'],
   ];
   for (const [name, change, message] of refused) {
     test(`refuses a file ${name}`, () => {
@@ -60,6 +60,38 @@ test.describe('applying a file', () => {
       expect(status).toBe(1);
     });
   }
+
+  // The same token in each structure, for a semantic and a component token.
+  const structures: [string, string, string][] = [
+    ['cti', 'color-background-page', 'color-background-button-primary-hover'],
+    ['bem', 'color-background-page', 'button-background-primary-hover'],
+    ['functional', 'page-background-color', 'button-primary-color-background-hover'],
+  ];
+  for (const [structure, semantic, component] of structures) {
+    test(`names every token in the ${structure} structure`, () => {
+      const copy = copyOfAgentica();
+      const data = JSON.parse(read(EXAMPLE));
+      data.naming.aliases = { structure };
+      const file = join(dir, 'custom.json');
+      writeFileSync(file, JSON.stringify(data));
+      const { status, stderr } = node('customisation/apply.mjs', file, copy);
+      expect(stderr).toBe('');
+      expect(status).toBe(0);
+      const css = read(copy, 'style-dictionary/aliases.css');
+      expect(css).toContain(`--kelp-${semantic}: var(--kelp-semantic-color-background-page);`);
+      expect(css).toContain(`--kelp-${component}: var(--kelp-component-button-primary-background-hover);`);
+    });
+  }
+
+  test('numbers the ADRs after the last one of the copy', () => {
+    const copy = copyOfAgentica();
+    writeFileSync(join(copy, 'decisions/ADR-207-local.md'), '# ADR-207');
+    expect(node('customisation/apply.mjs', EXAMPLE, copy).status).toBe(0);
+    const { agentTasks } = JSON.parse(read(copy, 'customisation-report.json'));
+    const adr = agentTasks.find((t: { task: string }) => t.task === 'adr');
+    expect(adr).toMatchObject({ lastAdr: 'ADR-207', nextAdr: 'ADR-208' });
+    expect(adr.input.find((d: { topic: string }) => d.topic === 'fonts').mayReplace).toEqual(['ADR-021', 'ADR-028']);
+  });
 
   test('reports low contrast without blocking', () => {
     const { status, stdout } = check((d) => (d.colors.semantic['color.text.secondary'].light = '{primitive.color.stone.300}'));
