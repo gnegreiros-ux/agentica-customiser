@@ -1,0 +1,121 @@
+<div>
+  <h1 tabindex="-1">Choose your typeface</h1>
+  <p>Agentica uses one typeface everywhere. Pick yours and see it on real components.</p>
+</div>
+
+<form [formGroup]="data.form" (submit)="submit($event)" novalidate aria-label="Typography">
+  <div class="group">
+    <agtc-radio-group class="typefaces" formControlName="typeface" label="Typeface">
+      <agtc-radio [value]="values.default">{{ defaultFamily }}</agtc-radio>
+      <agtc-radio [value]="values.google">A Google font</agtc-radio>
+      <agtc-radio [value]="values.file">My own font files</agtc-radio>
+    </agtc-radio-group>
+    @if (preview.failed()) {
+      <agtc-banner variant="danger" live="polite">
+        The preview could not load this font. Check your connection, then try again.
+      </agtc-banner>
+    }
+
+    @if (data.typeface() === values.google) {
+      <div class="group">
+        <agtc-input
+          formControlName="googleName"
+          label="Font name"
+          helper-text="As on Google Fonts, for example Work Sans."
+          required
+        ></agtc-input>
+        <div class="row">
+          <agtc-button
+            variant="secondary"
+            loading-label="Loading font"
+            [loading]="data.searching()"
+            (agtc-click)="loadGoogle()"
+          >
+            Load font
+          </agtc-button>
+          <agtc-link href="https://fonts.google.com" external>Browse Google Fonts</agtc-link>
+        </div>
+        <p class="detail">Google receives your IP address when you load a font.</p>
+      </div>
+    }
+
+    @if (data.typeface() === values.file) {
+      <div class="group">
+        <p>Your files never leave this browser. Choose them again if you reload the page.</p>
+        <app-file-field
+          label="Regular (weight 400)"
+          hint="WOFF2, TTF or OTF. A variable font covers every weight."
+          accept=".woff2,.ttf,.otf"
+          [required]="true"
+          [fileName]="data.files().regular?.name ?? ''"
+          [error]="data.errors().regular ?? ''"
+          [attr.data-invalid]="data.errors().regular ? '' : null"
+          (picked)="data.pickFile('regular', $event)"
+        />
+        <app-file-field
+          label="Bold (weight 700, optional)"
+          hint="Used for headings and buttons."
+          accept=".woff2,.ttf,.otf"
+          [fileName]="data.files().bold?.name ?? ''"
+          [error]="data.errors().bold ?? ''"
+          [attr.data-invalid]="data.errors().bold ? '' : null"
+          (picked)="data.pickFile('bold', $event)"
+        />
+        @if (data.files().bold || data.errors().bold) {
+          <div><agtc-button variant="ghost" (agtc-click)="data.removeBold()">Remove bold</agtc-button></div>
+        }
+        <agtc-input
+          formControlName="family"
+          label="Font name"
+          helper-text="Written into your tokens."
+          required
+        ></agtc-input>
+        <agtc-input
+          formControlName="licence"
+          label="Font license"
+          helper-text="It must allow web use. For example OFL-1.1, or a commercial license."
+          required
+        ></agtc-input>
+      </div>
+    }
+  </div>
+
+  <div class="group">
+    <div>
+      <h2>Set the type scale</h2>
+      <p>One base size and one ratio give all ten text sizes.</p>
+    </div>
+    <div class="numbers">
+      <agtc-input
+        formControlName="baseSize"
+        label="Base size in pixels"
+        helper-text="Body text. Agentica uses 16."
+        required
+        (focusout)="checkScale('baseSize')"
+      ></agtc-input>
+      <agtc-input
+        formControlName="ratio"
+        label="Ratio"
+        helper-text="Agentica uses 1.2. Try 1.333 for larger headings."
+        required
+        (focusout)="checkScale('ratio')"
+      ></agtc-input>
+    </div>
+    <p role="status">
+      Your sizes go from {{ sizes().xs }} to {{ sizes()['6xl'] }} px.
+      @if (sizes().xs < 12) {
+        Text under 12 px is hard to read.
+      }
+    </p>
+    @if (data.newScale()) {
+      <div>
+        <agtc-button variant="secondary" (agtc-click)="resetScale()">Use Agentica's scale</agtc-button>
+      </div>
+    }
+  </div>
+
+  <div class="row">
+    <agtc-button type="submit">Continue to review</agtc-button>
+    <agtc-link step="organization">Back to organization</agtc-link>
+  </div>
+</form>

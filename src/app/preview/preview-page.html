@@ -1,18 +1,29 @@
 <main>
-  <section class="specimen" aria-labelledby="family">
-    <h1 id="family">{{ family() }}</h1>
-    <div class="letters" aria-hidden="true"><span #specimen>Aa</span></div>
-    <div class="evidence">
-      <ul class="weights" aria-label="Weights">
-        @for (weight of weights(); track weight.value) {
-          <li [style.font-weight]="weight.value">{{ weight.name }} {{ weight.value }}</li>
+  @if (view() === 'identity') {
+    <section class="specimen" aria-labelledby="system">
+      <h1 id="system" class="system">{{ identity().name || 'Your design system' }}</h1>
+      <ul class="tokens" aria-label="Token names">
+        @for (token of tokens(); track token) {
+          <li>{{ token }}</li>
         }
       </ul>
-      @if (gap()) {
-        <p>{{ gap() }}</p>
-      }
-    </div>
-  </section>
+    </section>
+  } @else {
+    <section class="specimen" aria-labelledby="family">
+      <h1 id="family">{{ family() }}</h1>
+      <div class="letters" aria-hidden="true"><span #specimen>Aa</span></div>
+      <div class="evidence">
+        <ul class="weights" aria-label="Weights">
+          @for (weight of weights(); track weight.value) {
+            <li [style.font-weight]="weight.value">{{ weight.name }} {{ weight.value }}</li>
+          }
+        </ul>
+        @if (gap()) {
+          <p>{{ gap() }}</p>
+        }
+      </div>
+    </section>
+  }
 
   <section class="block" aria-labelledby="similar">
     <h2 id="similar">Can you tell them apart?</h2>
@@ -41,7 +52,9 @@
           <agtc-button>Reserve the drill</agtc-button>
           <agtc-button variant="secondary">See other tools</agtc-button>
         </div>
-        <agtc-banner variant="info" heading="Bits are not included">Ask at the desk for the size you need.</agtc-banner>
+        <agtc-banner variant="info" heading="Bits are not included"
+          >Ask at the desk for the size you need.</agtc-banner
+        >
       </div>
     </agtc-card>
   </section>

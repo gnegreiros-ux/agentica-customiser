@@ -1,0 +1,60 @@
+:host {
+  display: grid;
+  gap: var(--agtc-semantic-space-layout-section);
+}
+
+h1 {
+  outline: none; /* focused by the app on a new step, never by the person */
+  font-size: var(--agtc-semantic-typography-hero-size);
+  line-height: var(--agtc-semantic-typography-hero-line-height);
+  letter-spacing: var(--agtc-semantic-typography-letter-spacing-tight);
+}
+
+form {
+  display: grid;
+  gap: var(--agtc-semantic-marketing-space-section-breathing);
+}
+
+.group {
+  display: grid;
+  align-content: start;
+  gap: var(--agtc-semantic-space-layout-component);
+  min-width: 0;
+}
+
+.typefaces {
+  gap: var(--agtc-semantic-space-component-padding-md);
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--agtc-semantic-space-layout-component);
+}
+
+.numbers agtc-input {
+  min-width: 0;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--agtc-semantic-space-layout-component);
+}
+
+.facts {
+  display: grid;
+  gap: var(--agtc-semantic-space-component-padding-md);
+  margin: 0;
+}
+
+dt {
+  color: var(--agtc-semantic-color-text-secondary);
+  font-size: var(--agtc-semantic-typography-label-size);
+}
+
+dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

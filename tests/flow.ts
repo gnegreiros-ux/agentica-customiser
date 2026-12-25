@@ -1,0 +1,62 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, Page } from '@playwright/test';
+import Ajv2020 from 'ajv/dist/2020.js';
+import { strFromU8, unzipSync } from 'fflate';
+import { readFileSync } from 'node:fs';
+
+export const preview = (page: Page) => page.frameLocator('iframe');
+export const field = (page: Page, name: string) => page.getByRole('textbox', { name });
+export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+export const title = (page: Page) => page.locator('main h1');
+// Not exact: Agentica's button also exposes the name of its icon.
+export const exportButton = (page: Page) => page.getByRole('button', { name: 'Export file' });
+
+export const readJson = (path: string) => JSON.parse(readFileSync(path, 'utf8'));
+const validate = new Ajv2020({ allErrors: true, strict: false }).compile(
+  readJson('customisation/agentica-custom.schema.json'),
+);
+
+export async function fillOrganization(page: Page) {
+  await field(page, 'Organization').fill('Kelp Cooperative');
+  await field(page, 'Design system name').fill('Kelp DS');
+  await field(page, 'Decided by').fill('Head of design');
+}
+
+export async function openTypography(page: Page) {
+  await page.goto('/');
+  await fillOrganization(page);
+  await button(page, 'Continue to typography').click();
+  await expect(title(page)).toHaveText('Choose your typeface');
+  await expect(preview(page).locator('h1')).toHaveText('Atkinson Hyperlegible');
+}
+
+export async function openReview(page: Page) {
+  await button(page, 'Continue to review').click();
+  await expect(title(page)).toHaveText('Review and export');
+}
+
+/** Exports, checks the JSON against the schema and returns it with the zipped fonts, if any. */
+export async function exported(page: Page) {
+  const [download] = await Promise.all([page.waitForEvent('download'), exportButton(page).click()]);
+  const bytes = readFileSync(await download.path());
+  const zipped = download.suggestedFilename() === 'agentica-custom.zip';
+  if (!zipped) expect(download.suggestedFilename()).toBe('agentica-custom.json');
+  const files: Record<string, Uint8Array> = zipped ? unzipSync(bytes) : { 'agentica-custom.json': bytes };
+  const { 'agentica-custom.json': json, ...fonts } = files;
+  const custom = JSON.parse(strFromU8(json));
+  validate(custom);
+  expect(validate.errors).toBeNull();
+  return { custom, fonts };
+}
+
+export async function expectAccessible(page: Page) {
+  const { violations } = await new AxeBuilder({ page })
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .analyze();
+  expect(violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(' | ')}`)).toEqual([]);
+}
+
+export async function expectNoOverflow(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  expect(await preview(page).locator('html').evaluate((el) => el.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+}

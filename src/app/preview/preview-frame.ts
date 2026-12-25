@@ -1,14 +1,14 @@
 import { Component, effect, ElementRef, input, output, signal, viewChild } from '@angular/core';
 import { FontChoice } from '../font/font-choice';
 import { Sizes } from '../scale/type-scale';
-import { PreviewEvent, PreviewState, Theme } from './preview-message';
+import { Identity, PreviewEvent, PreviewState, Theme, View } from './preview-message';
 
 // WHY an iframe: semantic tokens are declared on :root as var(--agtc-primitive-…) and are
 // resolved there. Overriding a primitive on a <section> changes nothing below it. A separate
 // document has its own :root, and leaves the font of the application itself untouched.
 @Component({
   selector: 'app-preview-frame',
-  template: `<iframe #frame src="preview" title="Preview of your typography on Agentica components"></iframe>`,
+  template: `<iframe #frame src="preview" title="Preview of your design system"></iframe>`,
   styles: `
     :host, iframe { display: block; width: 100%; height: 100%; }
     iframe { border: 0; background: var(--agtc-semantic-color-background-page); }
@@ -18,6 +18,8 @@ import { PreviewEvent, PreviewState, Theme } from './preview-message';
 export class PreviewFrame {
   readonly font = input.required<FontChoice>();
   readonly sizes = input.required<Sizes>();
+  readonly identity = input.required<Identity>();
+  readonly view = input.required<View>();
   readonly theme = input.required<Theme>();
   readonly shown = output<{ family: string; loaded: boolean }>();
 
@@ -31,6 +33,8 @@ export class PreviewFrame {
         type: 'preview-state',
         font: this.font(),
         sizes: this.sizes(),
+        identity: this.identity(),
+        view: this.view(),
         theme: this.theme(),
       };
       this.frame().nativeElement.contentWindow?.postMessage(state, location.origin);

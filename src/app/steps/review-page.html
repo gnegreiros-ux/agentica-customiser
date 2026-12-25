@@ -1,0 +1,80 @@
+<div>
+  <h1 tabindex="-1">Review and export</h1>
+  <p>An AI agent reads the exported file to change your copy of Agentica.</p>
+</div>
+
+<form [formGroup]="data.form" (submit)="submit($event)" novalidate aria-label="Review and export">
+  @if (toFix().length) {
+    <div class="group">
+      <agtc-banner variant="danger" heading="Something is missing">
+        Complete {{ toFixLabel() }} before you export.
+      </agtc-banner>
+      @for (step of toFix(); track step.id) {
+        <div>
+          <agtc-link [step]="step.id">Go to {{ step.label }}</agtc-link>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="group">
+      <dl class="facts">
+        <div>
+          <dt>Design system</dt>
+          <dd>{{ data.systemName() }}, for {{ data.fields().organisation }}</dd>
+        </div>
+        <div>
+          <dt>Decided by</dt>
+          <dd>{{ data.fields().decidedBy }}</dd>
+        </div>
+      </dl>
+      <div><agtc-link step="organization">Edit names</agtc-link></div>
+    </div>
+
+    @for (change of data.changes(); track change.topic) {
+      <div class="group">
+        <div>
+          <h2>{{ change.title }}</h2>
+          <p>{{ change.summary }}.</p>
+        </div>
+        <agtc-input
+          [formControlName]="change.reason"
+          [attr.label]="'Reason for the ' + change.title.toLowerCase() + ' (optional)'"
+          helper-text="Leave it empty and the agent will ask you."
+        ></agtc-input>
+        <div>
+          <agtc-link [step]="change.step">Edit {{ change.title.toLowerCase() }}</agtc-link>
+        </div>
+      </div>
+    } @empty {
+      <div class="group">
+        <p>Nothing to export yet. Everything is still as in Agentica.</p>
+        <div><agtc-link step="typography">Change the typography</agtc-link></div>
+      </div>
+    }
+
+    @if (data.changes().length) {
+      <div class="group">
+        @if (withFonts()) {
+          <p>The zip includes your fonts.</p>
+        }
+        <div><agtc-button type="submit" icon="download">Export file</agtc-button></div>
+        <div role="status">
+          @if (data.exported()) {
+            <agtc-banner variant="success">
+              {{ data.exported() }} is downloaded. Give it to the agent working on your copy of Agentica.
+            </agtc-banner>
+          }
+        </div>
+      </div>
+    }
+  }
+
+  <div class="group">
+    <p class="detail">Starting over erases every choice saved in this browser.</p>
+    <div>
+      <agtc-button variant="critical" confirm-label="Erase everything?" (agtc-confirm)="startOver()">
+        Start over
+      </agtc-button>
+    </div>
+  </div>
+</form>
