@@ -60,7 +60,7 @@ test('starts on Atkinson, with nothing to export', async ({ page }) => {
 
 test('offers three choices and contacts Google only to load a named font', async ({ page }) => {
   const requests = await stubGoogle(page);
-  await expect(page.getByRole('radio')).toHaveCount(3);
+  await expect(page.getByRole('radiogroup', { name: 'Typeface' }).getByRole('radio')).toHaveCount(3);
   await radio(page, 'A Google font').click();
   await field(page, 'Font name').fill('Lexend');
   expect(requests).toEqual([]);
