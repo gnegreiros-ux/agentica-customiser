@@ -27,7 +27,7 @@ The app exports one file, `agentica-custom.md`, for the agent. It holds:
 
 The agent takes the script out with a command that checks its SHA-256. Fonts and logo are not in the file:
 it gives their path on the person's computer and their checksum, and the script copies them. The copy never
-keeps these personal paths. The file weighs about 80 KB, of which 64 KB is the script.
+keeps these personal paths. The file weighs 80 to 90 KB, of which 64 KB is the script.
 
 `apply.mjs` also reads the choices alone, in JSON. From this repository:
 

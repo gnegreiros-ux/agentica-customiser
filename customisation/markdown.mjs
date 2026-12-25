@@ -86,6 +86,10 @@ which checks to run.
   "Proposed" and say that the reason is missing. If no alternative is known, write that none was recorded.
 - Name the ADRs it replaces, and repeat the rules of these ADRs that stay in force: a superseded ADR no longer
   applies.
+- \`mayReplace\`, in the report, lists candidates. Replace an ADR when the new choice contradicts its decision, not
+  when it only cites a former value.
+- A name changed by the prefix needs no deprecation period (ADR-110): nobody uses this copy yet. If the person
+  says that it is already in use, ask.
 - In a replaced ADR, change only the status, as in ADR-081. When it also has a French version, change that
   status too, as in ADR-016. Never delete or rewrite an ADR.
 - In \`decisions/README.md\`, add a line for each new ADR and change the status of the replaced ones. Then update
