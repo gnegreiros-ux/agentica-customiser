@@ -1,0 +1,65 @@
+<div>
+  <h1 tabindex="-1">Name, license and images</h1>
+  <p>
+    Agentica’s code is free to use and change, even for commercial work. Its name, logo and images
+    are not part of that license.
+  </p>
+</div>
+
+<agtc-banner variant="info" heading="Not legal advice">
+  This page sums up Agentica’s license and trademark files. Have a lawyer check them before you
+  distribute your version.
+</agtc-banner>
+
+<section>
+  <h2>Use your own name</h2>
+  <p>
+    You may not distribute a substantially modified version as Agentica, or under a name that could
+    be confused with it. You may use it inside your organization, but a name of your own avoids
+    confusion there too.
+  </p>
+  <p>You may write “based on Agentica”, as long as it does not suggest a partnership.</p>
+</section>
+
+<section>
+  <h2>Keep the license notices</h2>
+  <p>If you distribute your version, the Apache 2.0 license asks you to:</p>
+  <ul>
+    <li>keep the <code>LICENSE</code> file and the notices in <code>NOTICE</code>;</li>
+    <li>say which files you changed;</li>
+    <li>leave the existing copyright line, and add yours next to it.</li>
+  </ul>
+  <p>
+    Update the list of third-party parts in <code>NOTICE</code> if your font, icons or colors
+    changed. Leave both files out of any automatic replacement of the name.
+  </p>
+</section>
+
+<section>
+  <h2>Replace the images</h2>
+  <p>
+    The logo, favicons, social image and illustrations in <code>Brand/</code> belong to Agentica’s
+    brand. Use your own, or none. The exported file gives your logo to the agent, but not the other
+    images.
+  </p>
+</section>
+
+<section>
+  <h2>Change packages and addresses</h2>
+  <ul>
+    <li>
+      <strong>npm packages.</strong> The <code>&#64;agentica-ds</code> scope belongs to Agentica.
+      Choose yours, or a private registry, and set up your own publishing access.
+    </li>
+    <li>
+      <strong>Web address.</strong> Remove or replace <code>CNAME</code> before any deployment: it
+      holds Agentica’s address.
+    </li>
+    <li>
+      <strong>Figma.</strong> Replace the file keys in the rules and scripts, or the agent will look
+      at Agentica’s files.
+    </li>
+  </ul>
+</section>
+
+<app-ask-agent [request]="request" />

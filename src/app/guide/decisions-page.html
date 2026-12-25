@@ -1,0 +1,149 @@
+<div>
+  <h1 tabindex="-1">Write down your decisions</h1>
+  <p>
+    An ADR, or architecture decision record, is a short file that says what was decided, by whom and
+    why. People and agents read it before they change anything, so nobody reopens a settled
+    question.
+  </p>
+</div>
+
+<section>
+  <h2>Does it need an ADR?</h2>
+  <p>Think of the change you want to make, and check what is true.</p>
+  <div class="group" role="group" aria-label="About your change">
+    @for (question of questions; track question.id) {
+      <agtc-checkbox
+        [attr.label]="question.label"
+        (agtc-change)="answer(question.id, $event)"
+      ></agtc-checkbox>
+    }
+  </div>
+  <p role="status">
+    @if (needed()) {
+      <strong>Write an ADR.</strong> The next person will need to know why.
+    } @else if (answered()) {
+      <strong>No ADR for now,</strong> unless your change is in the first list below.
+    } @else {
+      Nothing is checked yet.
+    }
+  </p>
+  <div class="pair">
+    <div class="group">
+      <h3>Always write one for</h3>
+      <ul>
+        <li>a new font, type scale, palette, spacing or density</li>
+        <li>a new component, or a new icon library</li>
+        <li>a new meaning for a semantic token</li>
+        <li>any change to a component token</li>
+        <li>a new governance rule</li>
+        <li>a new automated pipeline or major dependency</li>
+      </ul>
+    </div>
+    <div class="group">
+      <h3>No need for</h3>
+      <ul>
+        <li>a corrected value in an existing token</li>
+        <li>a CSS bug fix</li>
+        <li>a page added to the documentation site</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Write it</h2>
+  <ol>
+    <li>
+      <strong>Number it.</strong> Take the last number in <code>decisions/</code> and add 1. Keep
+      “ADR-” and digits, then a short title: <code>ADR-[number]-short-title.md</code>. The scripts
+      look for that form.
+    </li>
+    <li>
+      <strong>Name a person.</strong> The decision-maker is someone in your organization, never a
+      tool or an agent.
+    </li>
+    <li>
+      <strong>Give the reason.</strong> If you do not have it yet, set the status to “Proposed”
+      until someone does.
+    </li>
+    <li><strong>List it.</strong> Add a line to the index in <code>decisions/README.md</code>.</li>
+  </ol>
+  @if (filled) {
+    <p>The decision-maker below comes from your Organization step.</p>
+  }
+  <agtc-code-block copy-label="Copy template"
+    ><code>{{ template }}</code></agtc-code-block
+  >
+</section>
+
+<section>
+  <h2>Replace one of Agentica’s</h2>
+  <p>
+    You can go against a decision of Agentica. You cannot rewrite it: the old ADR keeps what was
+    known at the time.
+  </p>
+  <ol>
+    <li>Write a new ADR that names the one it replaces.</li>
+    <li>
+      Repeat in it the former rules that stay in force. A superseded ADR no longer applies, not even
+      in part.
+    </li>
+    <li>In the old one, change the status line and nothing else.</li>
+    <li>
+      Rewrite the matching section of <code>.claude/skills/pipelines/adr-conformity.md</code>.
+      Otherwise agents keep enforcing the former decision.
+    </li>
+    <li>Update the rules and guides that quote it.</li>
+  </ol>
+  <div class="pair">
+    <div class="group">
+      <h3>Old ADR, before</h3>
+      <agtc-code-block copy-label="Copy former status"
+        ><code>{{ before }}</code></agtc-code-block
+      >
+    </div>
+    <div class="group">
+      <h3>Old ADR, after</h3>
+      <agtc-code-block copy-label="Copy new status"
+        ><code>{{ after }}</code></agtc-code-block
+      >
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>An example you will probably need</h2>
+  <p>
+    Agentica sends all work to its own GitHub board, which your team cannot use. This ADR replaces
+    that rule. The reasons are made up: write yours.
+  </p>
+  <agtc-code-block copy-label="Copy example"
+    ><code>{{ example }}</code></agtc-code-block
+  >
+</section>
+
+<section>
+  <h2>Set your own threshold</h2>
+  <p>
+    The two lists above come from <code>.claude/skills/pipelines/adr-triggers.md</code>. You can add
+    or remove lines, with an ADR, since it changes a rule. Keep at least fonts, palette, type scale,
+    semantic tokens, components and governance rules.
+  </p>
+  <p>
+    Claude Code and Gemini CLI also show a reminder when a token, guide or component changes. It is
+    set in
+    <code>.claude/settings.json</code> and <code>.gemini/hooks/adr-reminder.js</code>. No automatic
+    check stops a change that lacks its ADR, so the person who approves must look.
+  </p>
+</section>
+
+<section>
+  <h2>If you take updates from Agentica later</h2>
+  <p>
+    Agentica keeps adding ADRs, so an incoming one can have the same number as one of yours. Keep
+    your numbers and give the incoming ADR a new one, in its file name, its title and the index.
+    This was not tried.
+  </p>
+</section>
+
+<app-ask-agent [request]="request" />

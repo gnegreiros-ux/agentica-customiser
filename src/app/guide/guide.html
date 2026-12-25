@@ -1,0 +1,40 @@
+<header>
+  <a class="brand" routerLink="/">
+    <img
+      [src]="theme.value() === 'dark' ? 'assets/logo-color-white.svg' : 'assets/logo-color.svg'"
+      alt=""
+      height="28"
+      width="28"
+    />
+    Customize Agentica
+  </a>
+  <div class="tools">
+    <a class="header-link" routerLink="/">Back to the steps</a>
+    <agtc-segmented
+      label="Theme"
+      [options]="theme.options"
+      [value]="theme.value()"
+      (change)="theme.pick($event)"
+    ></agtc-segmented>
+  </div>
+</header>
+
+<div class="columns">
+  <nav aria-label="Guide">
+    <ul>
+      @for (topic of topics; track topic.link) {
+        <li>
+          <a
+            [routerLink]="topic.link"
+            routerLinkActive="active"
+            [routerLinkActiveOptions]="{ exact: true }"
+            ariaCurrentWhenActive="page"
+          >
+            {{ topic.label }}
+          </a>
+        </li>
+      }
+    </ul>
+  </nav>
+  <main><router-outlet /></main>
+</div>

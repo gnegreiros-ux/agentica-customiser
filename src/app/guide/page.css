@@ -1,0 +1,116 @@
+/* Pages of the guide. */
+:host {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--agtc-semantic-marketing-space-section-breathing);
+}
+
+h1 {
+  outline: none; /* focused by the app on a new page, never by the person */
+  font-size: var(--agtc-semantic-typography-hero-size);
+  line-height: var(--agtc-semantic-typography-hero-line-height);
+  letter-spacing: var(--agtc-semantic-typography-letter-spacing-tight);
+  text-wrap: balance;
+}
+
+section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--agtc-semantic-space-layout-component);
+}
+
+section > * {
+  margin-block: 0;
+}
+
+p,
+ul,
+ol,
+dd {
+  max-width: var(--agtc-semantic-layout-container-intro);
+}
+
+ul,
+ol {
+  display: grid;
+  gap: var(--agtc-semantic-space-component-padding-sm);
+  padding-inline-start: var(--agtc-semantic-space-component-padding-2xl);
+}
+
+strong {
+  font-weight: var(--agtc-semantic-typography-label-bold-weight);
+}
+
+code {
+  overflow-wrap: anywhere;
+  font-family: var(--agtc-semantic-typography-mono-family);
+}
+
+agtc-code-block {
+  margin: 0;
+}
+
+/* These texts are to be read, not only copied: they wrap instead of scrolling sideways. */
+agtc-code-block code {
+  white-space: pre-wrap;
+}
+
+dl {
+  display: grid;
+  gap: var(--agtc-semantic-space-layout-component);
+  margin: 0;
+}
+
+dt {
+  font-weight: var(--agtc-semantic-typography-label-bold-weight);
+}
+
+dd {
+  margin: 0;
+}
+
+.group {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: var(--agtc-semantic-space-component-padding-md);
+}
+
+.group > agtc-code-block {
+  justify-self: stretch;
+}
+
+/* Stages of the work: the moment on the left, what to do on the right. */
+.stages {
+  gap: var(--agtc-semantic-space-layout-section);
+  max-width: none;
+  padding: 0;
+  list-style: none;
+}
+
+.stages li {
+  display: grid;
+  gap: var(--agtc-semantic-space-component-padding-sm);
+  padding-block-start: var(--agtc-semantic-space-layout-component);
+  border-block-start: 1px solid var(--agtc-semantic-color-border-strong);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--agtc-semantic-space-component-padding-sm) var(--agtc-semantic-space-layout-component);
+}
+
+/* Media queries cannot read tokens. */
+@media (min-width: 48em) /* audit-ignore */ {
+  .stages li {
+    grid-template-columns: 1fr 2fr;
+    column-gap: var(--agtc-semantic-space-layout-section);
+  }
+
+  .pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--agtc-semantic-space-layout-section);
+  }
+}

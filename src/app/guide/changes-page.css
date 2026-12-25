@@ -1,0 +1,88 @@
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--agtc-semantic-space-layout-component);
+}
+
+/* Five levels do not fit on a phone: agtc-segmented stays on one line, so it scrolls. */
+.levels {
+  overflow-x: auto;
+  padding: 3px; /* room for the focus ring */
+}
+
+/* Provisional disclosure, on the native element: docs/gaps/disclosure.md */
+details {
+  border-block-end: 1px solid var(--agtc-semantic-color-border-default);
+}
+
+summary {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--agtc-semantic-space-control-gap);
+  padding-block: var(--agtc-semantic-space-component-padding-md);
+  cursor: pointer;
+  list-style: none;
+}
+
+summary::-webkit-details-marker {
+  display: none;
+}
+
+summary:hover .name {
+  text-decoration: underline;
+}
+
+summary:focus-visible {
+  outline: 2.5px solid var(--agtc-semantic-color-border-focus);
+  outline-offset: 2px;
+  border-radius: var(--agtc-semantic-radius-control);
+}
+
+details[open] .chevron {
+  rotate: 90deg;
+}
+
+.level {
+  display: inline-flex;
+  grid-column: 2;
+  align-items: center;
+  gap: var(--agtc-semantic-space-control-gap);
+  color: var(--agtc-semantic-color-text-secondary);
+  font-size: var(--agtc-semantic-typography-label-size);
+}
+
+details dl {
+  padding-block: var(--agtc-semantic-space-component-padding-sm)
+    var(--agtc-semantic-space-layout-section);
+  padding-inline-start: var(--agtc-semantic-space-component-padding-2xl);
+}
+
+details dt {
+  color: var(--agtc-semantic-color-text-secondary);
+  font-size: var(--agtc-semantic-typography-label-size);
+  font-weight: var(--agtc-semantic-typography-label-weight);
+}
+
+details ul {
+  gap: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Media queries cannot read tokens. */
+@media (min-width: 48em) /* audit-ignore */ {
+  summary {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .level {
+    grid-column: 3;
+  }
+
+  details dl > div {
+    display: grid;
+    grid-template-columns: 1fr 3fr;
+    gap: var(--agtc-semantic-space-layout-component);
+  }
+}

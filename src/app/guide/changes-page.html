@@ -1,0 +1,97 @@
+<div>
+  <h1 tabindex="-1">Everything you can change</h1>
+  <p>
+    For each part of Agentica: how far you can go, how to do it, and what it leads to. File names
+    are those of a copy of Agentica.
+  </p>
+</div>
+
+<div class="filters">
+  <agtc-input
+    label="Search"
+    type="search"
+    helper-text="For example: contrast, npm, ADR-021"
+    [ngModel]="search()"
+    (ngModelChange)="search.set($event)"
+  ></agtc-input>
+  <div class="levels">
+    <agtc-segmented
+      label="Level"
+      [options]="filters"
+      [value]="level()"
+      (change)="pick($event)"
+    ></agtc-segmented>
+  </div>
+  <p>
+    <strong role="status">{{ count() }}.</strong>
+    {{ meaning() }}
+  </p>
+</div>
+
+@for (area of areas(); track area.name) {
+  <section>
+    <h2>{{ area.name }}</h2>
+    <div>
+      @for (item of area.items; track item.name) {
+        <!-- Agentica has no disclosure: docs/gaps/disclosure.md -->
+        <details>
+          <summary>
+            <agtc-icon class="chevron" name="chevron-right" size="inline" decorative></agtc-icon>
+            <span class="name">{{ item.name }}</span>
+            <span class="level">
+              <agtc-icon [attr.name]="icons[item.level]" size="inline" decorative></agtc-icon>
+              {{ labels[item.level] }}
+            </span>
+          </summary>
+          <dl>
+            <div>
+              <dt>
+                {{
+                  item.level === 'avoid' || item.level === 'fixed' ? 'What to do instead' : 'How'
+                }}
+              </dt>
+              <dd>{{ item.how }}</dd>
+            </div>
+            <div>
+              <dt>Good to know</dt>
+              <dd>{{ item.watch }}</dd>
+            </div>
+            @if (item.step) {
+              <div>
+                <dt>In this app</dt>
+                <dd>{{ item.step }} step</dd>
+              </div>
+            }
+            @if (item.adrs) {
+              <div>
+                <dt>{{ item.level === 'adr' ? 'ADRs to replace or review' : 'ADRs behind it' }}</dt>
+                <dd>{{ item.adrs.join(', ') }}</dd>
+              </div>
+            }
+            <div>
+              <dt>Files</dt>
+              <dd>
+                <ul>
+                  @for (file of item.files; track file) {
+                    <li>
+                      <code>{{ file }}</code>
+                    </li>
+                  }
+                </ul>
+              </dd>
+            </div>
+            <div>
+              <dt>{{ item.tried ? 'Tried on a copy' : 'Not tried' }}</dt>
+              <dd>{{ item.tried ?? 'Read in Agentica’s files only.' }}</dd>
+            </div>
+          </dl>
+        </details>
+      }
+    </div>
+  </section>
+} @empty {
+  <div class="group">
+    <p>Nothing matches your search at this level.</p>
+    <agtc-button variant="secondary" (click)="reset()">Show every part</agtc-button>
+  </div>
+}

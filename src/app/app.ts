@@ -1,13 +1,24 @@
 import {
+  afterNextRender,
   ApplicationConfig,
   Component,
   inject,
+  Injector,
   provideBrowserGlobalErrorListeners,
   Type,
 } from '@angular/core';
 // Other components draw their icons with agtc-icon but do not register it.
 import '@agentica-ds/components/agtc-icon';
-import { CanActivateFn, provideRouter, Router, RouterOutlet, Routes } from '@angular/router';
+import {
+  CanActivateFn,
+  NavigationEnd,
+  provideRouter,
+  Router,
+  RouterOutlet,
+  Routes,
+} from '@angular/router';
+import { filter, skip } from 'rxjs';
+import { TOPICS } from './guide/topics';
 import { Customisation } from './steps/customisation';
 import { positionOf, STEP_LIST, stepAt, StepId } from './steps/steps';
 
@@ -32,6 +43,19 @@ const PAGES: Partial<Record<StepId, () => Promise<Type<unknown>>>> = {
 const routes: Routes = [
   { path: 'preview', loadComponent: () => import('./preview/preview-page').then((m) => m.PreviewPage) },
   {
+    path: 'guide',
+    loadComponent: () => import('./guide/guide').then((m) => m.Guide),
+    children: [
+      ...TOPICS.map(({ path, label, page }) => ({
+        path,
+        pathMatch: 'full' as const,
+        title: `${label} - Guide - Customize Agentica`,
+        loadComponent: page,
+      })),
+      { path: '**', redirectTo: '' },
+    ],
+  },
+  {
     path: '',
     loadComponent: () => import('./steps/shell').then((m) => m.Shell),
     children: [
@@ -51,4 +75,23 @@ export const appConfig: ApplicationConfig = {
 };
 
 @Component({ selector: 'app-root', imports: [RouterOutlet], template: '<router-outlet />' })
-export class App {}
+export class App {
+  constructor() {
+    const injector = inject(Injector);
+    // A new page starts at its title, also for the keyboard and screen readers. Not on arrival.
+    inject(Router)
+      .events.pipe(
+        filter((event) => event instanceof NavigationEnd),
+        skip(1),
+      )
+      .subscribe(() =>
+        afterNextRender(
+          () => {
+            scrollTo({ top: 0, behavior: 'instant' });
+            document.querySelector<HTMLElement>('main h1')?.focus({ preventScroll: true });
+          },
+          { injector },
+        ),
+      );
+  }
+}

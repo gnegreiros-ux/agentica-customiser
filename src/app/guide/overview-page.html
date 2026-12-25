@@ -1,0 +1,86 @@
+<div>
+  <h1 tabindex="-1">Customize the rest of Agentica</h1>
+  <p>
+    The six steps set your name, typography, colors and token names. This guide covers what they
+    leave out: how your team decides, what AI agents may do, and what to settle before you share the
+    system.
+  </p>
+</div>
+
+<section>
+  <h2>What to do, and when</h2>
+  <ol class="stages">
+    <li>
+      <h3>Before the agent starts</h3>
+      <div class="group">
+        <p>
+          Put your copy in its own repository, protect its main branch, and name the people who
+          approve changes. The protection does not come with the copy.
+        </p>
+        <agtc-link to="/guide/rules">Governance rules</agtc-link>
+      </div>
+    </li>
+    <li>
+      <h3>Phase 1: the design system</h3>
+      <div class="group">
+        <p>
+          The agent applies your exported file and writes one decision record, or ADR, for each
+          choice. Give it the reasons you left empty, then read what it wrote.
+        </p>
+        <agtc-link to="/guide/decisions">Decisions (ADRs)</agtc-link>
+      </div>
+    </li>
+    <li>
+      <h3>Once phase 1 is approved</h3>
+      <div class="group">
+        <p>
+          Adapt the rules that only fit Agentica, such as its work board and its support policy.
+          Then brief your agents, so that they follow your decisions and not the former ones.
+        </p>
+        <div class="links">
+          <agtc-link to="/guide/rules">Governance rules</agtc-link>
+          <agtc-link to="/guide/agents">AI agents</agtc-link>
+        </div>
+      </div>
+    </li>
+    <li>
+      <h3>Phase 2: the documentation site</h3>
+      <div class="group">
+        <p>
+          This phase is optional. The agent asks whether you want a site before it starts.
+          Agentica’s images are never reused.
+        </p>
+      </div>
+    </li>
+    <li>
+      <h3>Before you share it outside</h3>
+      <div class="group">
+        <p>Check the name, the license notices, the images and the package names.</p>
+        <agtc-link to="/guide/license">Name and license</agtc-link>
+      </div>
+    </li>
+  </ol>
+</section>
+
+<section>
+  <h2>How far you can go</h2>
+  <p>Each part of Agentica has one of four levels.</p>
+  <dl>
+    @for (level of levels; track level.id) {
+      <div>
+        <dt>{{ level.label }}: {{ level.count }} parts</dt>
+        <dd>{{ level.meaning }}</dd>
+      </div>
+    }
+  </dl>
+  <agtc-link to="/guide/changes">Everything you can change</agtc-link>
+</section>
+
+<section>
+  <h2>How reliable this guide is</h2>
+  <p>
+    It was written from Agentica’s files as they were on December 24, 2026. Some of it was also
+    tried on a copy: the list of parts says which, and what happened. The rest was only read. If
+    your copy says something else, trust your copy.
+  </p>
+</section>
