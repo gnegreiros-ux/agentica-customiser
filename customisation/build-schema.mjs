@@ -48,7 +48,7 @@ const schema = {
     naming: obj({
       prefix: { type: 'string', pattern: '^[a-z][a-z0-9]{1,11}$', description: 'Replaces "agtc" in --agtc-*. Custom element tags (<agtc-button>) do not change.' },
       aliases: obj({
-        structure: { enum: STRUCTURES, description: 'cti (category, type, item): --acme-color-background-page, --acme-color-background-button-primary-hover. bem (block, element, modifier): --acme-color-background-page, --acme-button-background-primary-hover. functional (practical use): --acme-page-background-color, --acme-button-primary-color-background-hover. concept (concept before property): --acme-color-page-background, --acme-button-color-background-primary-hover. Rules in naming.mjs.' },
+        structure: { enum: STRUCTURES, description: 'Orders given by Nathan Curtis, rules in naming.mjs. property-first: --acme-color-background-page, --acme-button-color-background-primary-hover. concept-first: --acme-color-page-background, --acme-button-color-background-primary-hover. readable: --acme-page-background-color, --acme-button-background-color-primary-hover.' },
         custom: {
           type: 'object', propertyNames: { pattern: '^[a-z][a-zA-Z0-9]*(-[a-zA-Z0-9]+)*$' },
           additionalProperties: { enum: [...semantic.map(x => `semantic.${x.key}`), ...component.map(x => `component.${x.key}`)] },

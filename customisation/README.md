@@ -31,18 +31,17 @@ color, and the name and logo to replace.
 - **Names: a prefix, plus optional aliases.** Components keep reading the original names, so overriding
   an alias changes nothing. Renaming everything was tried on a copy: the build passed, but the site kept
   about 1,000 former names.
-- **Four structures for the aliases.** C-T-I, BEM and Functional come from Romina Kavcic's
-  [naming playbook](https://thedesignsystem.guide/design-tokens-naming-playbook). Concept first comes from
-  Nathan Curtis, [Naming tokens in design systems](https://medium.com/eightshapes-llc/naming-tokens-in-design-systems-9e86c7444676). The rules are in `naming.mjs`. C-T-I and BEM give the same semantic names, as in the
-  playbook, and only differ on component tokens.
+- **Three structures for the aliases**, the orders given by Nathan Curtis in
+  [Naming tokens in design systems](https://medium.com/eightshapes-llc/naming-tokens-in-design-systems-9e86c7444676).
+  None is better than the others. The rules are in `naming.mjs`. A component token has no concept, so
+  property-first and concept-first only differ on semantic colors.
 
   | Structure | Semantic token | Component token |
   | --- | --- | --- |
   | Agentica | `semantic-color-background-page` | `component-button-primary-background-hover` |
-  | C-T-I | `color-background-page` | `color-background-button-primary-hover` |
-  | BEM | `color-background-page` | `button-background-primary-hover` |
-  | Functional | `page-background-color` | `button-primary-color-background-hover` |
+  | Property first | `color-background-page` | `button-color-background-primary-hover` |
   | Concept first | `color-page-background` | `button-color-background-primary-hover` |
+  | Readable | `page-background-color` | `button-background-color-primary-hover` |
 
 - **New ADRs follow the last one of the copy.** The file carries the instructions for the agent
   (`agent-instructions.json`), and the report gives the last number. If the copy later takes updates from
