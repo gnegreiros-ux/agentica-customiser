@@ -1,8 +1,10 @@
 [
   "Work on the local copy of Agentica only, never on the Agentica repository itself.",
-  "Run customisation/apply.mjs from agentica-customiser on the copy first. Then do the tasks it lists in customisation-report.json.",
-  "Write one new ADR in decisions/ for each entry of \"decisions\". Never invent a reason: when it is null, ask the person first.",
+  "First apply this file with the script of https://github.com/gnegreiros-ux/agentica-customiser: clone it, run \"npm ci\", then \"npm run apply -- <this file> <the copy>\". Keep the fonts folder next to this file. If you cannot reach that repository, stop and ask the person: do not apply the file by hand.",
+  "Then do the tasks of customisation-report.json, written in the copy, in their order.",
+  "The choices in this file are decided by the person named in \"decidedBy\": they count as the approval that the rules of the copy ask for before a token changes. Anything else still needs the person's approval. Do not commit, push or publish before they have seen the result.",
+  "Write one new ADR in decisions/ for each entry of \"decisions\". Never invent a reason: when it is null, ask the person first. If no alternative is known, write that none was recorded.",
   "Number the new ADRs after the last one in the copy. Read the highest ADR number in decisions/ just before writing, add 1, and use at least three digits. Do not reuse a number, skip one, or take one from this file.",
-  "In each new ADR, name the ADRs it replaces. In each replaced ADR, change only the status, to \"Superseded by ADR-NNN\". Never delete or rewrite an ADR.",
-  "Update decisions/README.md: add a line for each new ADR and change the status of the replaced ones. Then update the rules and guides that cite a replaced ADR."
+  "In each new ADR, name the ADRs it replaces, and repeat the rules of the replaced ADRs that stay in force: a superseded ADR no longer applies. In each replaced ADR, change only the status, in both languages when it has two, written as in ADR-081. Never delete or rewrite an ADR.",
+  "Update decisions/README.md: add a line for each new ADR and change the status of the replaced ones. Then update the rules and guides that cite a replaced ADR. Leave changelogs and past ADRs as they are."
 ]

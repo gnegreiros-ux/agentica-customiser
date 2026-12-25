@@ -51,18 +51,18 @@ test('changes one shade, shows the gap, corrects it and goes back to the automat
   page,
 }) => {
   await openRoles(page);
-  await expect(page.getByText('All 122 color pairs meet WCAG AA')).toBeVisible();
+  await expect(page.getByText('All 124 color pairs meet WCAG AA')).toBeVisible();
   const automatic = await token(page, 'semantic-color-action-primary');
   await row(page, 'Action primary').click();
   await pick(page, 'Action primary, light', '400');
   await expect(combobox(page, 'Action primary, light')).toHaveValue('400');
-  await expect(page.getByText('1 of 122 color pairs is below WCAG AA.')).toBeVisible();
+  await expect(page.getByText('1 of 124 color pairs is below WCAG AA.')).toBeVisible();
   await expect(row(page, 'Action primary')).toContainText('Below AA in light. Set by you.');
   await expect.poll(() => token(page, 'semantic-color-action-primary')).toBe('#7c86ff');
 
   await button(page, 'Use 500 for action primary').click();
   await expect(page.getByRole('heading', { name: 'Check the contrast' })).toBeFocused();
-  await expect(page.getByText('All 122 color pairs meet WCAG AA')).toBeVisible();
+  await expect(page.getByText('All 124 color pairs meet WCAG AA')).toBeVisible();
   await button(page, 'Use the automatic shade').click();
   await expect(row(page, 'Action primary')).toBeFocused();
   await expect(row(page, 'Action primary')).not.toContainText('Set by you');
@@ -84,7 +84,7 @@ test('exports a kept gap and a component exception, and applies them', async ({ 
   await expect(row(page, 'Action primary')).toContainText('Set by you');
   await expect(page.getByRole('switch', { name: 'Customize by component' })).toBeChecked();
   await review(page);
-  await expect(page.getByText('1 of 122 color pairs is below WCAG AA.')).toBeVisible();
+  await expect(page.getByText('1 of 124 color pairs is below WCAG AA.')).toBeVisible();
   const { custom } = await exported(page);
   expect(custom.colors.semantic['color.action.primary'].light).toBe(
     '{primitive.color.tailwindindigo.400}',

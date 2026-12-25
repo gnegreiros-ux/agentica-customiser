@@ -21,7 +21,8 @@ npm run apply -- my-brand.json my-copy
 cd my-copy && npm install && npm run tokens && node site/build.js
 ```
 
-An invalid file changes nothing. Then the agent reads `customisation-report.json` in the copy: it lists
+An invalid file changes nothing. The script keeps the file in the copy, as `agentica-custom.json`: the
+color test of the copy compares the palettes with it. Then the agent reads `customisation-report.json` in the copy: it lists
 what the script does not settle, such as the ADRs to write, the descriptions that still name the former
 color, and the name and logo to replace.
 
@@ -48,6 +49,8 @@ color, and the name and logo to replace.
   Agentica, both can use the same number: the incoming ADR must then be renumbered.
 - **Low contrast does not block.** It is reported and the person decides. The accessibility checks of the
   copy then fail on those pairs.
+- **The file is the approval.** The rules of Agentica ask for a person's approval before a token changes.
+  The choices of the file carry it, through `decidedBy`. Anything else still needs the person.
 - **No reason, no ADR.** When a choice has no reason, the agent asks for it.
 
 ## After updating @agentica-ds/tokens

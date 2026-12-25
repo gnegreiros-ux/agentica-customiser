@@ -8,7 +8,7 @@
     ["color.text.on-danger", ["color.feedback.danger"]],
     ["color.text.on-dark", ["color.background.inverse", "color.background.inverse-raised"]],
     ["color.text.on-dark-secondary", ["color.background.inverse", "color.background.inverse-raised"]],
-    ["color.text.on-code", ["color.background.code"]],
+    ["color.text.on-code", ["color.background.code", "color.background.code-raised"]],
     ["color.text.on-code-muted", ["color.background.code"]],
     ["color.text.on-code-strong", ["color.background.code-raised"]],
     ["color.action.primary-text", ["color.background.page", "color.background.surface", "color.background.subtle"]],

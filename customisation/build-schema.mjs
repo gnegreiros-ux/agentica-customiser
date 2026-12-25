@@ -30,12 +30,12 @@ const steps = (group, valueRef) => obj(Object.fromEntries(
 
 const schema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
-  $id: 'https://agentica.design/schemas/customisation/1.1.0.json',
+  $id: 'https://agentica.design/schemas/customisation/1.2.0.json',
   title: 'Agentica customisation file',
   description: `Choices made by an organisation to customise a local copy of Agentica. Generated from @agentica-ds/tokens ${tokensVersion}. Whatever is absent keeps the Agentica value.`,
   ...obj({
     $schema: { type: 'string' },
-    schemaVersion: { const: '1.1.0' },
+    schemaVersion: { const: '1.2.0' },
     agentica: obj({
       tokensHash: { const: hash, description: 'Fingerprint of the token files this schema was generated from. Other tokens need a regenerated schema.' },
       tokensVersion: { const: tokensVersion },

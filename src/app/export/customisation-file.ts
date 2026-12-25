@@ -10,7 +10,7 @@ import { FontChoice, WEIGHTS } from '../font/font-choice';
 // PROPOSED FORMAT, not approved yet. Everything that knows the shape of the exported file is in
 // this module. The tests validate the result against customisation/agentica-custom.schema.json.
 // AGENTICA is generated with that schema: run `npm run schema` after updating @agentica-ds/tokens.
-const SCHEMA_VERSION = '1.1.0';
+const SCHEMA_VERSION = '1.2.0';
 
 export const JSON_NAME = 'agentica-custom.json';
 export const ZIP_NAME = 'agentica-custom.zip';

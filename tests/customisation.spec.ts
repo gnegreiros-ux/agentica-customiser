@@ -114,6 +114,18 @@ test.describe('applying a file', () => {
     expect(agentTasks.map((t: { task: string }) => t.task)).toEqual(
       expect.arrayContaining(['adr', 'replace-radix-rule', 'rename-system']),
     );
+    expect(agentTasks.at(-1).task).toBe('verify');
+
+    // The tests of the copy compare its palettes with this file.
+    expect(JSON.parse(read(copy, 'agentica-custom.json')).colors.palettes).toHaveProperty('mulberry');
+    // Sass variables and Tailwind names carry the prefix too.
+    const build = read(copy, 'style-dictionary/build.cjs');
+    expect(build).toContain('$kelp-${m3Role}-palette');
+    expect(build).toContain("'kelp-' + t.path");
+    // Enough to change the site gradients, and nothing that is not text.
+    const mentions = agentTasks.find((t: { task: string }) => t.task === 'review-old-palette-mentions');
+    expect(mentions.replacedSteps['color.teal.11']).toContain('color.mulberry.600');
+    expect(mentions.files.filter((f: string) => f.endsWith('.png'))).toEqual([]);
 
     expect(node('customisation/apply.mjs', EXAMPLE, copy).stderr).toContain('a file was already applied');
   });

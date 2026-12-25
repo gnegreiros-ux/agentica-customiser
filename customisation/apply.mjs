@@ -53,6 +53,16 @@ const at = (node, dotted) => dotted.split('.').reduce((n, k) => n?.[k], node);
 const allPrimitives = { primitive: { ...t.primitives.primitive, ...t['primitives.dark'].primitive } };
 
 const { palettes = {}, semantic = {}, retired = [], themeRoles = {} } = custom.colors ?? {};
+// Former step → new step, for the files that name a primitive directly, such as the site gradients.
+const replacedSteps = {};
+for (const [name, modes] of Object.entries(semantic)) {
+  const light = at(t.semantic.semantic, name).$value;
+  const former = { light, dark: at(t['semantic.dark'].semantic, name)?.$value ?? light };
+  for (const mode of ['light', 'dark']) {
+    const [from, to] = [former[mode], modes[mode]].map(ref => ref.slice('{primitive.'.length, -1));
+    if (from !== to && !replacedSteps[from]?.includes(to)) (replacedSteps[from] ??= []).push(to);
+  }
+}
 for (const [name, p] of Object.entries(palettes)) {
   const origin = [p.source.name, p.source.version, p.source.scale].filter(Boolean).join(' ');
   const scale = values => Object.fromEntries(Object.entries(values).map(([step, hex]) =>
@@ -213,7 +223,10 @@ if (prefix !== 'agtc') {
     'framework-examples', 'guidelines', 'governance', '.claude', '.agents', 'style-dictionary', 'tokens', 'VERSIONING.md'], { encoding: 'utf8' })
     .split('\n').filter(f => /\.(js|cjs|mjs|ts|json|css|scss|html|md)$/.test(f) && !/CHANGELOG/.test(f));
   for (const f of files) if (edit(f, s => s.replaceAll('--agtc-', `--${prefix}-`))) renamed++;
-  edit('style-dictionary/build.cjs', s => s.replaceAll("prefix: 'agtc'", `prefix: '${prefix}'`));
+  // The Sass variables and the Tailwind names carry the prefix too.
+  edit('style-dictionary/build.cjs', s => s.replaceAll("prefix: 'agtc'", `prefix: '${prefix}'`)
+    .replaceAll('$agtc-', () => `$${prefix}-`).replace("'agtc-' + t.path", `'${prefix}-' + t.path`));
+  edit('site/build.js', s => s.replaceAll('$agtc-', () => `$${prefix}-`));
   edit('style-dictionary/config.json', s => s.replaceAll('"prefix": "agtc"', `"prefix": "${prefix}"`));
 }
 
@@ -231,36 +244,49 @@ fs.copyFileSync(\`\${__dirname}/aliases.css\`, 'dist/tokens/css/aliases.css');
   edit('packages/tokens/package.json', s => s.replace('"./css/dark": "./css/dark.css",', '"./css/dark": "./css/dark.css",\n    "./css/aliases": "./css/aliases.css",'));
 }
 
+// Kept in the copy: its tests compare the palettes with this file.
+fs.writeFileSync(inRoot('agentica-custom.json'), JSON.stringify(custom, null, 2) + '\n');
+
 // 5. What is left to the agent
-const grep = (pattern, ...paths) => { try { return execFileSync('git', ['-C', root, 'grep', '-l', '-i', '-E', pattern, '--', ...paths], { encoding: 'utf8' }).trim().split('\n'); } catch { return []; } };
-const notHistory = [':!dist', ':!site/dist', ':!decisions', ':!**/CHANGELOG.md', ':!tests/visual/snapshots', ':!package-lock.json'];
+const grep = (pattern, ...paths) => { try { return execFileSync('git', ['-C', root, 'grep', '-l', '-I', '-i', '-E', pattern, '--', ...paths], { encoding: 'utf8' }).trim().split('\n'); } catch { return []; } };
+const notHistory = [':!dist', ':!site/dist', ':!decisions', ':!**/CHANGELOG.md', ':!tests/visual/snapshots', ':!package-lock.json', ':!agentica-custom.json', ':!customisation-report.json'];
 const agentTasks = [];
 const adrId = n => `ADR-${String(n).padStart(3, '0')}`;
 const lastAdr = Math.max(...adrs);
 // Agentica's ADRs behind each topic. The agent checks them: a choice may leave one in force.
 const mayReplace = {
-  colors: ['ADR-008', 'ADR-112', 'ADR-113', 'ADR-114'], typeScale: ['ADR-023', 'ADR-067', 'ADR-068'],
+  colors: ['ADR-008', 'ADR-024', 'ADR-112', 'ADR-113', 'ADR-114'], typeScale: ['ADR-023'],
   fonts: [...(custom.fonts?.base ? ['ADR-021'] : []), ...(custom.fonts?.mono ? ['ADR-028'] : [])],
 };
+const unexplained = custom.decisions.filter(d => !d.reason).map(d => d.topic);
+if (unexplained.length) agentTasks.push({ task: 'ask-reason', why: 'No reason given: ask for it before writing the ADR.', topics: unexplained });
 agentTasks.push({
   task: 'adr', why: 'One ADR per decision, numbered after the last one of this copy. Read that number again just before writing. Never invent a reason.',
   instructions: custom.agentInstructions, lastAdr: adrId(lastAdr), nextAdr: adrId(lastAdr + 1),
   input: custom.decisions.map(d => ({ ...d, mayReplace: mayReplace[d.topic] ?? [] })),
 });
 if (Object.keys(palettes).length) {
-  agentTasks.push({ task: 'replace-radix-rule', why: "ADR-114 only accepts Radix: a local ADR replaces it, and the test compares with the palettes of the file.", files: ['decisions/ADR-114-all-colors-from-radix.md', 'governance/rules/tokens-system.md', 'tests/governance/tokens-radix-exact-values.spec.js'] });
+  agentTasks.push({ task: 'replace-radix-rule', why: 'ADR-114 only accepts Radix: a local ADR replaces it. In the test, compare the new palettes with agentica-custom.json, at the root of the copy, and the families left with Radix.', files: ['decisions/ADR-114-all-colors-from-radix.md', 'governance/rules/tokens-system.md', 'tests/governance/tokens-radix-exact-values.spec.js'] });
 }
-const stale = Object.keys(semantic).filter(n => /teal|crimson|bronze|slate|radix|\d:1/i.test(JSON.stringify([at(t.semantic.semantic, n).$description, at(t.semantic.semantic, n).$intent, at(t.semantic.semantic, n).$extensions])));
-if (stale.length) agentTasks.push({ task: 'rewrite-token-descriptions', why: "These descriptions still name the former color or contrast, and agents read them.", tokens: stale });
-if (retired.length) agentTasks.push({ task: 'review-old-palette-mentions', why: 'Files that name a retired family (site gradients, guides).', files: grep(`\\b(${retired.join('|')})\\b`, '.', ':!tokens', ...notHistory) });
-if (fonts.base || fonts.mono) agentTasks.push({ task: 'review-old-font-mentions', why: "Files that still name the former font.", files: grep('Atkinson', '.', ...notHistory) });
+const staleIn = file => Object.keys(semantic).filter(n => {
+  const { $description, $intent, $extensions } = at(t[file].semantic, n) ?? {};
+  return /teal|crimson|bronze|slate|grass|radix|\d:1/i.test(JSON.stringify([$description, $intent, $extensions]));
+});
+const stale = staleIn('semantic');
+const staleDark = staleIn('semantic.dark');
+if (stale.length || staleDark.length) agentTasks.push({ task: 'rewrite-token-descriptions', why: 'These descriptions still name the former color or contrast, and agents read them. Take the ratios from "contrasts" in this report, or measure them.', tokens: { 'tokens/semantic.json': stale, 'tokens/semantic.dark.json': staleDark } });
+if (retired.length) agentTasks.push({ task: 'review-old-palette-mentions', why: 'Files that name a retired family (site gradients, guides). Some only use an ordinary word such as "red": skip them. replacedSteps gives the new step of each former one; for a step it leaves out, take the closest lightness in the same family. Keep the retired families in the token files: deleting a token needs a person.', replacedSteps, files: grep(`\\b(${retired.join('|')})\\b`, '.', ':!tokens', ...notHistory) });
+if (fonts.base || fonts.mono) agentTasks.push({ task: 'review-old-font-mentions', why: `Files that still name the former font.${fonts.base && !fonts.mono ? ' Atkinson Hyperlegible Mono is still the code font: leave it.' : ''}`, files: grep('Atkinson', '.', ...notHistory) });
 if (ownFonts.length) agentTasks.push({ task: 'load-own-fonts', why: "fonts/fonts.css is written, but the site, Storybook and the packages do not load it yet.", files: ['fonts/fonts.css', 'site/build.js', '.storybook/preview-head.html', 'packages/tokens/package.json'] });
-const unexplained = custom.decisions.filter(d => !d.reason).map(d => d.topic);
-if (unexplained.length) agentTasks.push({ task: 'ask-reason', why: "No reason given: ask for it before writing the ADR.", topics: unexplained });
 if (lowContrast.length) agentTasks.push({ task: 'record-low-contrast', why: 'The organisation kept these colors knowingly. Do not change them: record the gap with WCAG 2.2 AA in the colors ADR. The axe and quality gates of the copy may fail on these pairs.', pairs: lowContrast });
 const emptyThemes = usedRoles.filter(([, p]) => !Object.keys(t.primitives.primitive.color[p] ?? {}).some(k => /^([1-9]|1[0-2])$/.test(k)));
 if (emptyThemes.length) agentTasks.push({ task: 'map-material-theme', why: "The Angular Material theme expects steps 1 to 12: these palettes come out empty, with no build error.", files: ['style-dictionary/build.cjs'], roles: Object.fromEntries(emptyThemes) });
-agentTasks.push({ task: 'replace-analytics', why: 'The analytics identifiers belong to Agentica. They stay inactive on any host other than agentica.design. Remove them, or use the identifiers and host of the organisation.', files: ['site/build.js'] });
-agentTasks.push({ task: 'rename-system', why: `TRADEMARK.md: a modified fork that is distributed keeps neither the name nor the logo. New name: ${custom.organisation.systemName}.`, files: ['Brand/', 'README.md', 'DESIGN.md', 'package.json'] });
+agentTasks.push({ task: 'replace-analytics', why: 'The analytics identifiers belong to Agentica. They stay inactive on any host other than agentica.design, so they can wait. Ask the person for theirs. Change the constants, the container and the test together: emptying the constants alone breaks the test.', files: ['site/build.js', 'site/analytics/gtm-container.json', 'tests/functional/audience-measurement.spec.js'] });
+agentTasks.push({ task: 'rename-system', why: `TRADEMARK.md: a modified fork that is distributed keeps neither the name nor the logo. New name: ${custom.organisation.systemName}. The file holds no logo: ask the person for one. Keep LICENSE, NOTICE, TRADEMARK.md and the attribution to Agentica.`, files: ['Brand/', ...grep('agentica', '.', ':!LICENSE', ':!NOTICE', ':!TRADEMARK.md', ':!Brand', ':!**/package-lock.json', ...notHistory)] });
+agentTasks.push({
+  task: 'verify', why: 'Last task. Run these in the copy and report every failure to the person, without skipping or relaxing a check. Then show them the site.',
+  commands: ['npm install', 'npm run tokens', 'node site/build.js', 'npx playwright install chromium', 'npm test', 'npx playwright test tests/governance tests/functional --project=chromium'],
+  expectedFailures: lowContrast.length ? ['axe, on the pairs listed in record-low-contrast'] : [],
+});
 fs.writeFileSync(inRoot('customisation-report.json'), JSON.stringify({ source: path.basename(file), tokensHash: hash, renamedFiles: renamed, aliases: aliases.size, warnings, contrasts, agentTasks }, null, 2) + '\n');
 console.log(`✓ Applied · ${renamed} files renamed · ${aliases.size} aliases · ${agentTasks.length} tasks for the agent (customisation-report.json)`);
