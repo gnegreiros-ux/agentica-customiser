@@ -581,7 +581,7 @@ export const AREAS: readonly Area[] = [
       {
         name: 'npm packages',
         level: 'free',
-        how: 'Choose your own scope or a private registry, and set up your own publishing access.',
+        how: 'Keep the files in your repository, or publish packages: choose your own scope or a private registry, and set up your own access.',
         watch: 'The imports in your products change.',
         files: [
           'package.json',
@@ -593,7 +593,7 @@ export const AREAS: readonly Area[] = [
       {
         name: 'Documentation site and Storybook',
         level: 'free',
-        how: 'Decide whether you want a site. If so, use your own address, words and images.',
+        how: 'Decide whether you want a site, and whether to host it or keep it in your repository. Use your own words and images.',
         watch:
           'Remove or replace CNAME before any deployment. Without the site, the accessibility check must run elsewhere, such as on Storybook.',
         files: ['site/', 'CNAME', '.storybook/', 'README.md'],

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildMarkdown, readMarkdown } from '../customisation/markdown.mjs';
@@ -77,7 +77,7 @@ test.describe('applying a file', () => {
   // What the script reads and writes, as a git repository: it lists files with git.
   function copyOfAgentica(): string {
     const copy = join(dir, 'copy');
-    for (const path of ['decisions', 'tokens', 'components', 'style-dictionary', '.storybook', 'packages/tokens/package.json', 'site/build.js', 'Brand']) {
+    for (const path of ['decisions', 'tokens', 'components', 'style-dictionary', '.storybook', 'packages/tokens/package.json', 'site/build.js', 'Brand', '.github/workflows']) {
       cpSync(join(AGENTICA!, path), join(copy, path), { recursive: true });
     }
     spawnSync('git', ['init', '-q', copy]);
@@ -209,8 +209,13 @@ test.describe('applying a file', () => {
 
   test('keeps the documentation site for a second phase', () => {
     const copy = copyOfAgentica();
+    cpSync(join(AGENTICA!, 'site/dist'), join(copy, 'site/dist'), { recursive: true, filter: (path) => !/\.\w+$/.test(path) || path.endsWith('.html') });
+    spawnSync('git', ['-C', copy, 'add', '-A']);
     expect(node('customisation/apply.mjs', EXAMPLE, copy).status).toBe(0);
     const { phase1, phase2 } = JSON.parse(read(copy, 'customisation-report.json'));
+    // Every page of the site is described: a new one in Agentica needs its line in apply.mjs.
+    expect(Object.keys(phase2.pages)).toContain('get-started.html');
+    expect(Object.values(phase2.pages)).not.toContain('open it to describe it');
     const siteInPhase1 = phase1.tasks.flatMap((t: { files?: string[]; commands?: string[] }) => [...(t.files ?? []), ...(t.commands ?? [])]);
     expect(siteInPhase1.filter((text: string) => text.includes('site/'))).toEqual([]);
     expect(phase1.tasks.map((t: { task: string }) => t.task)).not.toContain('replace-analytics');
@@ -226,6 +231,25 @@ test.describe('applying a file', () => {
     expect(checkImages().status).toBe(0);
     cpSync(join(copy, 'Brand/illustrations/IMG-SITE.png'), join(dist, 'home.png'));
     expect(checkImages()).toMatchObject({ status: 1, stderr: 'Image of Agentica: site/dist/img/home.png\n' });
+  });
+
+  test('publishes nothing by itself, and asks before', () => {
+    const copy = copyOfAgentica();
+    const triggers = (name: string) => read(copy, `.github/workflows/${name}`).match(/^on:\n(?: .*\n|\n(?= ))+/m)![0].match(/^ {2}\w+/gm)!.map((t) => t.trim());
+    const tests = triggers('playwright.yml');
+    expect(node('customisation/apply.mjs', EXAMPLE, copy).status).toBe(0);
+    for (const name of ['deploy-site.yml', 'site-dist-autoheal.yml', 'release.yml']) expect(triggers(name), name).toEqual(['workflow_dispatch']);
+    expect(triggers('playwright.yml')).toEqual(tests);
+    expect(read(copy, '.github/workflows/playwright.yml')).toContain("if: always() && github.event_name == 'workflow_dispatch' &&");
+
+    // A workflow that writes or publishes when main changes, and that apply.mjs does not know yet.
+    const automatic = readdirSync(join(copy, '.github/workflows')).filter((name) => triggers(name).some((t) => t === 'push' || t === 'schedule') && /git push|npm publish|changeset publish|gh-pages/.test(read(copy, `.github/workflows/${name}`)));
+    expect(automatic).toEqual(['playwright.yml']);
+
+    const { publishing, warnings } = JSON.parse(read(copy, 'customisation-report.json'));
+    expect(Object.keys(publishing.turnedOff.workflows)).toHaveLength(4);
+    expect(warnings.join()).not.toContain('was not turned off');
+    expect(publishing.questions.join()).toMatch(/commit.*npm packages.*host/s);
   });
 
   test('customizes a copy that has no documentation site', () => {

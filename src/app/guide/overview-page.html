@@ -15,8 +15,9 @@
       <div class="group">
         <p>
           Put your copy in its own repository, protect its main branch, and name the people who
-          approve changes. The protection does not come with the copy. Turn off the workflows that
-          publish or commit first.
+          approve changes. The protection does not come with the copy. Do not push to
+          <code>main</code> until the agent has applied your file: Agentica’s workflows would
+          publish and commit by themselves. The file turns them off.
         </p>
         <agtc-link to="/guide/rules">Governance rules</agtc-link>
       </div>
@@ -50,6 +51,16 @@
         <p>
           This phase is optional. The agent asks whether you want a site before it starts.
           Agentica’s images are never reused.
+        </p>
+      </div>
+    </li>
+    <li>
+      <h3>Decide where it goes</h3>
+      <div class="group">
+        <p>
+          By default, everything stays in your repository and nothing is published. Before it
+          commits anything, the agent asks whether you want npm packages, a hosted site, both or
+          neither. If you do, you connect your own accounts.
         </p>
       </div>
     </li>
