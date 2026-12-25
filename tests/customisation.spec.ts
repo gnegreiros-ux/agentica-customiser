@@ -249,6 +249,7 @@ test.describe('applying a file', () => {
     const { publishing, warnings } = JSON.parse(read(copy, 'customisation-report.json'));
     expect(Object.keys(publishing.turnedOff.workflows)).toHaveLength(4);
     expect(warnings.join()).not.toContain('was not turned off');
+    expect(publishing.beforeFirstPush.join()).toContain('git remote');
     expect(publishing.questions.join()).toMatch(/commit.*npm packages.*host/s);
   });
 
