@@ -27,7 +27,8 @@ This file is for an AI agent. It turns a local copy of the Agentica design syste
 It holds everything: the instructions, the choices, and a script that applies them.
 
 The work has two phases. **Phase 1: the design system** is what you are asked to do now. **Phase 2: the
-documentation site** is optional: you ask before you start it.
+documentation site** is optional: you ask before you start it. Everything stays in the repository of the person:
+you publish nothing, and connect to nothing, unless they choose it at the end.
 
 Read down to "Choices". You do not need to read the choices or the script to use them.
 
@@ -42,8 +43,8 @@ local copy, you may therefore, without asking again:
 - update the rules, guides and tests that depend on these choices.
 
 Ask first for anything else, above all to build a documentation site, to delete a token, to relax a rule or a check, or to change a choice.
-Work only on the local copy, never on the Agentica repository. Do not commit, push or publish before the
-person has seen the result.
+Work only on the local copy, never on the Agentica repository. Do not commit, push, publish or connect to a service
+before the questions of "Where the system goes".
 
 If the person is not available, do the rest and keep your questions for the end.
 
@@ -109,9 +110,8 @@ No task of phase 1 needs the documentation site: do not generate it, and leave \
 ### When phase 1 is done
 
 The design system is customized. Tell the person what you did, which checks fail and why, and what you need from
-them. Show them the components in Storybook (\`npm run storybook\`). Warn them: \`site/\` still holds the site of
-Agentica, and a push to a \`main\` branch on GitHub would publish it. \`beforePush\`, in the report, lists everything that such a
-push starts. Then stop: phase 2 needs their answer.
+them. Show them the components in Storybook (\`npm run storybook\`). Then ask the
+first question of phase 2, and those of "Where the system goes", and stop: what follows needs their answers.
 
 If the person changes a choice later, such as a color, change the tokens, \`agentica-custom.json\` in the copy, and
 the same value in "Choices" of this file: they must say the same thing.
@@ -127,10 +127,29 @@ different one. Phase 1 is complete without it.
    logo. \`ifAnsweredLater\` says what can wait. Write
    their answers in \`phase2.answers\`, in the report. Questions still open from phase 1 do not prevent you from
    building, but remind the person of them: a missing font license prevents publishing.
-3. Do the \`tasks\` of \`phase2\`, with a \`status\` as in phase 1, then show the site.
+3. Do the \`tasks\` of \`phase2\`, with a \`status\` as in phase 1, then show the site on their computer. Ask only
+   then whether they want to host it.
 
 **It is forbidden to reuse the images of Agentica**: logo, favicons, illustrations, social image. If the
 organization has none, build the pages without images. A check of the last task refuses them.
+
+## Where the system goes
+
+By default, everything stays in the repository of the person: the system, the files of the packages and the site.
+Many organizations need nothing more, and nothing has to be published.
+
+\`publishing\`, in the report, holds the questions. Ask them when the customization is done, **before any commit, push
+or connection**:
+
+1. Do they want you to commit, and in which repository of theirs?
+2. Do they want npm packages, or are the files of the repository enough?
+3. Do they want to host the site or Storybook, or keep them internal?
+
+Without a clear yes, follow \`ifNo\`. For each yes, follow \`ifYes\`: the person connects their own account, such as
+npm, GitHub or their host, and approves what you send. Write their answers in \`publishing.answers\`.
+
+The script has turned off the workflows of Agentica that publish or commit when \`main\` changes. Do not turn one on
+before the matching answer.
 
 ## Choices
 

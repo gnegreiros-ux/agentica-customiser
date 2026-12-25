@@ -55,14 +55,15 @@
     straight to it.
   </p>
   <p>
-    Before the first push, turn off what starts by itself when <code>main</code> changes. These
-    files are in <code>.github/workflows/</code>:
+    In Agentica, four workflows start by themselves when <code>main</code> changes. Your exported
+    file turns them off: after that, a person has to start them. If you push before you apply it,
+    turn them off yourself, in <code>.github/workflows/</code>:
   </p>
   <ul>
     <li><code>deploy-site.yml</code> publishes the site with Agentica’s web address.</li>
     <li><code>release.yml</code> tries to publish the packages under Agentica’s names.</li>
     <li>
-      <code>playwright.yml</code> publishes a test report. Remove only its
+      <code>playwright.yml</code> publishes a test report. Turn off only its
       <code>publish-report</code> job, and keep the tests.
     </li>
     <li>

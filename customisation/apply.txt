@@ -367,7 +367,7 @@ if (custom.naming?.aliases) {
   const names = (node, p = []) => Object.entries(node).flatMap(([k, v]) => /^[$_]/.test(k) || !v || typeof v !== "object" ? [] : v.$value !== void 0 ? v.$deprecated ? [] : [{ path: [...p, k].join("."), type: v.$type }] : names(v, [...p, k]));
   const tokens = Object.entries({ semantic: t.semantic.semantic, component: t.component }).flatMap(([level, node]) => names(node).map((token) => ({ level, ...token })));
   const cssName = ({ level, path: name }) => `${level}-${name.replaceAll(".", "-")}`;
-  const { structure, custom: byHand = {} } = custom.naming.aliases;
+  const { structure, custom: byHand2 = {} } = custom.naming.aliases;
   const taken = /* @__PURE__ */ new Set([
     ...tokens.map((token) => `--${prefix}-${cssName(token)}`),
     // Only names read or declared in CSS: a name quoted in sample text does not count.
@@ -379,7 +379,7 @@ if (custom.naming?.aliases) {
     else aliases.set(name, `--${prefix}-${target}`);
   };
   if (structure) withAliases(structure, tokens).forEach((token) => add(token.alias, cssName(token)));
-  Object.entries(byHand).forEach(([alias, token]) => add(alias, token.replaceAll(".", "-")));
+  Object.entries(byHand2).forEach(([alias, token]) => add(alias, token.replaceAll(".", "-")));
 }
 var adrs = (fs.existsSync(inRoot("decisions")) ? fs.readdirSync(inRoot("decisions")) : []).flatMap((f) => f.match(/^ADR-(\d+)-.*\.md$/)?.[1] ?? []).map(Number);
 if (!adrs.length) errors.push("No ADR in decisions/: the new ones could not be numbered after the last");
@@ -525,6 +525,22 @@ for (const [name, text] of [["playwright.system.config.js", CONFIG], ["tests/sto
   fs.mkdirSync(path.dirname(inRoot(name)), { recursive: true });
   fs.writeFileSync(inRoot(name), text);
 }
+var byHand = "on:\n  # Turned off by the customisation: by hand only, until the organisation chooses to publish.\n  workflow_dispatch:\n";
+var turnedOff = {};
+for (const [name, what, change] of [
+  ["deploy-site.yml", "publishes the site and Storybook"],
+  ["site-dist-autoheal.yml", "rebuilds the site and commits it to main"],
+  ["release.yml", "publishes the npm packages"],
+  ["playwright.yml", "publishes a test report (job publish-report only)", (s) => s.replace("if: always() && github.event_name != 'pull_request' &&", "if: always() && github.event_name == 'workflow_dispatch' &&")]
+]) {
+  const file2 = `.github/workflows/${name}`;
+  if (!fs.existsSync(inRoot(file2))) continue;
+  if (edit(file2, change ?? ((s) => s.replace(/^on:\n(?: .*\n|\n(?= ))+/m, byHand)))) turnedOff[name] = what;
+  else {
+    warnings.push(`${file2} was not turned off: it ${what} when main changes. Turn it off by hand`);
+    console.log(`  ⚠ ${warnings.at(-1)}`);
+  }
+}
 fs.writeFileSync(inRoot("agentica-custom.json"), JSON.stringify(custom, null, 2) + "\n");
 var grep = (pattern, ...paths) => {
   try {
@@ -582,6 +598,7 @@ if (lead) agentTasks.push({ task: "record-lead", why: `Write in DESIGN.md that $
 else agentTasks.push({ task: "ask-lead", why: "The file does not name the person responsible for the design system. Ask who it is, with their title, and write it in DESIGN.md." });
 if (custom.icons?.library === "undecided") agentTasks.push({ task: "discuss-icons", why: "The organisation has not chosen its icon library. Lucide stays in place: change nothing now, and do not wait for the answer. When you show the result, ask for the name of a library or a link to its repository. Then check its license, its 24 by 24 grid and its stroke, and find an equivalent for each icon name used by the components. A new library needs a new ADR that replaces ADR-022.", files: ["decisions/ADR-022-lucide-icons.md", "components/agtc-icon.js", "packages/components/package.json", "package.json", "NOTICE", "guidelines/components/icon.md"] });
 var untracked = "lang-audit only reads the files that git tracks: it skips the new ones, and stops on a deleted one. Run it with a temporary index (GIT_INDEX_FILE, then git add -A), so that nothing is staged for the person.";
+agentTasks.push({ task: "record-workflows", why: "The script turned off the workflows listed in publishing.turnedOff. Correct the rules that say they run by themselves, such as the exception for site-dist-autoheal.yml. Leave the ADRs as they are.", files: ["governance/rules/foundation.md", ...phase1(grep("autoheal|deploy-site|release\\.yml", "governance", "docs", "*.md", ":!decisions", ...notHistory))].filter((f, i, all) => all.indexOf(f) === i && fs.existsSync(inRoot(f))) });
 agentTasks.push({
   task: "verify",
   why: "Last task of phase 1. Run these in the copy and report every failure to the person, without skipping or relaxing a check. They need no documentation site: axe runs on every Storybook story, light and dark.",
@@ -609,11 +626,11 @@ var agenticaImages = execFileSync("git", ["-C", root, "ls-files", "-z", "--", "B
 var siteTasks = [
   { task: "replace-images", why: "It is forbidden to reuse the images of Agentica: logo, favicons, social image, illustrations. Use those of the organisation, or build the pages without images. Delete the old ones from site/dist, which the build does not empty. Remove every reference to a file that no longer exists, and look for drawings of Agentica written directly in site/build.js. The page of the Image component needs an example: draw a neutral SVG. Put new icons and pictures in a folder of site/, not in Brand/. Logos of other products, in Brand/integrations and Brand/standards, are allowed under the rules of their owners.", files: ["site/build.js", "Brand/"] },
   { task: "update-site", why: 'The script has already put the prefix, the fonts, the sizes and the logo in site/build.js. Do the rest with the tasks of phase 1, whose replacedSteps and closestSteps also serve here: name of the system, former colors (gradients, and those that site/audit-lib.js measures), retired families shown on the token pages, former sizes, texts about Agentica. site/contenu.md holds its texts too, but the build does not read it. Guides, pipelines and skills that describe the site must follow. While the packages have no name of their own, "Get started" must explain how to install from the copy.', files: [.../* @__PURE__ */ new Set(["site/audit-lib.js", "site/contenu.md", ...siteFiles])] },
-  { task: "set-address", why: "CNAME, the canonical links, the sitemap and deploy-site.yml still point to agentica.design. Put the new address. Without one yet, remove them and let deploy-site.yml start by hand only. site-dist-autoheal.yml commits the built site to main by itself: if the person does not keep it, let it start by hand only, and correct the rules that cite it (ADR-106, governance/rules/foundation.md). playwright.yml publishes a test report at each push to main, and names a former address of Agentica. deploy-site.yml also publishes Storybook, under /storybook/. robots.txt, written by site/build.js, allows search engines.", files: ["CNAME", "site/build.js", ".github/workflows/deploy-site.yml", ".github/workflows/site-dist-autoheal.yml", ".github/workflows/playwright.yml", "governance/rules/foundation.md"] },
+  { task: "set-address", why: "CNAME, the canonical links, the sitemap and deploy-site.yml still point to agentica.design. Put the new address. Without one yet, remove them. playwright.yml names a former address of Agentica. deploy-site.yml also publishes Storybook, under /storybook/. robots.txt, written by site/build.js, allows search engines: refuse them until the person says otherwise. The workflows stay off: see publishing.", files: ["CNAME", "site/build.js", ".github/workflows/deploy-site.yml", ".github/workflows/site-dist-autoheal.yml", ".github/workflows/playwright.yml"] },
   ...ownFonts.length ? [{ task: "load-own-fonts", why: `site/build.js does not load fonts/fonts.css yet.${fonts.mono ? "" : " The code font still comes from Google Fonts: each visit sends a request there. Tell the person, and offer to host it with the site."}`, files: ["fonts/fonts.css", "site/build.js"] }] : [],
   { task: "replace-analytics", why: "The analytics identifiers belong to Agentica. They stay inactive on any host other than agentica.design. Put those of the organisation. If it wants no measurement, remove the tag, the cookie, the consent banner and site/analytics/, and make the test check that nothing is measured. Change the constants, the container and the test together: emptying the constants alone breaks the test.", files: ["site/build.js", "site/analytics/", "tests/functional/audience-measurement.spec.js", ".github/workflows/playwright.yml"] },
   { task: "remove-dropped-pages", why: "For each page or language the person does not keep: remove its code, its links, and the tests that only cover it. A test that also covers something kept must be adapted, not removed. Give the person the list. Look for links that lead nowhere: no command checks it. No other check may be relaxed. To remove a language is the longest part: scripts and components choose their text with data-lang and can fall back to French, so read the pages as they are displayed. In scripts/audit-language.js, remove the exemptions of files that hold one language only.", files: ["site/build.js", "tests/functional/", "scripts/smoke-test.js", "scripts/audit-language.js"] },
-  { task: "site-adrs", why: "The answers of the person can contradict ADRs of Agentica: ADR-070 (French and English), ADR-106 (automatic commits), ADR-104 (Storybook published with the site). Write new ones as in phase 1, with the reason the person gives.", files: ["decisions/"] },
+  { task: "site-adrs", why: "The answers of the person can contradict ADRs of Agentica: ADR-070 (French and English), ADR-104 (Storybook published with the site). Write new ones as in phase 1, with the reason the person gives.", files: ["decisions/"] },
   {
     task: "verify-site",
     why: "Last task of phase 2. Do not show the site while the second command fails. Report every other failure to the person.",
@@ -659,23 +676,33 @@ var phase2 = {
     `Which favicons and which image for social networks?${logo ? "" : " And which logo?"}`,
     "Which tone, and which presentation text on the home page?",
     "Do you measure the audience? With which tool and which identifiers?",
-    "At which address will it be published, and who can people contact, also about personal information?",
-    "The site links to the GitHub, Figma and Storybook of Agentica, and to the LinkedIn page of its author. Which links replace them, or do you remove them? Links to outside references stay.",
-    "Do you publish Storybook with the site? May search engines list the site?",
-    "A workflow, site-dist-autoheal.yml, rebuilds the site and commits it to main by itself. Do you keep it?"
+    "Who can people contact, also about personal information?",
+    "The site links to the GitHub, Figma and Storybook of Agentica, and to the LinkedIn page of its author. Which links replace them, or do you remove them? Links to outside references stay."
   ],
-  otherwise: "Do nothing in site/. It still holds the site of Agentica, with its logo and images: it must not be published. See beforePush. Offer to remove site/ and deploy-site.yml, with the checks that depend on them (scripts/audit-language.js also reads a file of site/), and wait for a yes.",
-  ifAnsweredLater: "An address, a contact, an icon, a social image, links, illustrations or analytics can wait: leave them out. Do not publish Storybook, let search engines in or keep the automatic commits without a yes. Without the languages, the pages or the home page text, do not build.",
+  otherwise: "Do nothing in site/. It still holds the site of Agentica, with its logo and images: it must not be published. Offer to remove site/ and deploy-site.yml, with the checks that depend on them (scripts/audit-language.js also reads a file of site/), and wait for a yes.",
+  ifAnsweredLater: "A contact, an icon, a social image, links, illustrations or analytics can wait: leave them out. Whether and where to host the site is asked once it is built, in publishing. Without the languages, the pages or the home page text, do not build.",
   pages: Object.fromEntries(execFileSync("git", ["-C", root, "ls-files", "--", "site/dist"], { encoding: "utf8" }).split("\n").filter((file2) => /^site\/dist\/([a-z-]+|[a-z-]+\/index)\.html$/.test(file2)).map((file2) => file2.slice("site/dist/".length)).map((page) => [page, PAGES[page] ?? "open it to describe it"])),
   tasks: siteTasks,
   agenticaImages
 };
-var onPush = Object.entries({
-  "deploy-site.yml": "publishes the site and Storybook",
-  "site-dist-autoheal.yml": "rebuilds the site and commits it to main",
-  "playwright.yml": "publishes a test report",
-  "release.yml": "tries to publish the npm packages under the names of Agentica"
-}).filter(([name]) => fs.existsSync(inRoot(`.github/workflows/${name}`)));
-var beforePush = { why: "Before the first push to a main branch on GitHub, tell the person what these workflows do, and ask which ones to turn off.", workflows: Object.fromEntries(onPush) };
-fs.writeFileSync(inRoot("customisation-report.json"), JSON.stringify({ source: path.basename(file), tokensHash: hash, renamedFiles: renamed, aliases: aliases.size, warnings, contrasts, beforePush, phase1: { name: "The design system", tasks: agentTasks }, ...hasSite && { phase2 } }, null, 2) + "\n");
+var publishing = {
+  name: "Where the system goes",
+  when: "After the customisation, and before any commit, push or connection to a service.",
+  byDefault: "Everything stays in the repository of the organisation: the system, the files of the packages and the site. Nothing is published. Many organisations need nothing more.",
+  turnedOff: { why: "The script made these workflows start by hand only. The tests still run. Turn one on again only when the person has chosen what it publishes, and the account is theirs.", workflows: turnedOff },
+  questions: [
+    "Do you want me to commit this work? Does it stay on this computer, or go to a repository of yours: which one, and is it private?",
+    "Do you want npm packages? If not, your teams use the files of the repository. If so: on npm or on a private registry, under which names, public or private?",
+    ...hasSite ? ["Only if there is a site: do you want to host it? If not, it stays in the repository and opens on a computer. If so: with GitHub Pages or another host, at which address, open to whom, and may search engines list it?"] : [],
+    "Do you want to host Storybook, so that your teams can see the components without installing anything?"
+  ],
+  ifNo: 'Stop there: connect nothing. An answer such as "not now" is a no.',
+  ifYes: [
+    "Ask the person to connect their own account for that service: with a connector if you have one, or by signing in themselves. Never ask for a password, a token or a code in the conversation, and never use an account you find on the computer without asking.",
+    "Check which account and which destination are active, and show them. Nothing may go to an account, a repository, a package name or an address of Agentica: a clone of Agentica still has its repository as git remote, so change it before any push.",
+    "Say exactly what will be sent, to whom it will be visible, and wait for a yes. A version published on npm cannot be replaced.",
+    "Before packages: put the new names in every package.json and import, and check the license of the fonts they contain. Before a site or Storybook: do the task set-address."
+  ]
+};
+fs.writeFileSync(inRoot("customisation-report.json"), JSON.stringify({ source: path.basename(file), tokensHash: hash, renamedFiles: renamed, aliases: aliases.size, warnings, contrasts, phase1: { name: "The design system", tasks: agentTasks }, ...hasSite && { phase2 }, publishing }, null, 2) + "\n");
 console.log(`✓ Applied · ${renamed} files renamed · ${aliases.size} aliases · ${agentTasks.length} tasks for the agent in phase 1 (customisation-report.json)`);
