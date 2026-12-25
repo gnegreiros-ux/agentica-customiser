@@ -61,7 +61,7 @@ We track design system work in [your tool].
 ## Consequences
 
 - Agents read and update [your tool], or ask a person to do it.
-- project-overview.md, backlog.md and AGENTS.md give the new link.`;
+- The rules, skills and checklists that name the former board give the new link.`;
 
 @Component({
   selector: 'app-guide-decisions',
@@ -96,16 +96,19 @@ export class DecisionsPage {
   protected readonly before = '> **Status:** Active';
   protected readonly after = '> **Status:** Superseded by ADR-[number] ([YYYY-MM-DD])';
   protected readonly request = `Write an ADR for this decision: [what we decided].
-Reason: [why]. Options we rejected: [options, and why not].
+It applies to: [what exactly, and what it leaves out].
+Reason: [why]. Options we rejected: [each option, and why not].
 
 1. Read decisions/README.md, then the ADRs that touch the same subject.
-2. Take the number that follows the last one in decisions/.
+2. Take the number that follows the last ADR in decisions/.
 3. Name ${this.filled ? this.decidedBy : '[name, title]'} as decision-maker, never yourself.
-4. If it contradicts an active ADR, supersede that one: change only its status, and repeat in the new one the rules that stay in force.
-5. Update the index in decisions/README.md, the matching section of .claude/skills/pipelines/adr-conformity.md, and the rules and guides that quote the former ADR.
+4. If one of the reasons above is missing, do not invent it: write the ADR as Proposed, change nothing else, ask me and stop.
+5. If nothing is missing, set the ADR to Active. Compare it with each active ADR it contradicts:
+   - It changes only a part: amend. Name the former ADR under Relations as amended, and leave its file as it is.
+   - It changes the whole decision: supersede. In the former ADR, change only the status, in each language of the file. Repeat in the new one the rules that stay in force.
+6. Search the whole repository for the number of the former ADR. Update the index in decisions/README.md, .claude/skills/pipelines/adr-conformity.md and every rule, guide or instruction that quotes it. Leave other ADRs, changelogs and generated files as they are, and list them.
 
-If a reason is missing, ask me. Do not invent one.
-Show me the changes before you commit.`;
+Tell me what you assumed. Show me the changes before you commit.`;
 
   protected answer(id: Question, event: Event): void {
     const { checked } = detailOf<{ checked: boolean }>(event);

@@ -39,12 +39,14 @@ export class RulesPage {
     ['Code conventions', 'File structure, examples, environments', 'No'],
   ];
   protected readonly request = `Adapt this rule to our organization: [rule and what we want instead].
+Reason: [why]. Decided by: [name, title].
 
-1. Find the rule in governance/rules/ and read the ADR it quotes.
-2. Tell me which files, scripts, tests and checklists enforce it.
-3. If it departs from an active ADR, draft the ADR that replaces it.
-4. Change the rule and what enforces it together, so that they agree.
-5. Run the checks and give me the result, failures included.
+1. Find the rule by its subject. It can be a section of a file in governance/rules/, and be repeated in AGENTS.md, skills and checklists. Read the ADR it quotes.
+2. Tell me what enforces it: scripts, tests, checklists, reminders. If nothing does, say so.
+3. If it departs from an active ADR, draft the ADR that amends or replaces it, with the status Proposed. Answer the reasons the former ADR gave.
+4. Change the rule, every copy of it and what enforces it together, so that they agree.
+5. Run lang-audit, validate:contracts, tokens-audit, tool-parity and the tests in tests/governance. Say which failures were already there before your change.
+6. Before any commit, ask me to approve the ADR. Then set it to Active, and the former one to Superseded if it is replaced as a whole.
 
 Never relax the four rules of governance/rules/foundation.md.
 Never turn an error into a warning. Show me the changes before you commit.`;

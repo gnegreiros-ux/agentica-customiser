@@ -12,12 +12,15 @@ import { AskAgent } from './ask-agent';
 })
 export class LicensePage {
   protected readonly request = `Check whether this copy is ready to be shared outside our organization.
+We share: [source code, packages, site]. With: [whom].
 Report only, change nothing.
 
-1. List where Agentica's name, logo, favicon, social image and illustrations are still used.
-2. Check that LICENSE and NOTICE are there, that NOTICE lists the fonts, icons and color libraries we really use, and that our changes are stated.
-3. Check that each font file has its license next to it.
-4. List the package names, publishing settings and web addresses that still belong to Agentica, including CNAME.
+1. List where Agentica's name, logo, favicon, social image and illustrations are still used, grouped by folder. Separate what must go from what must stay, such as the license notices and the history.
+2. Check that LICENSE and NOTICE are there, that NOTICE lists the fonts, icons and color libraries our sources really use, and that our changes are stated.
+3. Check that each font file has its license next to it. If there is none, say where the fonts are loaded from.
+4. List the package names, publishing settings, workflows and web addresses that still belong to Agentica, including CNAME.
+5. List contacts, analytics ids, Figma links, the privacy page and third-party logos that are not ours.
+6. Say whether the built site matches the current sources.
 
-For each point, say what is missing and who should decide.`;
+For each point, say what is missing and who should decide. If you do not know who, ask me.`;
 }

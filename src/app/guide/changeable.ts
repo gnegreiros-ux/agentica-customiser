@@ -382,6 +382,8 @@ export const AREAS: readonly Area[] = [
           'AGENTS.md',
         ],
         adrs: ['ADR-069'],
+        tried:
+          'An agent moved it to another tool, in more than 30 files. No test checks this rule.',
       },
       {
         name: 'Branches, approvals and commits',
