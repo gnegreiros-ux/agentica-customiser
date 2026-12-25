@@ -9,7 +9,6 @@
       spellcheck="false"
       aria-autocomplete="list"
       [id]="id"
-      [value]="text()"
       [attr.aria-expanded]="open()"
       [attr.aria-controls]="id + '-list'"
       [attr.aria-activedescendant]="open() && active() >= 0 ? id + '-' + active() : null"
@@ -53,7 +52,9 @@
             }
           </span>
           <span class="description">{{ option.description }}</span>
-          <app-ramp [colors]="option.colors" />
+          @if (option.colors.length) {
+            <app-ramp [colors]="option.colors" />
+          }
         </li>
       }
     }
@@ -63,5 +64,7 @@
   }
 </div>
 <p class="hint" [id]="id + '-hint'">{{ hint() }}</p>
-<app-ramp [colors]="selected().colors" />
+@if (selected().colors.length) {
+  <app-ramp [colors]="selected().colors" />
+}
 <span class="visually-hidden" role="status">{{ count() }}</span>

@@ -37,6 +37,7 @@ async function pick(page: Page, name: string, typed: string) {
 }
 
 async function review(page: Page) {
+  await button(page, 'Continue to color roles').click();
   await button(page, 'Continue to review').click();
   await expect(title(page)).toHaveText('Review and export');
 }
@@ -144,12 +145,9 @@ test('shows low contrast and lets the person keep it', async ({ page }) => {
   await source(page, 'Material Design').click();
   await pick(page, 'Warning', 'amber material');
   await expect(page.getByText(/^\d of 122 color pairs are below WCAG AA/)).toBeVisible();
-  await expect(
-    page.getByText('Feedback warning text on Feedback warning subtle, light'),
-  ).toBeVisible();
   await expectAccessible(page, { withPreview: false });
   await review(page);
-  await expect(page.getByText(/color pairs stay below WCAG AA/)).toBeVisible();
+  await expect(page.getByText(/color pairs are below WCAG AA/)).toBeVisible();
   await exported(page);
 });
 

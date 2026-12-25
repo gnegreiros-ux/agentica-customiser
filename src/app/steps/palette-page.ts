@@ -6,6 +6,7 @@ import '@agentica-ds/components/agtc-link';
 import '@agentica-ds/components/agtc-radio';
 import '@agentica-ds/components/agtc-radio-group';
 import { Combobox, ComboboxOption } from '../color/combobox';
+import { capitalized, contrastStatus } from '../color/labels';
 import { Family, libraryName, SourceId } from '../color/families';
 import { agenticaScale, matchRoles, Role, RoleId, ROLES } from '../color/palette';
 import { AGENTICA_FORMS } from '../core/agentica-forms';
@@ -62,18 +63,8 @@ export class PalettePage extends StepForm {
   );
   protected readonly status = computed(() => {
     const { gaps, checked } = this.data.palette();
-    return gaps.length
-      ? `${gaps.length} of ${checked} color pairs are below WCAG AA, in light and dark modes.`
-      : `All ${checked} color pairs meet WCAG AA, in light and dark modes.`;
+    return contrastStatus(gaps.length, checked);
   });
-  protected readonly gaps = computed(() =>
-    this.data.palette().gaps.map(({ mode, foreground, background, ratio, minimum }) => ({
-      id: `${mode} ${foreground} ${background}`,
-      text: `${readable(foreground)} on ${readable(background)}, ${mode}`,
-      ratio: `${(Math.floor(ratio * 100) / 100).toFixed(2)}:1, needs ${minimum}:1`,
-    })),
-  );
-
   protected useSource(): void {
     this.data.useFamilies(this.matched());
   }
@@ -94,12 +85,6 @@ export class PalettePage extends StepForm {
     this.continue();
   }
 }
-
-const capitalized = (text: string): string =>
-  text[0].toUpperCase() + text.slice(1).replaceAll('-', ' ');
-/** "color.text.secondary" to "Text secondary". */
-const readable = (token: string): string =>
-  capitalized(token.replace('color.', '').replaceAll('.', ' '));
 
 const optionOf = (family: Family): ComboboxOption => ({
   value: family.id,

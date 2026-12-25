@@ -24,7 +24,7 @@
         }
       </ul>
     </section>
-  } @else {
+  } @else if (view() === 'typography') {
     <section class="specimen" aria-labelledby="family">
       <h1 id="family">{{ family() }}</h1>
       <div class="letters" aria-hidden="true"><span #specimen>Aa</span></div>
@@ -41,7 +41,7 @@
     </section>
   }
 
-  @if (view() !== 'palette') {
+  @if (view() !== 'palette' && view() !== 'roles') {
     <section class="block" aria-labelledby="similar">
       <h2 id="similar">Can you tell them apart?</h2>
       <p class="glyphs">
@@ -77,7 +77,7 @@
     </agtc-card>
   </section>
 
-  @if (view() === 'palette') {
+  @if (view() === 'palette' || view() === 'roles') {
     <section class="block" aria-labelledby="messages">
       <h2 id="messages">Messages and states</h2>
       <div class="screen">
@@ -95,6 +95,30 @@
           <agtc-badge variant="info">On loan</agtc-badge>
           <agtc-badge variant="warning">Due soon</agtc-badge>
           <agtc-badge variant="danger">Overdue</agtc-badge>
+        </div>
+      </div>
+    </section>
+    <section class="block" aria-labelledby="others">
+      <h2 id="others">Navigation, choices and data</h2>
+      <div class="screen">
+        <agtc-top-nav [items]="nav" current="#tools" nav-label="Sample"></agtc-top-nav>
+        <agtc-tabs [tabs]="tabs" label="Tools">
+          <p slot="tools">Drills, sanders and saws. <agtc-link href="#rules">Read the lending rules</agtc-link></p>
+          <p slot="garden">Shears, spades and a very loud leaf blower.</p>
+        </agtc-tabs>
+        <div class="row"><agtc-segmented label="When" [options]="days" value="Today"></agtc-segmented></div>
+        <agtc-toggle label="Show only free tools" checked></agtc-toggle>
+        <agtc-toggle label="Show broken tools"></agtc-toggle>
+        <agtc-radio-group label="Pickup" value="friday">
+          <agtc-radio value="friday">Friday</agtc-radio>
+          <agtc-radio value="sunday">Sunday</agtc-radio>
+        </agtc-radio-group>
+        <agtc-table caption="Tools on loan" striped [columns]="columns" [rows]="rows"></agtc-table>
+        <agtc-code-block language="html" filename="reserve.html">&lt;agtc-button&gt;Reserve&lt;/agtc-button&gt;</agtc-code-block>
+        <div class="row">
+          <agtc-button variant="ghost">Skip</agtc-button>
+          <agtc-button disabled>Sold out</agtc-button>
+          <agtc-button variant="critical" confirm-label="Cancel it?">Cancel my loan</agtc-button>
         </div>
       </div>
     </section>

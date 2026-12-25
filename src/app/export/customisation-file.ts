@@ -78,6 +78,7 @@ export interface ExportInput {
   readonly scale: TypeScale;
   readonly prefix: string;
   readonly colors: ColorsExport;
+  readonly components: Readonly<Record<string, string>>;
   /** Only what differs from Agentica is written: one decision for each change. */
   readonly changes: readonly Change[];
   readonly fields: Readonly<
@@ -86,7 +87,15 @@ export interface ExportInput {
 }
 
 /** A JSON file, or a zip with the JSON and the fonts when the organisation supplies them. */
-export function buildExport({ choice, scale, prefix, colors, changes, fields }: ExportInput): {
+export function buildExport({
+  choice,
+  scale,
+  prefix,
+  colors,
+  components,
+  changes,
+  fields,
+}: ExportInput): {
   name: string;
   blob: Blob;
 } {
@@ -105,6 +114,14 @@ export function buildExport({ choice, scale, prefix, colors, changes, fields }: 
     ...(font && { fonts: { base: fontOf(font, entries, weights, fields.licence) } }),
     ...(changed('typeScale') && { typeScale: typeScaleOf(scale) }),
     ...(changed('colors') && { colors }),
+    ...(changed('components') && {
+      components: Object.fromEntries(
+        Object.entries(components).map(([token, name]) => [
+          token,
+          name === 'transparent' ? name : `{semantic.${name}}`,
+        ]),
+      ),
+    }),
     decisions: changes.map(({ topic, summary, reason }) => ({
       topic,
       choice: summary,

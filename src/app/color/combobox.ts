@@ -72,6 +72,13 @@ export class Combobox {
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
 
   constructor() {
+    // Not a [value] binding: after "400" is typed then picked, the binding sees no change to write.
+    afterRenderEffect(() => {
+      const text = this.text();
+      this.open();
+      const { nativeElement } = this.field();
+      if (nativeElement.value !== text) nativeElement.value = text;
+    });
     // The list can open below the edge of the screen.
     afterRenderEffect(() => {
       if (this.open()) this.find('list')?.scrollIntoView({ block: 'nearest' });
@@ -142,6 +149,5 @@ export class Combobox {
   private close(): void {
     this.open.set(false);
     this.typed.set(null);
-    this.field().nativeElement.value = this.text();
   }
 }

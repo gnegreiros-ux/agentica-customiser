@@ -3,7 +3,7 @@ import { Sizes } from '../scale/type-scale';
 
 export type Theme = 'light' | 'dark';
 /** What the preview opens with. */
-export type View = 'identity' | 'typography' | 'palette';
+export type View = 'identity' | 'typography' | 'palette' | 'roles';
 
 export interface Identity {
   readonly name: string;
@@ -21,6 +21,8 @@ export interface RoleRamp {
 export interface PreviewColors {
   /** Semantic colors that differ from Agentica: "color.text.primary" to a CSS value. */
   readonly semantic: Readonly<Record<string, string>>;
+  /** Component colors pointed at another semantic color, or "transparent". */
+  readonly components: Readonly<Record<string, string>>;
   readonly ramps: readonly RoleRamp[];
 }
 

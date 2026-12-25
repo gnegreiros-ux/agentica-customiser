@@ -9,7 +9,7 @@ test('shows the six steps and opens only those that are ready', async ({ page })
   await expect(page).toHaveTitle('Organization - Customize Agentica');
   await expect(steps(page).getByRole('listitem')).toHaveCount(6);
   await expect(steps(page).getByRole('link')).toHaveCount(1);
-  await expect(steps(page).getByText('not available yet')).toHaveCount(2);
+  await expect(steps(page).getByText('not available yet')).toHaveCount(1);
 
   await fillOrganization(page);
   await button(page, 'Continue to typography').click();
@@ -127,7 +127,13 @@ test('works from the keyboard alone', async ({ page }) => {
     await expect(page.getByRole('combobox', { name: role })).toBeFocused();
   }
   await page.keyboard.press('Tab');
-  await expect(button(page, 'Continue to review')).toBeFocused();
+  await expect(button(page, 'Continue to color roles')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(title(page)).toHaveText('Adjust the color roles');
+  await expect(title(page)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: /^Action primary Light/ })).toBeFocused();
+  await button(page, 'Continue to review').focus();
   await page.keyboard.press('Enter');
   await expect(title(page)).toHaveText('Review and export');
   await expect(title(page)).toBeFocused();

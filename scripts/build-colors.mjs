@@ -34,6 +34,13 @@ const semantic = Object.fromEntries(
     .map(([name, token]) => [name, { light: token.$value, dark: dark[name]?.$value ?? token.$value }]),
 );
 
+const component = Object.fromEntries(
+  tokensOf(readJson(join(TOKENS, 'component.json')))
+    .filter(([, token]) => token.$type === 'color')
+    // "color.action.primary", or "transparent".
+    .map(([name, token]) => [name, token.$value.replace(/^\{semantic\.(.+)\}$/, '$1')]),
+);
+
 // ── Libraries ───────────────────────────────────────────────────────────────
 /** Tailwind writes oklch(). The browser clips a color outside sRGB the same way. */
 function toHex(oklch) {
@@ -95,6 +102,6 @@ const libraries = {
 
 mkdirSync(out, { recursive: true });
 const write = (name, data) => writeFileSync(join(out, name), JSON.stringify(data, null, 1) + '\n');
-write('agentica-colors.json', { primitives, semantic });
+write('agentica-colors.json', { primitives, semantic, component });
 write('libraries.json', libraries);
 console.log(`${Object.keys(semantic).length} semantic colors, ${Object.values(libraries).map((l) => `${Object.keys(l.families).length} ${l.name}`).join(', ')}`);

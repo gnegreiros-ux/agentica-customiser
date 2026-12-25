@@ -1,7 +1,14 @@
 import { Component, effect, ElementRef, input, output, signal, viewChild } from '@angular/core';
 import { FontChoice } from '../font/font-choice';
 import { Sizes } from '../scale/type-scale';
-import { Identity, PreviewColors, PreviewEvent, PreviewState, Theme, View } from './preview-message';
+import {
+  Identity,
+  PreviewColors,
+  PreviewEvent,
+  PreviewState,
+  Theme,
+  View,
+} from './preview-message';
 
 // WHY an iframe: semantic tokens are declared on :root as var(--agtc-primitive-…) and are
 // resolved there. Overriding a primitive on a <section> changes nothing below it. A separate
@@ -10,8 +17,16 @@ import { Identity, PreviewColors, PreviewEvent, PreviewState, Theme, View } from
   selector: 'app-preview-frame',
   template: `<iframe #frame src="preview" title="Preview of your design system"></iframe>`,
   styles: `
-    :host, iframe { display: block; width: 100%; height: 100%; }
-    iframe { border: 0; background: var(--agtc-semantic-color-background-page); }
+    :host,
+    iframe {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+    iframe {
+      border: 0;
+      background: var(--agtc-semantic-color-background-page);
+    }
   `,
   host: { '(window:message)': 'receive($event)' },
 })

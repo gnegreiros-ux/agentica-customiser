@@ -2,7 +2,7 @@
 
 Angular 21 app that guides an organization through customizing [Agentica](https://agentica.design) and
 exports a file an AI agent can apply. Six steps are planned; Organization,
-Typography, Palette, and Review and export work so far.
+Typography, Palette, Color roles, and Review and export work so far. Only Token names is missing.
 
 ```bash
 npm install
@@ -49,6 +49,7 @@ To use an installed Chromium: `CHROMIUM_PATH=/path/to/chromium npm test`.
 
 ## Limits
 
+- Contrast is checked between semantic colors. A component color pointed at another role is not checked.
 - Material Design is the 2014 palette, not the tonal palettes of Material 3.
 - In an imported file, only colors with a numbered shade are read, and transparent ones are left out.
 - Line heights and weights cannot be customized yet, although the exported file allows it.

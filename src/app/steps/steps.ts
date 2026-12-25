@@ -11,7 +11,7 @@ export const STEP_LIST: readonly Step[] = [
   { id: 'organization', label: 'Organization', available: true },
   { id: 'typography', label: 'Typography', available: true },
   { id: 'palette', label: 'Palette', available: true },
-  { id: 'roles', label: 'Color roles', available: false },
+  { id: 'roles', label: 'Color roles', available: true },
   { id: 'names', label: 'Token names', available: false },
   { id: 'review', label: 'Review and export', available: true },
 ];

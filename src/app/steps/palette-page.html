@@ -88,15 +88,8 @@
   <div class="group">
     <h2>Check the contrast</h2>
     <p role="status">{{ status() }}</p>
-    @if (gaps().length) {
-      <p>You can keep them. The accessibility tests of your copy will then fail on these pairs.</p>
-      <ul class="gaps">
-        @for (gap of gaps(); track gap.id) {
-          <li>
-            {{ gap.text }}<br /><span class="detail">{{ gap.ratio }}</span>
-          </li>
-        }
-      </ul>
+    @if (data.palette().gaps.length) {
+      <p>The next step shows them, and how to correct them.</p>
     }
     @if (data.outsideRadix()) {
       <agtc-banner variant="info" heading="This changes a rule of Agentica">
@@ -107,7 +100,7 @@
   </div>
 
   <div class="row">
-    <agtc-button type="submit">Continue to review</agtc-button>
+    <agtc-button type="submit">Continue to color roles</agtc-button>
     <agtc-link step="typography">Back to typography</agtc-link>
   </div>
 </form>
