@@ -2,7 +2,7 @@
 
 Angular 21 app that guides an organization through customizing [Agentica](https://agentica.design) and
 exports a file an AI agent can apply. Six steps are planned; Organization,
-Typography, and Review and export work so far.
+Typography, Palette, and Review and export work so far.
 
 ```bash
 npm install
@@ -19,6 +19,7 @@ To use an installed Chromium: `CHROMIUM_PATH=/path/to/chromium npm test`.
 | `src/app/steps` | Pages, stepper, and `customisation.ts`: every choice, its errors and the draft |
 | `src/app/font` | Typeface choice: Google Fonts or files |
 | `src/app/scale` | Type scale: ten sizes from a base size and a ratio |
+| `src/app/color` | Color families, import of a color file, shades chosen by contrast, combobox |
 | `src/app/preview` | Specimen and components, in an iframe |
 | `src/app/export` | Exported file |
 | `customisation` | Schema of the exported file, and the script that applies it to a copy of Agentica |
@@ -34,18 +35,22 @@ To use an installed Chromium: `CHROMIUM_PATH=/path/to/chromium npm test`.
   `customisation/agentica-custom.schema.json`, generated from the installed `@agentica-ds/tokens`. A variable font is listed with a weight range, `400 800`.
 - **Type scale.** Sizes above the base are rounded to 2 px. The two smaller ones keep Agentica's proportions.
   Agentica's own scale (16 px, 1.2) was adjusted by hand, so it is kept as is.
+- **Colors.** `src/app/color/*.json` is generated: run `npm run colors` after updating the tokens, Radix, Tailwind
+  or Material packages. A Radix family keeps Agentica's steps. In any other family, each color takes the shade whose
+  lightness is the closest to Agentica's, then moves until the pairs of `customisation/contrast-pairs.json` pass.
 - **Privacy.** Nothing is sent to a server of ours. Choices are saved in the browser's local storage, without
   font files, which must be picked again after a reload. Google is contacted when someone loads a Google font
   by name, and again when a draft with that font is reopened.
 - **Google Fonts errors.** An unknown font gets an answer without CORS headers, exactly like a network
   failure. The app then checks a known font to tell the two apart. The browser console shows a harmless CORS
   error.
-
 - **Adding a step.** Set `available` in `src/app/steps/steps.ts`, add the page in `src/app/app.ts`, its checks in
   `validate` and its entry in `changes`. The review and the exported decisions follow.
 
 ## Limits
 
+- Material Design is the 2014 palette, not the tonal palettes of Material 3.
+- In an imported file, only colors with a numbered shade are read, and transparent ones are left out.
 - Line heights and weights cannot be customized yet, although the exported file allows it.
 - The monospace typeface (`primitive.fontFamily.mono`) cannot be customized yet.
 - A variable font is recognized, but its real weight range is not read.

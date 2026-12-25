@@ -41,6 +41,7 @@ export class ReviewPage {
       choice,
       scale: this.data.scale(),
       prefix: this.data.prefix(),
+      colors: this.data.palette().export,
       changes: this.data.changes(),
       fields: this.data.form.getRawValue(),
     });

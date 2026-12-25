@@ -14,10 +14,11 @@ import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router
 import '@agentica-ds/components/agtc-segmented';
 import { filter, map, skip } from 'rxjs';
 import { detailOf } from '../core/detail';
+import { agenticaScale, ROLES } from '../color/palette';
 import { familyOf, FontChoice } from '../font/font-choice';
 import { PreviewFrame } from '../preview/preview-frame';
 import { PreviewStatus } from '../preview/preview-status';
-import { Theme } from '../preview/preview-message';
+import { PreviewColors, Theme, View } from '../preview/preview-message';
 import { Customisation } from './customisation';
 import { STEP_LIST, StepId } from './steps';
 import { Stepper } from './stepper';
@@ -43,6 +44,19 @@ export class Shell {
     prefix: this.data.prefix(),
   }));
 
+  protected readonly colors = computed<PreviewColors>(() => {
+    const { values, changed } = this.data.palette();
+    const theme = this.theme();
+    return {
+      semantic: Object.fromEntries(changed.map((name) => [name, values[theme][name]])),
+      ramps: ROLES.map((role) => {
+        const family = this.data.selection()[role.id] ?? agenticaScale(role);
+        const scale = (theme === 'dark' && family.dark) || family.light;
+        return { role: role.label, family: family.name, shades: Object.values(scale) };
+      }),
+    };
+  });
+
   private readonly router = inject(Router);
   private readonly navigated = this.router.events.pipe(filter((event) => event instanceof NavigationEnd));
   private readonly url = toSignal(this.navigated.pipe(map((event) => event.urlAfterRedirects)), {
@@ -51,6 +65,11 @@ export class Shell {
   protected readonly step = computed<StepId>(
     () => STEP_LIST.find((step) => this.url().startsWith(`/${step.id}`))?.id ?? 'organization',
   );
+
+  protected readonly view = computed<View>(() => {
+    const step = this.step();
+    return step === 'organization' ? 'identity' : step === 'palette' ? 'palette' : 'typography';
+  });
 
   constructor() {
     const host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;

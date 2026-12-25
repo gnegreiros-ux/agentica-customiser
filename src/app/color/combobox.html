@@ -1,0 +1,67 @@
+<label [for]="id">{{ label() }}</label>
+<div class="anchor">
+  <div class="control">
+    <input
+      #field
+      type="text"
+      role="combobox"
+      autocomplete="off"
+      spellcheck="false"
+      aria-autocomplete="list"
+      [id]="id"
+      [value]="text()"
+      [attr.aria-expanded]="open()"
+      [attr.aria-controls]="id + '-list'"
+      [attr.aria-activedescendant]="open() && active() >= 0 ? id + '-' + active() : null"
+      [attr.aria-describedby]="id + '-hint'"
+      (click)="show()"
+      (focus)="field.select()"
+      (input)="type(field.value)"
+      (keydown)="press($event)"
+    />
+    <button
+      type="button"
+      tabindex="-1"
+      [attr.aria-label]="'Show the options for ' + label()"
+      [attr.aria-expanded]="open()"
+      (mousedown)="$event.preventDefault()"
+      (click)="toggle()"
+    >
+      <agtc-icon name="chevron-down" size="inline" decorative></agtc-icon>
+    </button>
+  </div>
+  <ul
+    role="listbox"
+    [id]="id + '-list'"
+    [attr.aria-label]="label()"
+    [hidden]="!open() || !matches().length"
+  >
+    @if (open()) {
+      @for (option of matches(); track option.value) {
+        <li
+          role="option"
+          [id]="id + '-' + $index"
+          [class.active]="$index === active()"
+          [attr.aria-selected]="option.value === selected().value"
+          (mousedown)="$event.preventDefault()"
+          (click)="pick(option)"
+        >
+          <span class="name">
+            {{ option.label }}
+            @if (option.value === selected().value) {
+              <agtc-icon name="check" size="inline" decorative></agtc-icon>
+            }
+          </span>
+          <span class="description">{{ option.description }}</span>
+          <app-ramp [colors]="option.colors" />
+        </li>
+      }
+    }
+  </ul>
+  @if (open() && !matches().length) {
+    <p class="empty">No results</p>
+  }
+</div>
+<p class="hint" [id]="id + '-hint'">{{ hint() }}</p>
+<app-ramp [colors]="selected().colors" />
+<span class="visually-hidden" role="status">{{ count() }}</span>

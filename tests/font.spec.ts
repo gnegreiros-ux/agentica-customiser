@@ -165,7 +165,7 @@ test('recognizes a variable font', async ({ page }) => {
 
 test('refuses an unreadable file and an incomplete choice', async ({ page }) => {
   await radio(page, 'My own font files').click();
-  await button(page, 'Continue to review').click();
+  await button(page, 'Continue to palette').click();
   await expect(page.getByText('Choose the regular font file.')).toBeVisible();
   await expect(page.getByLabel('Regular (weight 400)')).toBeFocused();
 
@@ -174,7 +174,7 @@ test('refuses an unreadable file and an incomplete choice', async ({ page }) => 
 
   await page.getByLabel('Regular (weight 400)').setInputFiles(REGULAR);
   await expect(page.getByText('atkinson-hyperlegible-latin-400-normal.woff2')).toBeVisible();
-  await button(page, 'Continue to review').click();
+  await button(page, 'Continue to palette').click();
   await expect(page.getByText('Enter the license')).toBeVisible();
   await expect(field(page, 'Font license')).toBeFocused();
 });
@@ -183,7 +183,7 @@ test('continuing looks up a typed Google font first', async ({ page }) => {
   await stubGoogle(page);
   await radio(page, 'A Google font').click();
   await field(page, 'Font name').fill('Unknown Font');
-  await button(page, 'Continue to review').click();
+  await button(page, 'Continue to palette').click();
   await expect(page.getByText('Google Fonts has no “Unknown Font”')).toBeVisible();
   await expect(field(page, 'Font name')).toBeFocused();
   await field(page, 'Font name').fill('Lexend');
@@ -200,7 +200,7 @@ for (const theme of ['Light', 'Dark'] as const) {
     await expect(preview(page).locator('h1')).toHaveText('Lexend');
     await expectAccessible(page);
     await radio(page, 'My own font files').click();
-    await button(page, 'Continue to review').click();
+    await button(page, 'Continue to palette').click();
     await expect(page.getByText('Choose the regular font file.')).toBeVisible();
     await expectAccessible(page);
   });

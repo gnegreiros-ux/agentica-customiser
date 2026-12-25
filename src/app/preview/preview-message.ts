@@ -3,11 +3,25 @@ import { Sizes } from '../scale/type-scale';
 
 export type Theme = 'light' | 'dark';
 /** What the preview opens with. */
-export type View = 'identity' | 'typography';
+export type View = 'identity' | 'typography' | 'palette';
 
 export interface Identity {
   readonly name: string;
   readonly prefix: string;
+}
+
+/** The family behind a role, in the theme being shown. */
+export interface RoleRamp {
+  readonly role: string;
+  readonly family: string;
+  readonly shades: readonly string[];
+}
+
+/** Colors for the theme being shown. */
+export interface PreviewColors {
+  /** Semantic colors that differ from Agentica: "color.text.primary" to a CSS value. */
+  readonly semantic: Readonly<Record<string, string>>;
+  readonly ramps: readonly RoleRamp[];
 }
 
 /** Page → iframe. */
@@ -16,6 +30,7 @@ export interface PreviewState {
   readonly font: FontChoice;
   readonly sizes: Sizes;
   readonly identity: Identity;
+  readonly colors: PreviewColors;
   readonly view: View;
   readonly theme: Theme;
 }

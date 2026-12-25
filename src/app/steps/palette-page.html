@@ -1,0 +1,113 @@
+<div>
+  <h1 tabindex="-1">Choose your colors</h1>
+  <p>Pick a color family for each of the eight roles. All other colors follow from them.</p>
+</div>
+
+<form [formGroup]="data.form" (submit)="submit($event)" novalidate aria-label="Palette">
+  <div class="group">
+    <h2>Choose a source</h2>
+    <agtc-radio-group class="typefaces" formControlName="paletteSource" label="Source">
+      @for (source of sources; track source.id) {
+        <agtc-radio [value]="source.id">{{ source.label }}</agtc-radio>
+      }
+    </agtc-radio-group>
+
+    @if (data.source() === 'file') {
+      <div class="group">
+        <p>Your file never leaves this browser.</p>
+        <app-file-field
+          label="Color file"
+          hint="Design tokens in JSON (DTCG format), or CSS variables. Shades are numbered, as in blue-500."
+          accept=".json,.tokens,.css"
+          [fileName]="data.ownColors()?.fileName ?? ''"
+          [error]="data.errors().colorFile ?? ''"
+          [attr.data-invalid]="data.errors().colorFile ? '' : null"
+          (picked)="pickFile($event)"
+        />
+        <div role="status">
+          @if (data.ownColors(); as own) {
+            <dl class="facts">
+              <div>
+                <dt>Recognized</dt>
+                <dd>
+                  {{ own.families.length }} {{ own.families.length === 1 ? 'family' : 'families' }}
+                </dd>
+              </div>
+              @if (unmatched().length) {
+                <div>
+                  <dt>No clear match, choose below if you need them</dt>
+                  <dd>{{ unmatched().join(', ') }}</dd>
+                </div>
+              }
+              @if (own.ignored.length) {
+                <div>
+                  <dt>Ignored</dt>
+                  @for (item of own.ignored.slice(0, 5); track $index) {
+                    <dd>{{ item.name }}: {{ item.reason }}</dd>
+                  }
+                  @if (own.ignored.length > 5) {
+                    <dd>and {{ own.ignored.length - 5 }} more</dd>
+                  }
+                </div>
+              }
+            </dl>
+          }
+        </div>
+      </div>
+    }
+    @if (canMatch()) {
+      <div>
+        <agtc-button variant="secondary" (agtc-click)="useSource()"
+          >Match roles with {{ sourceName() }}</agtc-button
+        >
+      </div>
+    }
+  </div>
+
+  <div class="group">
+    <div>
+      <h2>Assign the roles</h2>
+      <p>You can mix sources. Shades are then chosen for their contrast.</p>
+    </div>
+    @for (role of roles(); track role.id) {
+      <app-combobox
+        [label]="role.label"
+        [hint]="role.use + '. ' + role.selected.description + '.'"
+        [options]="role.options"
+        [selected]="role.selected"
+        (picked)="data.pickFamily(role.id, $event)"
+      />
+    }
+    @if (data.palette().changed.length) {
+      <div>
+        <agtc-button variant="secondary" (agtc-click)="reset()">Use Agentica's colors</agtc-button>
+      </div>
+    }
+  </div>
+
+  <div class="group">
+    <h2>Check the contrast</h2>
+    <p role="status">{{ status() }}</p>
+    @if (gaps().length) {
+      <p>You can keep them. The accessibility tests of your copy will then fail on these pairs.</p>
+      <ul class="gaps">
+        @for (gap of gaps(); track gap.id) {
+          <li>
+            {{ gap.text }}<br /><span class="detail">{{ gap.ratio }}</span>
+          </li>
+        }
+      </ul>
+    }
+    @if (data.outsideRadix()) {
+      <agtc-banner variant="info" heading="This changes a rule of Agentica">
+        Agentica only accepts Radix colors (ADR-114). The export asks the agent to write the
+        decision that replaces this rule in your copy.
+      </agtc-banner>
+    }
+  </div>
+
+  <div class="row">
+    <agtc-button type="submit">Continue to review</agtc-button>
+    <agtc-link step="typography">Back to typography</agtc-link>
+  </div>
+</form>

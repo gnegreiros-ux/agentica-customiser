@@ -39,6 +39,48 @@ main {
   font-size: min(15cqi, 30dvh);
 }
 
+/* The families fill the first screen, edge to edge. */
+.palette {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--agtc-semantic-space-layout-component);
+  min-height: 88dvh;
+  padding-block-start: var(--agtc-semantic-space-layout-section);
+}
+
+.palette h1,
+.palette li > :first-child {
+  padding-inline: var(--agtc-semantic-space-layout-section);
+}
+
+.palette ul {
+  display: grid;
+  grid-auto-rows: 1fr;
+  gap: var(--agtc-semantic-space-control-gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.palette li {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  gap: var(--agtc-semantic-space-component-padding-xs);
+}
+
+.family {
+  color: var(--agtc-semantic-color-text-secondary);
+}
+
+.shades {
+  display: flex;
+  min-height: var(--agtc-semantic-space-layout-section);
+}
+
+.shades span {
+  flex: 1;
+}
+
 .tokens {
   display: grid;
   grid-row: 3;

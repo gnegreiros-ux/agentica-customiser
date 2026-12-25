@@ -57,6 +57,13 @@
         @if (withFonts()) {
           <p>The zip includes your fonts.</p>
         }
+        @if (data.palette().gaps.length) {
+          <p>
+            {{ data.palette().gaps.length }} color pairs stay below WCAG AA. The export tells the agent to keep them, and
+            the accessibility tests of your copy will fail on them.
+          </p>
+          <div><agtc-link step="palette">See these pairs</agtc-link></div>
+        }
         <div><agtc-button type="submit" icon="download">Export file</agtc-button></div>
         <div role="status">
           @if (data.exported()) {

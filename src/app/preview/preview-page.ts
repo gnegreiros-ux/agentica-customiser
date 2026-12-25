@@ -15,9 +15,10 @@ import '@agentica-ds/components/agtc-checkbox';
 import '@agentica-ds/components/agtc-input';
 import { familyOf, FontChoice, fontStack, WEIGHTS, weightsOf } from '../font/font-choice';
 import { AGENTICA_SIZES, Sizes, Step, STEPS, toRem } from '../scale/type-scale';
-import { Identity, PreviewEvent, PreviewState, View } from './preview-message';
+import { Identity, PreviewColors, PreviewEvent, PreviewState, RoleRamp, View } from './preview-message';
 
 const FONT_TOKEN = '--agtc-primitive-fontFamily-base';
+const SEMANTIC = '--agtc-semantic-';
 const SIZE_TOKEN = '--agtc-primitive-fontSize-';
 // Own name for picked files, so that a font installed on the computer can never replace them.
 const FILE_ALIAS = 'agentica-preview';
@@ -58,6 +59,7 @@ export class PreviewPage {
   protected readonly shown = signal<FontChoice>({ kind: 'default' });
   protected readonly view = signal<View>('identity');
   protected readonly identity = signal<Identity>({ name: '', prefix: 'agtc' });
+  protected readonly ramps = signal<readonly RoleRamp[]>([]);
   /** A few names, to show what the prefix changes. */
   protected readonly tokens = computed(() =>
     ['color-action-primary', 'color-text-primary', 'space-layout-section'].map(
@@ -78,6 +80,7 @@ export class PreviewPage {
   });
   protected readonly confusable = ['Il1', 'O0o', 'bdpq', 'rnm', 'S5', 'B8'];
 
+  private colorTokens: readonly string[] = [];
   private readonly sizes = signal<Sizes>(AGENTICA_SIZES);
   /** Largest first, as on a page. */
   protected readonly ladder = computed(() =>
@@ -97,7 +100,7 @@ export class PreviewPage {
     }),
   );
 
-  private readonly scale = viewChild.required<ElementRef<HTMLElement>>('scale');
+  private readonly scale = viewChild<ElementRef<HTMLElement>>('scale');
   private readonly specimen = viewChild<ElementRef<HTMLElement>>('specimen');
   private readonly root = document.documentElement;
   private readonly files = new Set<FontFace>();
@@ -117,8 +120,19 @@ export class PreviewPage {
       this.view.set(event.data.view);
       scrollTo({ top: 0, behavior: 'instant' });
     }
+    this.showColors(event.data.colors);
     this.showSizes(event.data.sizes);
     if (!this.sameFont(event.data.font)) void this.showFont(event.data.font);
+  }
+
+  private showColors({ semantic, ramps }: PreviewColors): void {
+    this.colorTokens.forEach((token) => this.root.style.removeProperty(token));
+    this.colorTokens = Object.entries(semantic).map(([name, value]) => {
+      const token = SEMANTIC + name.replaceAll('.', '-');
+      this.root.style.setProperty(token, value);
+      return token;
+    });
+    this.ramps.set(ramps);
   }
 
   private showSizes(sizes: Sizes): void {
@@ -127,7 +141,8 @@ export class PreviewPage {
     this.sizes.set(sizes);
     // The change is far below the specimen: bring it into view.
     const smooth = !matchMedia('(prefers-reduced-motion: reduce)').matches;
-    scrollTo({ top: this.scale().nativeElement.offsetTop, behavior: smooth ? 'smooth' : 'instant' });
+    const top = this.scale()?.nativeElement.offsetTop;
+    if (top) scrollTo({ top, behavior: smooth ? 'smooth' : 'instant' });
   }
 
   /** Each message is a copy: without this, a new size would load the font and replay its entrance. */

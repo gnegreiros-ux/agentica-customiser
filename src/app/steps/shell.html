@@ -26,7 +26,8 @@
       [font]="previewed()"
       [sizes]="data.scale().sizes"
       [identity]="identity()"
-      [view]="step() === 'organization' ? 'identity' : 'typography'"
+      [colors]="colors()"
+      [view]="view()"
       [theme]="theme()"
       (shown)="reportPreview($event)"
     />
