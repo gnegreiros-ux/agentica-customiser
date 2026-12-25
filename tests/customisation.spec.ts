@@ -215,6 +215,7 @@ test.describe('applying a file', () => {
     expect(siteInPhase1.filter((text: string) => text.includes('site/'))).toEqual([]);
     expect(phase1.tasks.map((t: { task: string }) => t.task)).not.toContain('replace-analytics');
     expect(phase2.tasks.at(-1).task).toBe('verify-site');
+    expect(phase2.tasks.find((t: { task: string }) => t.task === 'set-address').files).toContain('CNAME');
     expect(phase2.agenticaImages.map((i: { path: string }) => i.path)).toContain('Brand/logo/Logo Agentica - color.svg');
 
     // An image of Agentica is refused, even under another name.
@@ -282,6 +283,9 @@ test.describe('applying a file', () => {
     const mentions = agentTasks.find((t: { task: string }) => t.task === 'review-old-palette-mentions');
     expect(mentions.replacedSteps['color.teal.11']).toContain('color.mulberry.600');
     expect(mentions.files.filter((f: string) => f.endsWith('.png'))).toEqual([]);
+    // A step no token uses still gets an equivalent, never listed twice.
+    expect(mentions.closestSteps['color.teal.8']).toMatch(/^color\.mulberry\.\d+$/);
+    expect(Object.keys(mentions.closestSteps).filter((step) => step in mentions.replacedSteps)).toEqual([]);
 
     expect(node('customisation/apply.mjs', EXAMPLE, copy).stderr).toContain('a file was already applied');
   });

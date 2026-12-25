@@ -79,8 +79,10 @@ copies them. If it does not find one, ask the person where it is, correct only i
 ### Step 2: do the tasks
 
 The script writes \`customisation-report.json\` in the copy. Do the tasks of its \`phase1\` in order. The last one
-says which checks to run. None needs the documentation site: do not generate it, and leave \`site/\` as the script
-left it.
+says which checks to run. In the report, add to each task a \`status\`: "done", or "waiting" with the question you
+asked. Another agent may continue the work.
+
+No task of phase 1 needs the documentation site: do not generate it, and leave \`site/\` as the script left it.
 
 ### How to write the ADRs
 
@@ -93,18 +95,22 @@ left it.
 - Name the ADRs it replaces, and repeat the rules of these ADRs that stay in force: a superseded ADR no longer
   applies.
 - \`mayReplace\`, in the report, lists candidates. Replace an ADR when the new choice contradicts its decision, not
-  when it only cites a former value.
+  when it only cites a former value. When it contradicts one part only, leave the ADR active and say in the new
+  one which part no longer applies.
+- A "Proposed" ADR replaces nothing yet. When the person gives the missing reason, add it, change the status to
+  "Active", and update the ADRs it replaces.
 - A name changed by the prefix needs no deprecation period (ADR-110): nobody uses this copy yet. If the person
   says that it is already in use, ask.
-- In a replaced ADR, change only the status, as in ADR-081. When it also has a French version, change that
-  status too, as in ADR-016. Never delete or rewrite an ADR.
+- In a replaced ADR, change only the status, as in ADR-081, without adding a note. When it also has
+  a French version, change that status too, as in ADR-016. Never delete or rewrite an ADR.
 - In \`decisions/README.md\`, add a line for each new ADR and change the status of the replaced ones. Then update
   the rules and guides that cite them. Leave changelogs as they are.
 
 ### When phase 1 is done
 
 The design system is customized. Tell the person what you did, which checks fail and why, and what you need from
-them. Show them the components in Storybook (\`npm run storybook\`). Then stop: phase 2 needs their answer.
+them. Show them the components in Storybook (\`npm run storybook\`). Warn them: \`site/\` still holds the site of
+Agentica, and a push to a \`main\` branch on GitHub would publish it. Then stop: phase 2 needs their answer.
 
 ## Phase 2: the documentation site (optional)
 
@@ -113,7 +119,8 @@ different one. Phase 1 is complete without it.
 
 1. Ask the \`firstQuestion\` of \`phase2\`, in the report. Without a clear yes, follow \`otherwise\` and stop.
 2. If the person wants a site based on the one of Agentica, ask the questions of \`ifBasedOnAgentica\` **before you
-   generate anything**. Do not answer for them.
+   generate anything**. Do not answer for them, but you may offer a draft or an icon made from their
+   logo. \`ifAnsweredLater\` says what can wait.
 3. Do the \`tasks\` of \`phase2\`, then show the site.
 
 **It is forbidden to reuse the images of Agentica**: logo, favicons, illustrations, social image. If the
