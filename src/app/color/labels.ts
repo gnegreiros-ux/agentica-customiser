@@ -13,11 +13,14 @@ export const readable = (token: string): string =>
 export const ratioText = (ratio: number): string =>
   `${(Math.floor(ratio * 100) / 100).toFixed(2)}:1`;
 
-/** "1 of 128 color pairs is below WCAG AA.", or that they all pass. */
+/**
+ * "1 of 128 checked color pairs is below WCAG AA.", or that they all pass.
+ * "Checked", because some pairs are not, such as the copy button of a code block on hover.
+ */
 export const contrastStatus = (gaps: number, checked: number): string =>
   gaps
-    ? `${gaps} of ${checked} color pairs ${gaps === 1 ? 'is' : 'are'} below WCAG AA.`
-    : `All ${checked} color pairs meet WCAG AA, in light and dark modes.`;
+    ? `${gaps} of ${checked} checked color pairs ${gaps === 1 ? 'is' : 'are'} below WCAG AA.`
+    : `All ${checked} checked color pairs meet WCAG AA, in light and dark modes.`;
 
 export const pairText = ({ foreground, background }: Pair): string =>
   `${readable(foreground)} over ${readable(background).toLowerCase()}`;

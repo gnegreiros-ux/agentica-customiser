@@ -65,7 +65,7 @@ test('the generated colors match the installed packages', () => {
 
 test('changes nothing until a family is chosen', async ({ page }) => {
   await openPalette(page);
-  await expect(page.getByText('All 128 color pairs meet WCAG AA')).toBeVisible();
+  await expect(page.getByText('All 128 checked color pairs meet WCAG AA')).toBeVisible();
   await expect(page.getByText('ADR-114')).toHaveCount(0);
   await review(page);
   await expect(page.getByText('Nothing to export yet.')).toBeVisible();
@@ -146,10 +146,10 @@ test('shows low contrast and lets the person keep it', async ({ page }) => {
   await openPalette(page);
   await source(page, 'Material Design').click();
   await pick(page, 'Warning', 'amber material');
-  await expect(page.getByText(/^\d of 128 color pairs are below WCAG AA/)).toBeVisible();
+  await expect(page.getByText(/^\d of 128 checked color pairs are below WCAG AA/)).toBeVisible();
   await expectAccessible(page, { withPreview: false });
   await review(page);
-  await expect(page.getByText(/color pairs are below WCAG AA/)).toBeVisible();
+  await expect(page.getByText(/checked color pairs are below WCAG AA/)).toBeVisible();
   await exported(page);
 });
 
@@ -264,7 +264,7 @@ test.describe('applied to a copy', () => {
     await button(page, 'Match roles with Material Design').click();
     await pick(page, 'Warning', 'amber material');
     const shown = Number(
-      (await page.getByText(/of 128 color pairs/).textContent())!.match(/\d+/)![0],
+      (await page.getByText(/of 128 checked color pairs/).textContent())!.match(/\d+/)![0],
     );
     await review(page);
     const { custom } = await exported(page);
