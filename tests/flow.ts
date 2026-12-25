@@ -35,6 +35,8 @@ export async function openReview(page: Page) {
   await expect(title(page)).toHaveText('Choose your colors');
   await button(page, 'Continue to color roles').click();
   await expect(title(page)).toHaveText('Adjust the color roles');
+  await button(page, 'Continue to token names').click();
+  await expect(title(page)).toHaveText('Name your tokens');
   await button(page, 'Continue to review').click();
   await expect(title(page)).toHaveText('Review and export');
 }
@@ -57,6 +59,21 @@ export async function exported(page: Page) {
 
 /** `withPreview: false` when the person chose colors that fail on purpose. */
 export async function expectAccessible(page: Page, { withPreview = true } = {}) {
+  // Agentica fades colors when the theme changes: axe would measure a color halfway.
+  for (const frame of page.frames()) {
+    await frame.evaluate(async () => {
+      const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+      await nextFrame();
+      await nextFrame();
+      // document.getAnimations() leaves out what runs inside a component.
+      const rootsIn = (root: Document | ShadowRoot): (Document | ShadowRoot)[] => [
+        root,
+        ...[...root.querySelectorAll('*')].flatMap((el) => (el.shadowRoot ? rootsIn(el.shadowRoot) : [])),
+      ];
+      const running = rootsIn(document).flatMap((root) => root.getAnimations());
+      await Promise.allSettled(running.map(({ finished }) => finished));
+    });
+  }
   const axe = new AxeBuilder({ page });
   const { violations } = await (withPreview ? axe : axe.exclude('iframe'))
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])

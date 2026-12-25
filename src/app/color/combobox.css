@@ -117,3 +117,19 @@ li[aria-selected='true'] .name {
   font-size: var(--agtc-semantic-typography-detail-size);
   line-height: var(--agtc-semantic-typography-detail-line-height);
 }
+
+.control.invalid {
+  border-color: var(--agtc-component-input-default-border-error);
+}
+
+.error {
+  color: var(--agtc-semantic-color-feedback-danger);
+  font-size: var(--agtc-semantic-typography-detail-size);
+}
+
+.more,
+.more:hover {
+  background: transparent;
+  color: var(--agtc-semantic-color-text-secondary);
+  cursor: default;
+}

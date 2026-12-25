@@ -3,7 +3,7 @@ import { Sizes } from '../scale/type-scale';
 
 export type Theme = 'light' | 'dark';
 /** What the preview opens with. */
-export type View = 'identity' | 'typography' | 'palette' | 'roles';
+export type View = 'identity' | 'typography' | 'palette' | 'roles' | 'names';
 
 export interface Identity {
   readonly name: string;
@@ -26,6 +26,12 @@ export interface PreviewColors {
   readonly ramps: readonly RoleRamp[];
 }
 
+/** A token under its two names, without the prefix. */
+export interface TokenName {
+  readonly original: string;
+  readonly second: string | null;
+}
+
 /** Page → iframe. */
 export interface PreviewState {
   readonly type: 'preview-state';
@@ -33,6 +39,7 @@ export interface PreviewState {
   readonly sizes: Sizes;
   readonly identity: Identity;
   readonly colors: PreviewColors;
+  readonly names: readonly TokenName[];
   readonly view: View;
   readonly theme: Theme;
 }

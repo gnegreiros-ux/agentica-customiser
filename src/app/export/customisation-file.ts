@@ -3,6 +3,7 @@ import AGENT_INSTRUCTIONS from '../../../customisation/agent-instructions.json';
 import AGENTICA from '../../../customisation/agentica-version.json';
 import { ROUND_TO, STEPS, toRem, TypeScale } from '../scale/type-scale';
 import { ColorsExport } from '../color/palette';
+import { HandName, Structure } from '../names/token-names';
 import { Change } from '../steps/customisation';
 import { FontChoice, WEIGHTS } from '../font/font-choice';
 
@@ -77,6 +78,8 @@ export interface ExportInput {
   readonly choice: FontChoice;
   readonly scale: TypeScale;
   readonly prefix: string;
+  readonly structure: Structure | null;
+  readonly handNames: readonly HandName[];
   readonly colors: ColorsExport;
   readonly components: Readonly<Record<string, string>>;
   /** Only what differs from Agentica is written: one decision for each change. */
@@ -91,6 +94,8 @@ export function buildExport({
   choice,
   scale,
   prefix,
+  structure,
+  handNames,
   colors,
   components,
   changes,
@@ -105,12 +110,18 @@ export function buildExport({
       ? filesOf(font)
       : { entries: [], contents: {}, weights: font?.weights.map(String) ?? [] };
   const changed = (topic: Change['topic']) => changes.some((change) => change.topic === topic);
+  const aliases = (structure || handNames.length) && {
+    ...(structure && { structure }),
+    ...(handNames.length && {
+      custom: Object.fromEntries(handNames.map(({ name, token }) => [name, token])),
+    }),
+  };
   const customisation = {
     schemaVersion: SCHEMA_VERSION,
     agentica: AGENTICA,
     agentInstructions: AGENT_INSTRUCTIONS,
     organisation: { name: fields.organisation.trim(), systemName: fields.systemName.trim() },
-    ...(changed('naming') && { naming: { prefix } }),
+    ...(changed('naming') && { naming: { prefix, ...(aliases && { aliases }) } }),
     ...(font && { fonts: { base: fontOf(font, entries, weights, fields.licence) } }),
     ...(changed('typeScale') && { typeScale: typeScaleOf(scale) }),
     ...(changed('colors') && { colors }),

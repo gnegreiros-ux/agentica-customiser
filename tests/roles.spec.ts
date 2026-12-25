@@ -42,6 +42,7 @@ async function openRoles(page: Page) {
 }
 
 async function review(page: Page) {
+  await button(page, 'Continue to token names').click();
   await button(page, 'Continue to review').click();
   await expect(title(page)).toHaveText('Review and export');
 }

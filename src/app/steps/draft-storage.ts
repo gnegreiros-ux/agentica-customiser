@@ -1,6 +1,7 @@
 import { Injectable } from '@angular/core';
 import { readFamily } from '../color/import-colors';
 import { ADJUSTABLE_NAMES, COMPONENT_COLORS, ROLES, Shades } from '../color/palette';
+import { HandName, isToken, nameProblem } from '../names/token-names';
 import { isValidFamily, WEIGHTS } from '../font/font-choice';
 import { stylesheetUrl } from '../font/google-fonts';
 import type { Families, GoogleFont, OwnColors } from './customisation';
@@ -14,6 +15,7 @@ export interface Draft {
   readonly families: Families;
   readonly shades: Shades;
   readonly components: Readonly<Record<string, string>>;
+  readonly handNames: readonly HandName[];
   readonly reached: number;
 }
 
@@ -31,9 +33,8 @@ export class DraftStorage {
   /** The stored text can come from an older version or have been edited: nothing in it is trusted. */
   load(): Draft | null {
     try {
-      const { fields, googleFont, ownColors, families, shades, components, reached } = JSON.parse(
-        localStorage.getItem(KEY) ?? 'null',
-      );
+      const { fields, googleFont, ownColors, families, shades, components, handNames, reached } =
+        JSON.parse(localStorage.getItem(KEY) ?? 'null');
       return {
         fields: Object.fromEntries(
           Object.entries(fields).filter(
@@ -65,6 +66,7 @@ export class DraftStorage {
               (entry[1] === 'transparent' || ADJUSTABLE_NAMES.includes(entry[1] as string)),
           ),
         ),
+        handNames: this.readNames(handNames),
         reached: Number.isInteger(reached) && reached > 0 ? reached : 0,
       };
     } catch {
@@ -81,6 +83,15 @@ export class DraftStorage {
         )
       : [];
     return families.length ? { fileName: colors.fileName, families, ignored } : null;
+  }
+
+  private readNames(names: unknown): HandName[] {
+    const kept: HandName[] = [];
+    for (const { name, token } of Array.isArray(names) ? (names as Partial<HandName>[]) : []) {
+      if (typeof name !== 'string' || typeof token !== 'string' || !isToken(token)) continue;
+      if (!nameProblem(name, null, kept)) kept.push({ name, token });
+    }
+    return kept;
   }
 
   private readFont(font: Partial<GoogleFont> | null): GoogleFont | null {

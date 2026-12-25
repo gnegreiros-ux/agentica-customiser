@@ -46,6 +46,8 @@ export class ReviewPage {
       choice,
       scale: this.data.scale(),
       prefix: this.data.prefix(),
+      structure: this.data.structure(),
+      handNames: this.data.handNames(),
       colors: this.data.palette().export,
       components: this.data.components(),
       changes: this.data.changes(),

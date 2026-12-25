@@ -6,6 +6,7 @@ import {
   PreviewColors,
   PreviewEvent,
   PreviewState,
+  TokenName,
   Theme,
   View,
 } from './preview-message';
@@ -35,6 +36,7 @@ export class PreviewFrame {
   readonly sizes = input.required<Sizes>();
   readonly identity = input.required<Identity>();
   readonly colors = input.required<PreviewColors>();
+  readonly names = input.required<readonly TokenName[]>();
   readonly view = input.required<View>();
   readonly theme = input.required<Theme>();
   readonly shown = output<{ family: string; loaded: boolean }>();
@@ -51,6 +53,7 @@ export class PreviewFrame {
         sizes: this.sizes(),
         identity: this.identity(),
         colors: this.colors(),
+        names: this.names(),
         view: this.view(),
         theme: this.theme(),
       };

@@ -1,0 +1,31 @@
+.example,
+.name {
+  display: block;
+  font-family: var(--agtc-semantic-typography-mono-family);
+  font-size: var(--agtc-semantic-typography-label-size);
+  overflow-wrap: anywhere;
+}
+
+.example {
+  color: var(--agtc-semantic-color-text-secondary);
+}
+
+.names {
+  display: grid;
+  gap: var(--agtc-semantic-space-component-padding-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.names li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--agtc-semantic-space-control-gap);
+}
+
+.names .detail {
+  display: block;
+  overflow-wrap: anywhere;
+}

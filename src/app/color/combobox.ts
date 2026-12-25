@@ -20,6 +20,9 @@ export interface ComboboxOption {
   readonly colors: readonly string[];
 }
 
+/** Beyond this number, the person is asked to type more. */
+const MAX_SHOWN = 50;
+
 const plain = (text: string): string => text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
 
 let nextId = 0;
@@ -37,6 +40,7 @@ let nextId = 0;
 export class Combobox {
   readonly label = input.required<string>();
   readonly hint = input('');
+  readonly error = input('');
   readonly options = input.required<readonly ComboboxOption[]>();
   /** Shown in the field. It may be missing from the options, when the list changed since. */
   readonly selected = input.required<ComboboxOption>();
@@ -47,7 +51,7 @@ export class Combobox {
   /** null while the person has not typed: the list then shows every option. */
   protected readonly typed = signal<string | null>(null);
   protected readonly text = computed(() => this.typed() ?? this.selected().label);
-  protected readonly matches = computed(() => {
+  private readonly found = computed(() => {
     const words = plain(this.typed() ?? '')
       .split(/\s+/)
       .filter(Boolean);
@@ -56,6 +60,8 @@ export class Combobox {
       return words.every((word) => text.includes(word));
     });
   });
+  protected readonly matches = computed(() => this.found().slice(0, MAX_SHOWN));
+  protected readonly hidden = computed(() => this.found().length - this.matches().length);
   /** First result while typing, the current choice otherwise. Follows options that arrive later. */
   protected readonly active = linkedSignal(() => {
     if (!this.open()) return -1;
@@ -64,7 +70,7 @@ export class Combobox {
   });
   protected readonly count = computed(() => {
     if (!this.open()) return '';
-    const { length } = this.matches();
+    const { length } = this.found();
     return length ? `${length} ${length === 1 ? 'result' : 'results'}` : 'No results';
   });
 
