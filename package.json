@@ -5,6 +5,7 @@
     "start": "ng serve",
     "build": "ng build",
     "preview": "serve -s dist/agentica-customiser/browser -l 4173",
+    "pages": "node scripts/build-pages.mjs",
     "schema": "node customisation/build-schema.mjs",
     "apply": "node customisation/apply.mjs",
     "bundle": "node scripts/build-apply.mjs",

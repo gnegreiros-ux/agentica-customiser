@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -34,3 +35,32 @@ jobs:
       - run: npm test -- --trace off --project ${{ matrix.browser }}
         env:
           AGENTICA_PATH: agentica-copy
+
+  # Published at https://customizer.agentica.design. Settings > Pages must use "GitHub Actions" as its source.
+  deploy:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm run pages
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/agentica-customiser/browser
+      - id: deployment
+        uses: actions/deploy-pages@v5

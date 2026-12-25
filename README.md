@@ -13,6 +13,13 @@ npm test       # style audit, then Playwright and axe on the production build
 The tests run in Chromium, Firefox and WebKit, the engine of Safari. For one of them: `npm test -- --project chromium`.
 To use an installed Chromium: `CHROMIUM_PATH=/path/to/chromium npm test -- --project chromium`.
 
+## Publication
+
+Each change on `main` goes to <https://customizer.agentica.design> (GitHub Pages) once the tests pass in the three
+browsers: job `deploy` of `.github/workflows/ci.yml`. The site is public. The domain is set in Settings > Pages and in a
+DNS record, `CNAME customizer gnegreiros-ux.github.io`. `npm run pages` writes one HTML file per address,
+since GitHub Pages does not send unknown addresses to `index.html`.
+
 ## Structure
 
 | Folder | Role |
