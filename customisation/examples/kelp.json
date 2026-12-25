@@ -20,7 +20,7 @@
   "naming": {
     "prefix": "kelp",
     "aliases": {
-      "structure": "functional",
+      "structure": "readable",
       "custom": {
         "cta": "component.button.primary.background"
       }

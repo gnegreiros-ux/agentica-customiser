@@ -63,9 +63,9 @@ test.describe('applying a file', () => {
 
   // The same token in each structure, for a semantic and a component token.
   const structures: [string, string, string][] = [
-    ['cti', 'color-background-page', 'color-background-button-primary-hover'],
-    ['bem', 'color-background-page', 'button-background-primary-hover'],
-    ['functional', 'page-background-color', 'button-primary-color-background-hover'],
+    ['property-first', 'color-background-page', 'button-color-background-primary-hover'],
+    ['concept-first', 'color-page-background', 'button-color-background-primary-hover'],
+    ['readable', 'page-background-color', 'button-background-color-primary-hover'],
   ];
   for (const [structure, semantic, component] of structures) {
     test(`names every token in the ${structure} structure`, () => {

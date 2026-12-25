@@ -77,11 +77,11 @@
           "properties": {
             "structure": {
               "enum": [
-                "cti",
-                "bem",
-                "functional"
+                "property-first",
+                "concept-first",
+                "readable"
               ],
-              "description": "cti (category, type, item): --acme-color-background-page, --acme-color-background-button-primary-hover. bem (block, element, modifier): --acme-color-background-page, --acme-button-background-primary-hover. functional (practical use): --acme-page-background-color, --acme-button-primary-color-background-hover. Rules in naming.mjs."
+              "description": "Orders given by Nathan Curtis, rules in naming.mjs. property-first: --acme-color-background-page, --acme-button-color-background-primary-hover. concept-first: --acme-color-page-background, --acme-button-color-background-primary-hover. readable: --acme-page-background-color, --acme-button-background-color-primary-hover."
             },
             "custom": {
               "type": "object",
