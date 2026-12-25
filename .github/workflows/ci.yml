@@ -10,7 +10,12 @@ permissions:
 
 jobs:
   test:
+    name: test (${{ matrix.browser }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -25,7 +30,7 @@ jobs:
           path: agentica-copy
           persist-credentials: false
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm test -- --trace off
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npm test -- --trace off --project ${{ matrix.browser }}
         env:
           AGENTICA_PATH: agentica-copy

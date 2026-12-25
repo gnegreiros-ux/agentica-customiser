@@ -71,11 +71,19 @@ test('says when a change needs an ADR', async ({ page }) => {
   await expect(status(page)).toContainText('Write an ADR.');
 });
 
-test('copies a template without extra spaces', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+test('copies a template without extra spaces', async ({ page }) => {
   await page.goto('/guide/decisions');
   await button(page, 'Copy template').click();
-  const copied = await page.evaluate(() => navigator.clipboard.readText());
+  // Pasted as a person would: only Chromium lets a test read the clipboard.
+  await page.evaluate(() => {
+    const area = document.createElement('textarea');
+    area.id = 'paste-here';
+    document.body.append(area);
+  });
+  await page.locator('#paste-here').focus();
+  await page.keyboard.press('ControlOrMeta+V');
+  await expect(page.locator('#paste-here')).not.toHaveValue('');
+  const copied = await page.locator('#paste-here').inputValue();
   expect(copied).toMatch(/^# ADR-\[number\]: \[short title\]\n\n> \*\*Date:/);
   expect(copied).toContain('**Decision-makers:** [Name], [title]');
   expect(copied).toBe(copied.trim());
