@@ -26,6 +26,9 @@ export function buildMarkdown(custom, script) {
 This file is for an AI agent. It turns a local copy of the Agentica design system into **${plain(systemName)}**.
 It holds everything: the instructions, the choices, and a script that applies them.
 
+The work has two phases. **Phase 1: the design system** is what you are asked to do now. **Phase 2: the
+documentation site** is optional: you ask before you start it.
+
 Read down to "Choices". You do not need to read the choices or the script to use them.
 
 ## What you may do
@@ -36,15 +39,17 @@ local copy, you may therefore, without asking again:
 - change the tokens, even semantic and component ones, as these choices say. This file counts as the
   approval, or Token Change Request, that the rules of Agentica ask for;
 - create new ADRs in \`decisions/\`, and mark the ones they replace as superseded;
-- update the rules, guides, tests and site that depend on these choices.
+- update the rules, guides and tests that depend on these choices.
 
-Ask first for anything else, above all to delete a token, to relax a rule or a check, or to change a choice.
+Ask first for anything else, above all to build a documentation site, to delete a token, to relax a rule or a check, or to change a choice.
 Work only on the local copy, never on the Agentica repository. Do not commit, push or publish before the
 person has seen the result.
 
 If the person is not available, do the rest and keep your questions for the end.
 
-## Step 1: run the script
+## Phase 1: the design system
+
+### Step 1: run the script
 
 **Why a script.** It changes several hundred values and names in dozens of files. It does so the same way
 every time, checks the choices first, measures the contrasts, and changes nothing if something is wrong. Do
@@ -71,12 +76,13 @@ copies them. If it does not find one, ask the person where it is, correct only i
 
 ` : ''}If the script refuses the file, give its message to the person and stop.
 
-## Step 2: do the tasks
+### Step 2: do the tasks
 
-The script writes \`customisation-report.json\` in the copy. Do its \`agentTasks\` in order. The last one says
-which checks to run.
+The script writes \`customisation-report.json\` in the copy. Do the tasks of its \`phase1\` in order. The last one
+says which checks to run. None needs the documentation site: do not generate it, and leave \`site/\` as the script
+left it.
 
-## How to write the ADRs
+### How to write the ADRs
 
 - Write one new ADR in \`decisions/\` for each entry of \`decisions\` in the choices, in the format given in
   \`decisions/README.md\`.
@@ -95,9 +101,23 @@ which checks to run.
 - In \`decisions/README.md\`, add a line for each new ADR and change the status of the replaced ones. Then update
   the rules and guides that cite them. Leave changelogs as they are.
 
-## When you are done
+### When phase 1 is done
 
-Tell the person what you did, which checks fail and why, and what you need from them. Show them the site.
+The design system is customized. Tell the person what you did, which checks fail and why, and what you need from
+them. Show them the components in Storybook (\`npm run storybook\`). Then stop: phase 2 needs their answer.
+
+## Phase 2: the documentation site (optional)
+
+Agentica comes with a script that generates its own site. Another organization may want no site, or a very
+different one. Phase 1 is complete without it.
+
+1. Ask the \`firstQuestion\` of \`phase2\`, in the report. Without a clear yes, follow \`otherwise\` and stop.
+2. If the person wants a site based on the one of Agentica, ask the questions of \`ifBasedOnAgentica\` **before you
+   generate anything**. Do not answer for them.
+3. Do the \`tasks\` of \`phase2\`, then show the site.
+
+**It is forbidden to reuse the images of Agentica**: logo, favicons, illustrations, social image. If the
+organization has none, build the pages without images. A check of the last task refuses them.
 
 ## Choices
 

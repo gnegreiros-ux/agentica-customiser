@@ -51,6 +51,8 @@ test('the light validator agrees with ajv', () => {
     (d) => (d.colors.semantic['color.unknown'] = {}),
     (d) => (d.colors.palettes = { '1': {} }),
     (d) => (d.components['button.primary.text'] = '#fff'),
+    (d) => (d.icons = { library: 'undecided' }),
+    (d) => (d.icons = { library: 'phosphor' }),
     (d) => (d.decisions = []),
     (d) => (d.decisions[0].reason = 3),
   ];
@@ -60,7 +62,7 @@ test('the light validator agrees with ajv', () => {
     return { change: String(change), light: validate(schema, file).length === 0, full: ajv(file) };
   });
   expect(verdicts.map(({ change, light }) => [change, light])).toEqual(verdicts.map(({ change, full }) => [change, full]));
-  expect(verdicts.filter(({ full }) => full)).toHaveLength(2);
+  expect(verdicts.filter(({ full }) => full)).toHaveLength(3);
 });
 
 test('the Markdown file gives back the choices, even with backticks', () => {
@@ -132,7 +134,7 @@ test.describe('applying a file', () => {
     const copy = copyOfAgentica();
     writeFileSync(join(copy, 'decisions/ADR-207-local.md'), '# ADR-207');
     expect(node('customisation/apply.mjs', EXAMPLE, copy).status).toBe(0);
-    const { agentTasks } = JSON.parse(read(copy, 'customisation-report.json'));
+    const { tasks: agentTasks } = JSON.parse(read(copy, 'customisation-report.json')).phase1;
     const adr = agentTasks.find((t: { task: string }) => t.task === 'adr');
     expect(adr).toMatchObject({ lastAdr: 'ADR-207', nextAdr: 'ADR-208' });
     expect(adr.input.find((d: { topic: string }) => d.topic === 'fonts').mayReplace).toEqual(['ADR-021', 'ADR-028']);
@@ -143,7 +145,7 @@ test.describe('applying a file', () => {
     const folder = join(dir, 'export');
     mkdirSync(folder, { recursive: true });
     writeFileSync(join(folder, 'agentica-custom.md'), markdown);
-    const commands = [...markdown.split('## Step 2')[0].matchAll(/^ +(node .*)$/gm)].map(([, c]) => c.replace('path/to/the/copy', copy));
+    const commands = [...markdown.split('### Step 2')[0].matchAll(/^ +(node .*)$/gm)].map(([, c]) => c.replace('path/to/the/copy', copy));
     expect(commands).toHaveLength(3);
     return spawnSync('sh', ['-ec', commands.join('\n')], { cwd: folder, encoding: 'utf8' });
   }
@@ -205,6 +207,48 @@ test.describe('applying a file', () => {
     expect(read(copy, 'customisation-report.json')).toContain('"task": "verify"');
   });
 
+  test('keeps the documentation site for a second phase', () => {
+    const copy = copyOfAgentica();
+    expect(node('customisation/apply.mjs', EXAMPLE, copy).status).toBe(0);
+    const { phase1, phase2 } = JSON.parse(read(copy, 'customisation-report.json'));
+    const siteInPhase1 = phase1.tasks.flatMap((t: { files?: string[]; commands?: string[] }) => [...(t.files ?? []), ...(t.commands ?? [])]);
+    expect(siteInPhase1.filter((text: string) => text.includes('site/'))).toEqual([]);
+    expect(phase1.tasks.map((t: { task: string }) => t.task)).not.toContain('replace-analytics');
+    expect(phase2.tasks.at(-1).task).toBe('verify-site');
+    expect(phase2.agenticaImages.map((i: { path: string }) => i.path)).toContain('Brand/logo/Logo Agentica - color.svg');
+
+    // An image of Agentica is refused, even under another name.
+    const dist = join(copy, 'site/dist/img');
+    mkdirSync(dist, { recursive: true });
+    const checkImages = () => spawnSync('node', ['--input-type=module', '-e', read(copy, 'scripts/check-site-images.js')], { cwd: copy, encoding: 'utf8' });
+    writeFileSync(join(dist, 'ours.svg'), '<svg/>');
+    expect(checkImages().status).toBe(0);
+    cpSync(join(copy, 'Brand/illustrations/IMG-SITE.png'), join(dist, 'home.png'));
+    expect(checkImages()).toMatchObject({ status: 1, stderr: 'Image of Agentica: site/dist/img/home.png\n' });
+  });
+
+  test('customizes a copy that has no documentation site', () => {
+    const copy = copyOfAgentica();
+    rmSync(join(copy, 'site'), { recursive: true });
+    spawnSync('git', ['-C', copy, 'add', '-A']);
+    const { status, stderr } = node('customisation/apply.mjs', EXAMPLE, copy);
+    expect(stderr).toBe('');
+    expect(status).toBe(0);
+    expect(JSON.parse(read(copy, 'customisation-report.json'))).not.toHaveProperty('phase2');
+  });
+
+  for (const [library, asked] of [['lucide', false], ['undecided', true]] as const) {
+    test(`icons: ${library} ${asked ? 'asks later' : 'asks nothing'}`, () => {
+      const copy = copyOfAgentica();
+      const file = join(dir, 'custom.json');
+      writeFileSync(file, JSON.stringify({ ...JSON.parse(read(EXAMPLE)), schemaVersion: '2.1.0', icons: { library } }));
+      expect(node('customisation/apply.mjs', file, copy).status).toBe(0);
+      const { tasks } = JSON.parse(read(copy, 'customisation-report.json')).phase1;
+      expect(tasks.some((t: { task: string }) => t.task === 'discuss-icons')).toBe(asked);
+      expect(read(copy, 'components/agtc-icon.js')).toContain("from 'lucide'");
+    });
+  }
+
   test('reports low contrast without blocking', () => {
     const { status, stdout } = check((d) => (d.colors.semantic['color.text.secondary'].light = '{primitive.color.stone.300}'));
     expect(status).toBe(0);
@@ -222,7 +266,7 @@ test.describe('applying a file', () => {
     expect(read(copy, 'components/agtc-button.js')).not.toContain('--agtc-');
     // An alias declared on :root only would keep its light value inside a nested dark area.
     expect(read(copy, 'style-dictionary/aliases.css')).toContain(':root, [data-theme] {');
-    const { agentTasks } = JSON.parse(read(copy, 'customisation-report.json'));
+    const { tasks: agentTasks } = JSON.parse(read(copy, 'customisation-report.json')).phase1;
     expect(agentTasks.map((t: { task: string }) => t.task)).toEqual(
       expect.arrayContaining(['adr', 'replace-radix-rule', 'rename-system']),
     );
