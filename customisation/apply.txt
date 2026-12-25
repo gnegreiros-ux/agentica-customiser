@@ -617,7 +617,7 @@ var siteTasks = [
   {
     task: "verify-site",
     why: "Last task of phase 2. Do not show the site while the second command fails. Report every other failure to the person.",
-    notes: "npm run axe:all opens each page three times: several minutes, much more when Google Fonts is blocked. Then run it with --dist on a copy of site/dist without the links to Google Fonts. " + untracked + " playwright-workflow-gate-coverage.spec.js reads the settings of the GitHub repository in REPO_SLUG, which is the one of Agentica: put the one of the organisation. Without one yet, run the tests without access to GitHub: this test is then skipped, say it.",
+    notes: "No command detects text that is cut off: look at the component pages at 1024 px wide. In Agentica, .content does not shrink beside the menu, for lack of min-width:0. npm run axe:all opens each page three times: several minutes, much more when Google Fonts is blocked. Then run it with --dist on a copy of site/dist without the links to Google Fonts. " + untracked + " playwright-workflow-gate-coverage.spec.js reads the settings of the GitHub repository in REPO_SLUG, which is the one of Agentica: put the one of the organisation. Without one yet, run the tests without access to GitHub: this test is then skipped, say it.",
     commands: ["node site/build.js", "node scripts/check-site-images.js", "npm run smoke", "npm run lang-audit", "npm run validate:contracts", "npm run tokens-audit -- --ci", "npm run axe:all", "npx playwright test tests/governance tests/functional --project=chromium"],
     expectedFailures: [
       ...lowContrast.some((l) => l.min === 4.5) ? ["axe, on the text pairs listed in record-low-contrast"] : [],
