@@ -14,6 +14,9 @@ modifies Agentica itself.
 
 ## Apply a file
 
+The exported zip holds the same script as a single file, so an agent does not need this repository. From
+here:
+
 ```bash
 git clone https://github.com/gnegreiros-ux/agentica-design-system my-copy
 npm run apply -- my-brand.json my-copy --check   # checks only, writes nothing
@@ -55,7 +58,7 @@ color, and the name and logo to replace.
 
 ## After updating @agentica-ds/tokens
 
-Run `npm run schema`, copy the new `tokensHash` into the example, and change the Agentica commit in
+Run `npm run schema`, then `npm run bundle`, copy the new `tokensHash` into the example, and change the Agentica commit in
 `.github/workflows/ci.yml`. Files exported for the former tokens are refused.
 
 ## Limits

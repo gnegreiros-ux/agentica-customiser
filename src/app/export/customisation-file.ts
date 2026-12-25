@@ -1,5 +1,6 @@
 import { zipSync, strToU8 } from 'fflate';
 import AGENT_INSTRUCTIONS from '../../../customisation/agent-instructions.json';
+import APPLY_SCRIPT from './apply.txt' with { loader: 'text' };
 import AGENTICA from '../../../customisation/agentica-version.json';
 import { ROUND_TO, STEPS, toRem, TypeScale } from '../scale/type-scale';
 import { ColorsExport } from '../color/palette';
@@ -13,6 +14,7 @@ import { FontChoice, WEIGHTS } from '../font/font-choice';
 const SCHEMA_VERSION = '1.2.0';
 
 export const JSON_NAME = 'agentica-custom.json';
+export const SCRIPT_NAME = 'apply.mjs';
 export const ZIP_NAME = 'agentica-custom.zip';
 
 export type ReplacingChoice = Exclude<FontChoice, { kind: 'default' }>;
@@ -89,7 +91,7 @@ export interface ExportInput {
   >;
 }
 
-/** A JSON file, or a zip with the JSON and the fonts when the organisation supplies them. */
+/** A zip with the JSON, the script that applies it, and the fonts the organisation supplies. */
 export function buildExport({
   choice,
   scale,
@@ -142,10 +144,11 @@ export function buildExport({
     })),
   };
   const json = JSON.stringify(customisation, null, 2) + '\n';
-  if (font?.kind !== 'file') {
-    return { name: JSON_NAME, blob: new Blob([json], { type: 'application/json' }) };
-  }
-  const zip = zipSync({ [JSON_NAME]: strToU8(json), ...contents }, { level: 0 });
+  const zip = zipSync({
+    [JSON_NAME]: strToU8(json),
+    [SCRIPT_NAME]: strToU8(APPLY_SCRIPT),
+    ...contents,
+  });
   return { name: ZIP_NAME, blob: new Blob([zip as BlobPart], { type: 'application/zip' }) };
 }
 

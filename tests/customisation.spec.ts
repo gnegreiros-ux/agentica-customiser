@@ -24,6 +24,11 @@ test('the schema matches the installed tokens', () => {
   }
 });
 
+test('the script of the exported zip is up to date', () => {
+  expect(node('scripts/build-apply.mjs', dir).status).toBe(0);
+  expect(read('src/app/export/apply.txt'), 'run: npm run bundle').toBe(read(dir, 'apply.txt'));
+});
+
 test.describe('applying a file', () => {
   test.skip(!AGENTICA, 'Set AGENTICA_PATH to a copy of Agentica');
 
@@ -91,6 +96,19 @@ test.describe('applying a file', () => {
     const adr = agentTasks.find((t: { task: string }) => t.task === 'adr');
     expect(adr).toMatchObject({ lastAdr: 'ADR-207', nextAdr: 'ADR-208' });
     expect(adr.input.find((d: { topic: string }) => d.topic === 'fonts').mayReplace).toEqual(['ADR-021', 'ADR-028']);
+  });
+
+  test('the script of the exported zip works alone, like the source', () => {
+    const copy = copyOfAgentica();
+    cpSync('src/app/export/apply.txt', join(dir, 'zip/apply.mjs'));
+    cpSync(EXAMPLE, join(dir, 'zip/agentica-custom.json'));
+    const { status, stderr } = spawnSync('node', ['apply.mjs', 'agentica-custom.json', copy], {
+      cwd: join(dir, 'zip'),
+      encoding: 'utf8',
+    });
+    expect(stderr).toBe('');
+    expect(status).toBe(0);
+    expect(read(copy, 'customisation-report.json')).toContain('"task": "verify"');
   });
 
   test('reports low contrast without blocking', () => {

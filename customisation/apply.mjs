@@ -1,20 +1,21 @@
 // Applies a customisation file to a local copy of Agentica. Never run it on Agentica itself.
-// Usage: npm run apply -- <file.json> <path-to-the-copy> [--check]
+// Usage: node apply.mjs <file.json> <path-to-the-copy> [--check]
+// The exported zip holds this script as a single file: see scripts/build-apply.mjs.
 // Nothing is written if the file is invalid. Low contrast does not block: it is reported and
 // the person decides. What the script cannot settle goes to customisation-report.json, for the agent.
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { fileURLToPath } from 'node:url';
 import { withAliases } from './naming.mjs';
 import { tokensHash } from './tokens-hash.mjs';
 import Ajv2020 from 'ajv/dist/2020.js';
+import schema from './agentica-custom.schema.json' with { type: 'json' };
+import pairs from './contrast-pairs.json' with { type: 'json' };
 
-const HERE = path.dirname(fileURLToPath(import.meta.url));
 const [file, root] = process.argv.slice(2).filter(arg => arg !== '--check');
 if (!file || !root) {
-  console.error('Usage: npm run apply -- <file.json> <path-to-the-copy> [--check]');
+  console.error('Usage: node apply.mjs <file.json> <path-to-the-copy> [--check]');
   process.exit(1);
 }
 const checkOnly = process.argv.includes('--check');
@@ -33,7 +34,7 @@ function stopOnErrors(stage) {
 
 // 1. Shape of the file
 const ajv = new Ajv2020({ allErrors: true, strict: false });
-const validate = ajv.compile(json(path.join(HERE, 'agentica-custom.schema.json')));
+const validate = ajv.compile(schema);
 if (!validate(custom)) {
   for (const e of validate.errors) {
     const detail = e.params.additionalProperty ?? e.params.propertyName ?? e.params.allowedValue ?? '';
@@ -159,7 +160,6 @@ const over = (fg, bg) => [0, 1, 2].map(i => fg[i] * fg[3] + bg[i] * (1 - fg[3]))
 const lum = c => c.slice(0, 3).map(v => v / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
   .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
 const colorOf = (name, mode) => rgba(at(allPrimitives, refFor(name, mode).slice(1, -1)).$value);
-const pairs = json(path.join(HERE, 'contrast-pairs.json'));
 const contrasts = [];
 for (const [kind, min] of [['text', 4.5], ['ui', 3]]) for (const [fg, bgs] of pairs[kind]) for (const bg of bgs) for (const mode of ['light', 'dark']) {
   const b = colorOf(bg, mode);

@@ -45,12 +45,9 @@ export async function openReview(page: Page) {
 export async function exported(page: Page) {
   const [download] = await Promise.all([page.waitForEvent('download'), exportButton(page).click()]);
   const bytes = readFileSync(await download.path());
-  const zipped = download.suggestedFilename() === 'agentica-custom.zip';
-  if (!zipped) expect(download.suggestedFilename()).toBe('agentica-custom.json');
-  const files: Record<string, Uint8Array> = zipped
-    ? unzipSync(bytes)
-    : { 'agentica-custom.json': bytes };
-  const { 'agentica-custom.json': json, ...fonts } = files;
+  expect(download.suggestedFilename()).toBe('agentica-custom.zip');
+  const { 'agentica-custom.json': json, 'apply.mjs': script, ...fonts } = unzipSync(bytes);
+  expect(strFromU8(script)).toBe(readFileSync('src/app/export/apply.txt', 'utf8'));
   const custom = JSON.parse(strFromU8(json));
   validate(custom);
   expect(validate.errors).toBeNull();

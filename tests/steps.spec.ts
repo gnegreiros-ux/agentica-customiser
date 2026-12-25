@@ -46,7 +46,7 @@ test('shows the name and the prefix live, and exports the prefix', async ({ page
   expect(custom.decisions).toEqual([
     { topic: 'naming', choice: 'Prefix kelp replaces agtc', reason: null, decidedBy: 'Head of design' },
   ]);
-  await expect(page.getByText('agentica-custom.json is downloaded')).toBeVisible();
+  await expect(page.getByText('agentica-custom.zip is downloaded')).toBeVisible();
 });
 
 test('asks to correct a step that was broken after going back', async ({ page }) => {

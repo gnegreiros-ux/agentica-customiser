@@ -32,7 +32,7 @@
     "agentInstructions": {
       "const": [
         "Work on the local copy of Agentica only, never on the Agentica repository itself.",
-        "First apply this file with the script of https://github.com/gnegreiros-ux/agentica-customiser: clone it, run \"npm ci\", then \"npm run apply -- <this file> <the copy>\". Keep the fonts folder next to this file. If you cannot reach that repository, stop and ask the person: do not apply the file by hand.",
+        "First apply this file with apply.mjs, which comes in the same zip with the fonts. Keep them together, and run \"node apply.mjs agentica-custom.json <the copy>\". It needs Node 20.10 or later and git, and the copy must be a git repository. If it is missing or fails, stop and ask the person: do not apply the file by hand.",
         "Then do the tasks of customisation-report.json, written in the copy, in their order.",
         "The choices in this file are decided by the person named in \"decidedBy\": they count as the approval that the rules of the copy ask for before a token changes. Anything else still needs the person's approval. Do not commit, push or publish before they have seen the result.",
         "Write one new ADR in decisions/ for each entry of \"decisions\". Never invent a reason: when it is null, ask the person first. If no alternative is known, write that none was recorded.",
