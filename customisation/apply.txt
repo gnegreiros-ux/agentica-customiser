@@ -1,0 +1,482 @@
+// customisation/apply.mjs
+import fs from "node:fs";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { createHash as createHash2 } from "node:crypto";
+import os from "node:os";
+
+// customisation/naming.mjs
+var PROPERTIES = ["background", "text", "border", "icon"];
+var ELEMENTS = ["tab", "cta", "skeleton", "fallback"];
+var STATE = /^(.+?)-((?:off|on|hover|focus|error|disabled|active|pulse|compact|comfortable)(?:-hover)?)$/;
+var join = (...parts) => parts.flat().filter(Boolean).join("-");
+function semanticColor(structure, [group, item]) {
+  const [, base, state] = item.match(/^(.+)-(hover|disabled)$/) ?? [, item];
+  let property, concept;
+  if (PROPERTIES.includes(group)) [property, concept] = [group, base];
+  else {
+    const [, start, end] = base.match(new RegExp(`^(.+)-(${PROPERTIES.join("|")})$`)) ?? [, base];
+    [property, concept] = [end, `${group}-${start}`];
+  }
+  return {
+    "property-first": join("color", property, concept, state),
+    "concept-first": join("color", concept, property, state),
+    readable: join(concept, property, "color", state)
+  }[structure];
+}
+var READABLE = [
+  [/^typography\.fontFamily$/, "font-family"],
+  [/^typography\.letter-spacing\.(.+)$/, "$1-letter-spacing"],
+  [/^(marketing\.)?typography\.(.+)\.(size|weight|family)$/, "$1$2-font-$3"],
+  [/^(marketing\.)?typography\.(.+)$/, "$1$2"],
+  [/^marketing\.space\.(.+)$/, "marketing-$1"],
+  [/^fontWeight\.(.+)$/, "$1-font-weight"],
+  [/^icon\.size\.(.+)$/, "$1-icon-size"],
+  [/^icon\.strokeWidth\.(.+)$/, "$1-icon-stroke-width"],
+  [/^layout\.container\.(.+)$/, "$1-container-width"],
+  [/^space\.density\.factor\.(.+)$/, "$1-density-factor"],
+  [/^space\.(.*layout.*)$/, "$1-space"],
+  [/^(?:space|size)\.(.+)$/, "$1"],
+  [/^([^.]+)\.(.+)$/, "$2-$1"]
+];
+function semanticName(structure, path2) {
+  const [category, ...rest] = path2.split(".");
+  if (category === "color") return semanticColor(structure, rest);
+  const rule = structure === "readable" && READABLE.find(([pattern]) => pattern.test(path2));
+  return (rule ? path2.replace(...rule) : path2).replaceAll(".", "-");
+}
+function componentName(structure, path2, type, hasVariants) {
+  const [component, ...levels] = path2.split(".");
+  const leaf = levels.pop();
+  const isText = levels[0] === "typography";
+  const elements = isText ? levels.slice(1) : levels.filter((level) => ELEMENTS.includes(level));
+  const variants = isText ? [] : levels.filter((level) => !ELEMENTS.includes(level) && (level !== "default" || hasVariants(component)));
+  let [, property, state] = leaf.match(STATE) ?? [, leaf];
+  if (isText && /^(size|weight)$/.test(property)) property = `font-${property}`;
+  if (type === "color") {
+    const what = property.replace(/-?color$/, "");
+    property = structure === "readable" ? join(what, "color") : join("color", what);
+  }
+  return join(component, elements, property, variants, state);
+}
+function withAliases(structure, tokens) {
+  const variants = /* @__PURE__ */ new Map();
+  for (const { level, path: path2 } of tokens) {
+    const [component, ...rest] = path2.split(".");
+    if (level !== "component" || rest.length < 2 || rest[0] === "typography") continue;
+    variants.set(component, (variants.get(component) ?? /* @__PURE__ */ new Set()).add(rest[0]));
+  }
+  const hasVariants = (component) => variants.get(component)?.size > 1;
+  return tokens.map((token) => ({
+    ...token,
+    alias: token.level === "semantic" ? semanticName(structure, token.path) : componentName(structure, token.path, token.type, hasVariants)
+  }));
+}
+
+// customisation/tokens-hash.mjs
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { join as join2 } from "node:path";
+var FILES = ["primitives.json", "primitives.dark.json", "semantic.json", "semantic.dark.json", "component.json"];
+function tokensHash(tokensDir) {
+  const hash2 = createHash("sha256");
+  for (const file2 of FILES) hash2.update(readFileSync(join2(tokensDir, file2)));
+  return hash2.digest("hex").slice(0, 12);
+}
+
+// customisation/sha256.mjs
+var primes = [];
+for (let n = 2; primes.length < 64; n++) if (primes.every((p) => n % p)) primes.push(n);
+var fraction = (x) => x % 1 * 2 ** 32 | 0;
+var START = primes.slice(0, 8).map((p) => fraction(Math.sqrt(p)));
+var K = primes.map((p) => fraction(Math.cbrt(p)));
+
+// customisation/markdown.mjs
+var FILE_NAME = "agentica-custom.md";
+var CHOICES = /^## Choices$[\s\S]*?^```json\n([\s\S]*?)^```$/m;
+function readMarkdown(markdown) {
+  const json2 = markdown.replaceAll("\r", "").match(CHOICES)?.[1];
+  if (!json2) throw new Error('This file has no "Choices" section');
+  return JSON.parse(json2);
+}
+
+// customisation/validate.mjs
+var IGNORED = /* @__PURE__ */ new Set(["$schema", "$id", "$defs", "title", "description"]);
+var KNOWN = /* @__PURE__ */ new Set([
+  "$ref",
+  "type",
+  "const",
+  "enum",
+  "not",
+  "if",
+  "then",
+  "pattern",
+  "minLength",
+  "items",
+  "minItems",
+  "uniqueItems",
+  "properties",
+  "required",
+  "additionalProperties",
+  "propertyNames",
+  "minProperties"
+]);
+var typeOf = (v) => v === null ? "null" : Array.isArray(v) ? "array" : typeof v;
+var same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+function validate(root2, value) {
+  const visit = (schema, v, path2) => {
+    if (schema === false) return [`${path2 || "/"} is not allowed`];
+    if (schema === true) return [];
+    const unknown = Object.keys(schema).find((k) => !IGNORED.has(k) && !KNOWN.has(k));
+    if (unknown) throw new Error(`validate.mjs does not know the keyword "${unknown}"`);
+    const errors2 = [];
+    const fail = (message) => errors2.push(`${path2 || "/"} ${message}`);
+    const passes = (s, x) => !visit(s, x, path2).length;
+    if (schema.$ref) errors2.push(...visit(root2.$defs[schema.$ref.replace("#/$defs/", "")], v, path2));
+    const type = typeOf(v);
+    if (schema.type && ![schema.type].flat().includes(type)) {
+      fail(`must be ${[schema.type].flat().join(" or ")}`);
+      return errors2;
+    }
+    if ("const" in schema && !same(v, schema.const)) fail(`must be ${JSON.stringify(schema.const)}`);
+    if (schema.enum && !schema.enum.some((x) => same(x, v))) fail(`${JSON.stringify(v)} is not one of the names allowed`);
+    if (schema.not && passes(schema.not, v)) fail("has a value that is not allowed");
+    if (schema.if && passes(schema.if, v)) errors2.push(...visit(schema.then, v, path2));
+    if (type === "string") {
+      if (schema.pattern && !new RegExp(schema.pattern, "u").test(v)) fail(`${JSON.stringify(v)} does not match ${schema.pattern}`);
+      if (v.length < (schema.minLength ?? 0)) fail("must not be empty");
+    }
+    if (type === "array") {
+      if (v.length < (schema.minItems ?? 0)) fail("must not be empty");
+      if (schema.uniqueItems && new Set(v.map((x) => JSON.stringify(x))).size < v.length) fail("must not repeat a value");
+      if (schema.items) v.forEach((x, i) => errors2.push(...visit(schema.items, x, `${path2}/${i}`)));
+    }
+    if (type === "object") {
+      const keys = Object.keys(v);
+      if (keys.length < (schema.minProperties ?? 0)) fail("must not be empty");
+      for (const key of schema.required ?? []) if (!Object.hasOwn(v, key)) fail(`needs "${key}"`);
+      for (const key of keys) {
+        if (schema.propertyNames) errors2.push(...visit(schema.propertyNames, key, path2));
+        const child = Object.hasOwn(schema.properties ?? {}, key) ? schema.properties[key] : schema.additionalProperties;
+        if (child !== void 0) errors2.push(...visit(child, v[key], `${path2}/${key}`));
+      }
+    }
+    return errors2;
+  };
+  return visit(root2, value, "");
+}
+
+// customisation/agentica-custom.schema.json
+var agentica_custom_schema_default = JSON.parse(`{"$schema":"https://json-schema.org/draft/2020-12/schema","$id":"https://agentica.design/schemas/customisation/2.0.0.json","title":"Agentica customisation file","description":"Choices made by an organisation to customise a local copy of Agentica. Generated from @agentica-ds/tokens 1.2.1. Whatever is absent keeps the Agentica value.","type":"object","additionalProperties":false,"properties":{"$schema":{"type":"string"},"schemaVersion":{"const":"2.0.0"},"agentica":{"type":"object","additionalProperties":false,"properties":{"tokensHash":{"const":"7e92ae701149","description":"Fingerprint of the token files this schema was generated from. Other tokens need a regenerated schema."},"tokensVersion":{"const":"1.2.1"}},"required":["tokensHash","tokensVersion"]},"organisation":{"type":"object","additionalProperties":false,"properties":{"name":{"type":"string","minLength":1},"systemName":{"type":"string","minLength":1,"not":{"pattern":"[Aa]gentica"},"description":"Name of the customised system. TRADEMARK.md: a distributed modified fork must be renamed."},"lead":{"type":"object","additionalProperties":false,"properties":{"name":{"type":"string","minLength":1},"title":{"type":"string","minLength":1}},"required":["name","title"],"description":"Person responsible for the design system, who approves the choices. When absent, the agent asks."},"logo":{"type":"object","additionalProperties":false,"properties":{"path":{"type":"string","pattern":"^[^\\\\n\\\\r]+\\\\.(svg|SVG|png|PNG)$"},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},"dark":{"type":"object","additionalProperties":false,"properties":{"path":{"type":"string","pattern":"^[^\\\\n\\\\r]+\\\\.(svg|SVG|png|PNG)$"},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}},"required":["path","sha256"],"description":"For the dark theme. When absent, the same logo serves both."}},"required":["path","sha256"],"description":"When absent, the agent asks: a distributed copy cannot keep Agentica's."}},"required":["name","systemName"]},"naming":{"type":"object","additionalProperties":false,"properties":{"prefix":{"type":"string","pattern":"^[a-z][a-z0-9]{1,11}$","description":"Replaces \\"agtc\\" in --agtc-*. Custom element tags (<agtc-button>) do not change."},"aliases":{"type":"object","additionalProperties":false,"properties":{"structure":{"enum":["property-first","concept-first","readable"],"description":"Orders given by Nathan Curtis, rules in naming.mjs. property-first: --acme-color-background-page, --acme-button-color-background-primary-hover. concept-first: --acme-color-page-background, --acme-button-color-background-primary-hover. readable: --acme-page-background-color, --acme-button-background-color-primary-hover."},"custom":{"type":"object","propertyNames":{"pattern":"^[a-z][a-zA-Z0-9]*(-[a-zA-Z0-9]+)*$"},"additionalProperties":{"enum":["semantic.color.action.primary","semantic.color.action.primary-text","semantic.color.action.primary-hover","semantic.color.action.primary-disabled","semantic.color.feedback.danger","semantic.color.feedback.danger-subtle","semantic.color.feedback.danger-border","semantic.color.feedback.success","semantic.color.feedback.success-subtle","semantic.color.feedback.success-border","semantic.color.feedback.success-solid","semantic.color.feedback.warning","semantic.color.feedback.warning-subtle","semantic.color.feedback.warning-border","semantic.color.feedback.info","semantic.color.feedback.info-subtle","semantic.color.feedback.info-border","semantic.color.feedback.info-text","semantic.color.feedback.warning-text","semantic.color.background.page","semantic.color.background.surface","semantic.color.background.surface-raised","semantic.color.background.subtle","semantic.color.background.hover","semantic.color.background.inverse","semantic.color.background.inverse-raised","semantic.color.background.code","semantic.color.background.code-raised","semantic.color.background.code-raised-hover","semantic.color.background.overlay-dark","semantic.color.overlay.scrim","semantic.color.overlay.dark","semantic.color.overlay.medium","semantic.color.overlay.subtle","semantic.color.text.primary","semantic.color.text.secondary","semantic.color.text.disabled","semantic.color.text.on-action","semantic.color.text.on-danger","semantic.color.text.on-dark","semantic.color.text.on-dark-secondary","semantic.color.text.on-dark-muted","semantic.color.text.on-code","semantic.color.text.on-code-muted","semantic.color.text.on-code-strong","semantic.color.icon.inline","semantic.color.icon.control","semantic.color.icon.nav","semantic.color.border.default","semantic.color.border.control","semantic.color.border.focus","semantic.color.border.danger","semantic.color.border.on-dark","semantic.color.border.swatch","semantic.color.border.overlay-dark","semantic.color.border.strong","semantic.color.viz.scale-bar","semantic.color.control.track-off","semantic.color.control.track-off-hover","semantic.color.illustration.ink","semantic.color.illustration.accent","semantic.color.illustration.brand","semantic.color.illustration.neutral","semantic.color.illustration.surface","semantic.color.brand.primary","semantic.color.brand.primary-hover","semantic.color.brand.primary-text","semantic.color.brand.primary-subtle","semantic.color.brand.accent","semantic.color.brand.accent-hover","semantic.color.brand.accent-subtle","semantic.color.brand.accent-text","semantic.color.brand.secondary","semantic.color.brand.secondary-hover","semantic.color.brand.secondary-text","semantic.color.brand.tertiary","semantic.color.brand.logo-black","semantic.color.brand.logo-gray","semantic.shadow.header","semantic.shadow.raised","semantic.shadow.card-hover","semantic.shadow.card","semantic.space.density.factor.compact","semantic.space.density.factor.normal","semantic.space.density.factor.comfortable","semantic.space.component.padding-2xs","semantic.space.component.padding-xs","semantic.space.component.padding-sm","semantic.space.component.padding-md","semantic.space.component.padding-lg","semantic.space.component.padding-xl","semantic.space.component.padding-2xl","semantic.space.control.padding-x","semantic.space.control.padding-y","semantic.space.control.gap","semantic.space.layout.section","semantic.space.layout.component","semantic.space.layout.page-gutter","semantic.space.compact.control.padding-x","semantic.space.compact.control.padding-y","semantic.space.compact.control.gap","semantic.space.compact.layout.section","semantic.space.compact.layout.component","semantic.space.comfortable.control.padding-x","semantic.space.comfortable.control.padding-y","semantic.space.comfortable.control.gap","semantic.space.comfortable.layout.section","semantic.space.comfortable.layout.component","semantic.size.control.min-width","semantic.size.control.max-width","semantic.size.control.max-width-multiline","semantic.radius.control-tight","semantic.radius.control","semantic.radius.card","semantic.radius.pill","semantic.radius.control-inner","semantic.fontWeight.bold","semantic.fontWeight.display","semantic.typography.fontFamily","semantic.typography.mono.family","semantic.typography.detail.size","semantic.typography.detail.weight","semantic.typography.detail.line-height","semantic.typography.detail-bold.size","semantic.typography.detail-bold.weight","semantic.typography.detail-bold.line-height","semantic.typography.label.size","semantic.typography.label.weight","semantic.typography.label.line-height","semantic.typography.label-bold.size","semantic.typography.label-bold.weight","semantic.typography.label-bold.line-height","semantic.typography.body.size","semantic.typography.body.weight","semantic.typography.body.line-height","semantic.typography.heading.1.size","semantic.typography.heading.1.weight","semantic.typography.heading.1.line-height","semantic.typography.heading.2.size","semantic.typography.heading.2.weight","semantic.typography.heading.2.line-height","semantic.typography.heading.3.size","semantic.typography.heading.3.weight","semantic.typography.heading.3.line-height","semantic.typography.heading.4.size","semantic.typography.heading.4.weight","semantic.typography.heading.4.line-height","semantic.typography.heading.5.size","semantic.typography.heading.5.weight","semantic.typography.heading.5.line-height","semantic.typography.hero.size","semantic.typography.hero.weight","semantic.typography.hero.line-height","semantic.typography.letter-spacing.tighter","semantic.typography.letter-spacing.tight","semantic.typography.letter-spacing.snug","semantic.typography.letter-spacing.heading","semantic.typography.letter-spacing.normal","semantic.typography.letter-spacing.relaxed","semantic.typography.letter-spacing.wide","semantic.typography.letter-spacing.label","semantic.typography.letter-spacing.loose","semantic.typography.letter-spacing.overline","semantic.icon.size.inline","semantic.icon.size.control","semantic.icon.size.nav","semantic.icon.size.feature","semantic.icon.strokeWidth.inline","semantic.icon.strokeWidth.control","semantic.icon.strokeWidth.nav","semantic.icon.strokeWidth.feature","semantic.marketing.typography.display.size","semantic.marketing.typography.display.weight","semantic.marketing.typography.display.line-height","semantic.marketing.typography.eyebrow.size","semantic.marketing.typography.eyebrow.weight","semantic.marketing.typography.eyebrow.letter-spacing","semantic.marketing.space.section-breathing","semantic.marketing.space.hero-gap","semantic.layout.container.cta","semantic.layout.container.intro","semantic.layout.container.docs","semantic.layout.container.default","semantic.layout.container.wide","component.button.font-size","component.button.font-weight","component.button.primary.background","component.button.primary.background-hover","component.button.primary.background-disabled","component.button.primary.text","component.button.primary.padding-x","component.button.primary.padding-y","component.button.primary.radius","component.button.critical.background","component.button.critical.background-hover","component.button.critical.text","component.button.critical.border","component.button.secondary.background","component.button.secondary.background-hover","component.button.secondary.text","component.button.secondary.border","component.button.ghost.background","component.button.ghost.background-hover","component.button.ghost.text","component.button.ghost.border","component.input.default.background","component.input.default.border","component.input.default.border-focus","component.input.default.border-error","component.input.default.text","component.input.default.placeholder","component.input.default.radius","component.input.default.padding-x","component.input.default.padding-y","component.badge.neutral.background","component.badge.neutral.text","component.badge.neutral.border","component.badge.brand.background","component.badge.brand.text","component.badge.brand.border","component.badge.success.background","component.badge.success.text","component.badge.success.border","component.badge.warning.background","component.badge.warning.text","component.badge.warning.border","component.badge.danger.background","component.badge.danger.text","component.badge.danger.border","component.badge.info.background","component.badge.info.text","component.badge.info.border","component.badge.md.radius","component.badge.md.padding-x","component.badge.md.padding-y","component.badge.md.font-size","component.badge.sm.radius","component.badge.sm.padding-x","component.badge.sm.padding-y","component.badge.sm.font-size","component.card.default.background","component.card.default.border","component.card.default.radius","component.card.default.padding","component.card.elevated.background","component.card.elevated.border","component.card.elevated.shadow","component.card.flat.background","component.card.flat.border","component.card.padding-none","component.card.padding-sm","component.card.padding-lg","component.card.typography.title.size","component.card.typography.title.weight","component.card.typography.title.line-height","component.card.typography.body.size","component.card.typography.body.weight","component.card.typography.body.line-height","component.card.typography.meta.size","component.card.typography.meta.weight","component.card.typography.marketing.title.size","component.card.typography.marketing.title.weight","component.card.typography.marketing.hero-title.size","component.card.typography.marketing.hero-title.weight","component.card.typography.marketing.body.size","component.card.typography.marketing.meta.size","component.checkbox.default.background","component.checkbox.default.border","component.checkbox.default.border-hover","component.checkbox.default.border-focus","component.checkbox.default.fill","component.checkbox.default.fill-hover","component.checkbox.default.check","component.checkbox.default.label","component.checkbox.default.radius","component.radio.default.background","component.radio.default.border","component.radio.default.border-hover","component.radio.default.border-focus","component.radio.default.fill","component.radio.default.fill-hover","component.radio.default.label","component.toggle.default.track-off","component.toggle.default.track-off-hover","component.toggle.default.track-on","component.toggle.default.track-on-hover","component.toggle.default.knob","component.toggle.default.border-focus","component.toggle.default.label","component.table.default.header-background","component.table.default.header-text","component.table.default.cell-text","component.table.default.border","component.table.default.row-hover","component.table.default.stripe","component.table.default.caption-text","component.table.default.radius","component.table.default.font-size","component.table.padding-x","component.table.padding-y-compact","component.table.padding-y-comfortable","component.link.default.text","component.link.default.text-hover","component.link.default.border-focus","component.segmented.default.track-background","component.segmented.default.text","component.segmented.default.text-hover","component.segmented.default.selected-background","component.segmented.default.selected-text","component.segmented.default.border-focus","component.segmented.default.radius","component.banner.neutral.background","component.banner.neutral.accent","component.banner.brand.background","component.banner.brand.accent","component.banner.info.background","component.banner.info.accent","component.banner.success.background","component.banner.success.accent","component.banner.warning.background","component.banner.warning.accent","component.banner.danger.background","component.banner.danger.accent","component.banner.heading-text","component.banner.body-text","component.banner.close-color","component.banner.close-hover","component.banner.border-focus","component.banner.radius","component.banner.padding-x","component.banner.padding-y","component.code-block.default.background","component.code-block.default.text","component.code-block.default.meta-text","component.code-block.default.copy-background","component.code-block.default.copy-background-hover","component.code-block.default.copy-text","component.code-block.default.border-focus","component.code-block.default.radius","component.code-block.default.font-size","component.code-block.default.padding-x","component.code-block.default.padding-y","component.tabs.default.tab-text","component.tabs.default.tab-text-hover","component.tabs.default.tab-text-active","component.tabs.default.indicator","component.tabs.default.border","component.tabs.default.border-focus","component.tabs.default.padding-x","component.tabs.default.padding-y","component.top-nav.tab.color","component.top-nav.tab.color-hover","component.top-nav.tab.background-hover","component.top-nav.tab.color-active","component.top-nav.tab.indicator-color","component.top-nav.tab.indicator-width","component.top-nav.tab.padding-x","component.top-nav.tab.font-size","component.top-nav.tab.font-weight","component.top-nav.tab.font-weight-active","component.top-nav.tab.focus-ring","component.top-nav.cta.gap","component.top-nav.cta.background","component.top-nav.cta.background-hover","component.top-nav.cta.color","component.top-nav.cta.padding-x","component.top-nav.cta.padding-y","component.top-nav.cta.radius","component.image.skeleton.background","component.image.skeleton.background-pulse","component.image.fallback.background","component.image.fallback.icon","component.image.fallback.text"]},"description":"Extra names written by hand, without the prefix: \\"cta\\" gives --acme-cta."}},"minProperties":1,"description":"Extra names next to the original ones. Read-only: components keep reading the original names, so overriding an alias changes nothing."}},"required":["prefix"],"if":{"required":["aliases"]},"then":{"properties":{"prefix":{"not":{"const":"agtc"}}}}},"fonts":{"type":"object","additionalProperties":false,"properties":{"base":{"$ref":"#/$defs/font"},"mono":{"$ref":"#/$defs/font"}}},"typeScale":{"type":"object","additionalProperties":false,"properties":{"method":{"type":"object","additionalProperties":false,"properties":{"basePx":{"type":"number"},"ratio":{"type":"number"},"roundToPx":{"type":"number"}},"description":"How the sizes were computed. Information for the ADR; \\"fontSize\\" is what is applied."},"fontSize":{"type":"object","additionalProperties":false,"properties":{"xs":{"$ref":"#/$defs/rem"},"sm":{"$ref":"#/$defs/rem"},"base":{"$ref":"#/$defs/rem"},"lg":{"$ref":"#/$defs/rem"},"xl":{"$ref":"#/$defs/rem"},"2xl":{"$ref":"#/$defs/rem"},"3xl":{"$ref":"#/$defs/rem"},"4xl":{"$ref":"#/$defs/rem"},"5xl":{"$ref":"#/$defs/rem"},"6xl":{"$ref":"#/$defs/rem"}},"minProperties":1},"fontWeight":{"type":"object","additionalProperties":false,"properties":{"regular":{"$ref":"#/$defs/weight"},"medium":{"$ref":"#/$defs/weight"},"bold":{"$ref":"#/$defs/weight"},"extrabold":{"$ref":"#/$defs/weight"}}},"lineHeight":{"type":"object","additionalProperties":false,"properties":{"reading":{"$ref":"#/$defs/ratio"},"heading":{"$ref":"#/$defs/ratio"},"display":{"$ref":"#/$defs/ratio"}}}}},"colors":{"type":"object","additionalProperties":false,"properties":{"palettes":{"type":"object","minProperties":1,"additionalProperties":{"$ref":"#/$defs/palette"},"propertyNames":{"pattern":"^[a-z][a-z0-9]*$","not":{"enum":["_readme","gray","mauve","slate","sage","olive","sand","tomato","red","ruby","crimson","pink","plum","purple","violet","iris","indigo","blue","cyan","teal","jade","green","grass","brown","bronze","gold","sky","mint","lime","yellow","amber","orange","brand","neutral","white","black"]}},"description":"Palettes added next to the Radix ones. A name already used by Agentica is refused."},"semantic":{"type":"object","additionalProperties":{"$ref":"#/$defs/modes"},"propertyNames":{"enum":["color.action.primary","color.action.primary-text","color.action.primary-hover","color.action.primary-disabled","color.feedback.danger","color.feedback.danger-subtle","color.feedback.danger-border","color.feedback.success","color.feedback.success-subtle","color.feedback.success-border","color.feedback.success-solid","color.feedback.warning","color.feedback.warning-subtle","color.feedback.warning-border","color.feedback.info","color.feedback.info-subtle","color.feedback.info-border","color.feedback.info-text","color.feedback.warning-text","color.background.page","color.background.surface","color.background.surface-raised","color.background.subtle","color.background.hover","color.background.inverse","color.background.inverse-raised","color.background.code","color.background.code-raised","color.background.code-raised-hover","color.background.overlay-dark","color.overlay.scrim","color.overlay.dark","color.overlay.medium","color.overlay.subtle","color.text.primary","color.text.secondary","color.text.disabled","color.text.on-action","color.text.on-danger","color.text.on-dark","color.text.on-dark-secondary","color.text.on-dark-muted","color.text.on-code","color.text.on-code-muted","color.text.on-code-strong","color.icon.inline","color.icon.control","color.icon.nav","color.border.default","color.border.control","color.border.focus","color.border.danger","color.border.on-dark","color.border.swatch","color.border.overlay-dark","color.border.strong","color.viz.scale-bar","color.control.track-off","color.control.track-off-hover","color.illustration.ink","color.illustration.accent","color.illustration.brand","color.illustration.neutral","color.illustration.surface","color.brand.primary","color.brand.primary-hover","color.brand.primary-text","color.brand.primary-subtle","color.brand.accent","color.brand.accent-hover","color.brand.accent-subtle","color.brand.accent-text","color.brand.secondary","color.brand.secondary-hover","color.brand.secondary-text","color.brand.tertiary","color.brand.logo-black","color.brand.logo-gray"]},"description":"Complete list of the semantic colours of this version. A colour given here needs its light and dark value."},"retired":{"type":"array","uniqueItems":true,"items":{"enum":["gray","mauve","slate","sage","olive","sand","tomato","red","ruby","crimson","pink","plum","purple","violet","iris","indigo","blue","cyan","teal","jade","green","grass","brown","bronze","gold","sky","mint","lime","yellow","amber","orange","brand","neutral","white","black"]},"description":"Agentica families no semantic colour may cite any more. Catches a forgotten token."},"themeRoles":{"type":"object","additionalProperties":false,"properties":{"primary":{"type":"string"},"error":{"type":"string"},"neutral":{"type":"string"},"secondary":{"type":"string"}},"description":"Palette behind each Angular Material role (style-dictionary/build.cjs)."}}},"components":{"type":"object","propertyNames":{"enum":["button.font-size","button.font-weight","button.primary.background","button.primary.background-hover","button.primary.background-disabled","button.primary.text","button.primary.padding-x","button.primary.padding-y","button.primary.radius","button.critical.background","button.critical.background-hover","button.critical.text","button.critical.border","button.secondary.background","button.secondary.background-hover","button.secondary.text","button.secondary.border","button.ghost.background","button.ghost.background-hover","button.ghost.text","button.ghost.border","input.default.background","input.default.border","input.default.border-focus","input.default.border-error","input.default.text","input.default.placeholder","input.default.radius","input.default.padding-x","input.default.padding-y","badge.neutral.background","badge.neutral.text","badge.neutral.border","badge.brand.background","badge.brand.text","badge.brand.border","badge.success.background","badge.success.text","badge.success.border","badge.warning.background","badge.warning.text","badge.warning.border","badge.danger.background","badge.danger.text","badge.danger.border","badge.info.background","badge.info.text","badge.info.border","badge.md.radius","badge.md.padding-x","badge.md.padding-y","badge.md.font-size","badge.sm.radius","badge.sm.padding-x","badge.sm.padding-y","badge.sm.font-size","card.default.background","card.default.border","card.default.radius","card.default.padding","card.elevated.background","card.elevated.border","card.elevated.shadow","card.flat.background","card.flat.border","card.padding-none","card.padding-sm","card.padding-lg","card.typography.title.size","card.typography.title.weight","card.typography.title.line-height","card.typography.body.size","card.typography.body.weight","card.typography.body.line-height","card.typography.meta.size","card.typography.meta.weight","card.typography.marketing.title.size","card.typography.marketing.title.weight","card.typography.marketing.hero-title.size","card.typography.marketing.hero-title.weight","card.typography.marketing.body.size","card.typography.marketing.meta.size","checkbox.default.background","checkbox.default.border","checkbox.default.border-hover","checkbox.default.border-focus","checkbox.default.fill","checkbox.default.fill-hover","checkbox.default.check","checkbox.default.label","checkbox.default.radius","radio.default.background","radio.default.border","radio.default.border-hover","radio.default.border-focus","radio.default.fill","radio.default.fill-hover","radio.default.label","toggle.default.track-off","toggle.default.track-off-hover","toggle.default.track-on","toggle.default.track-on-hover","toggle.default.knob","toggle.default.border-focus","toggle.default.label","table.default.header-background","table.default.header-text","table.default.cell-text","table.default.border","table.default.row-hover","table.default.stripe","table.default.caption-text","table.default.radius","table.default.font-size","table.padding-x","table.padding-y-compact","table.padding-y-comfortable","link.default.text","link.default.text-hover","link.default.border-focus","segmented.default.track-background","segmented.default.text","segmented.default.text-hover","segmented.default.selected-background","segmented.default.selected-text","segmented.default.border-focus","segmented.default.radius","banner.neutral.background","banner.neutral.accent","banner.brand.background","banner.brand.accent","banner.info.background","banner.info.accent","banner.success.background","banner.success.accent","banner.warning.background","banner.warning.accent","banner.danger.background","banner.danger.accent","banner.heading-text","banner.body-text","banner.close-color","banner.close-hover","banner.border-focus","banner.radius","banner.padding-x","banner.padding-y","code-block.default.background","code-block.default.text","code-block.default.meta-text","code-block.default.copy-background","code-block.default.copy-background-hover","code-block.default.copy-text","code-block.default.border-focus","code-block.default.radius","code-block.default.font-size","code-block.default.padding-x","code-block.default.padding-y","tabs.default.tab-text","tabs.default.tab-text-hover","tabs.default.tab-text-active","tabs.default.indicator","tabs.default.border","tabs.default.border-focus","tabs.default.padding-x","tabs.default.padding-y","top-nav.tab.color","top-nav.tab.color-hover","top-nav.tab.background-hover","top-nav.tab.color-active","top-nav.tab.indicator-color","top-nav.tab.indicator-width","top-nav.tab.padding-x","top-nav.tab.font-size","top-nav.tab.font-weight","top-nav.tab.font-weight-active","top-nav.tab.focus-ring","top-nav.cta.gap","top-nav.cta.background","top-nav.cta.background-hover","top-nav.cta.color","top-nav.cta.padding-x","top-nav.cta.padding-y","top-nav.cta.radius","image.skeleton.background","image.skeleton.background-pulse","image.fallback.background","image.fallback.icon","image.fallback.text"]},"additionalProperties":{"type":"string","pattern":"^(\\\\{semantic\\\\.[A-Za-z0-9.-]+\\\\}|transparent)$"},"description":"Component tokens pointed at another semantic token. Never a primitive nor a raw value (ADR-098)."},"decisions":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"properties":{"topic":{"enum":["fonts","typeScale","colors","components","naming","other"]},"choice":{"type":"string","minLength":1},"reason":{"type":["string","null"],"minLength":1,"description":"null: the agent must ask before writing the ADR, never invent one."},"decidedBy":{"type":"string","minLength":1}},"required":["topic","choice","reason","decidedBy"]},"description":"What the agent needs to write the ADRs without inventing a reason."}},"required":["schemaVersion","agentica","organisation","decisions"],"$defs":{"rem":{"type":"string","pattern":"^\\\\d+(\\\\.\\\\d+)?rem$"},"weight":{"type":"string","pattern":"^[1-9]00$"},"ratio":{"type":"string","pattern":"^\\\\d(\\\\.\\\\d+)?$"},"colour":{"type":"string","pattern":"^#[0-9a-f]{6}([0-9a-f]{2})?$"},"colourRef":{"type":"string","pattern":"^\\\\{primitive\\\\.color(-dark)?\\\\.[a-z][a-z0-9]*\\\\.[a-z0-9]+\\\\}$"},"modes":{"type":"object","additionalProperties":false,"properties":{"light":{"$ref":"#/$defs/colourRef"},"dark":{"$ref":"#/$defs/colourRef"}},"required":["light","dark"]},"scale":{"type":"object","minProperties":1,"propertyNames":{"pattern":"^[a-z0-9]+$"},"additionalProperties":{"$ref":"#/$defs/colour"}},"palette":{"type":"object","additionalProperties":false,"properties":{"source":{"type":"object","additionalProperties":false,"properties":{"type":{"enum":["library","dtcg-file","css-file","manual"]},"name":{"type":"string"},"version":{"type":"string"},"scale":{"type":"string"}},"required":["type","name"]},"light":{"$ref":"#/$defs/scale"},"dark":{"$ref":"#/$defs/scale","description":"Omit when the library has one scale for both modes (Tailwind)."}},"required":["source","light"]},"font":{"type":"object","additionalProperties":false,"properties":{"family":{"type":"string","minLength":1,"pattern":"^[^'\\"{};]+$"},"fallback":{"type":"array","items":{"type":"string","pattern":"^[^'\\"{};]+$"},"minItems":1},"source":{"enum":["google","file","system"]},"weights":{"type":"array","items":{"$ref":"#/$defs/weight"},"minItems":1,"uniqueItems":true},"license":{"type":"string"},"files":{"type":"array","minItems":1,"items":{"type":"object","additionalProperties":false,"properties":{"path":{"type":"string","pattern":"^[^\\\\n\\\\r]+\\\\.(woff2|woff|ttf|otf|WOFF2|WOFF|TTF|OTF)$"},"weight":{"type":"string","pattern":"^[1-9]00( [1-9]00)?$","description":"One weight, or a range for a variable font: \\"400 800\\"."},"style":{"enum":["normal","italic"]},"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"}},"required":["path","weight","style","sha256"]}}},"required":["family","fallback","source","weights"],"if":{"properties":{"source":{"const":"file"}}},"then":{"required":["files","license"]}}}}`);
+
+// customisation/contrast-pairs.json
+var contrast_pairs_default = JSON.parse('{"description":"Pairs checked in light and dark, reported but never blocking (WCAG 2.2 AA). text = 4.5:1 (1.4.3), ui = 3:1 (1.4.11). Written by hand from component.json and the component code: a proposal to review.","exempt":["color.text.disabled","color.action.primary-disabled"],"text":[["color.text.primary",["color.background.page","color.background.surface","color.background.surface-raised","color.background.subtle","color.background.hover"]],["color.text.secondary",["color.background.page","color.background.surface","color.background.subtle","color.background.hover"]],["color.text.on-action",["color.action.primary","color.action.primary-hover"]],["color.text.on-danger",["color.feedback.danger"]],["color.text.on-dark",["color.background.inverse","color.background.inverse-raised"]],["color.text.on-dark-secondary",["color.background.inverse","color.background.inverse-raised"]],["color.text.on-code",["color.background.code","color.background.code-raised"]],["color.text.on-code-muted",["color.background.code"]],["color.text.on-code-strong",["color.background.code-raised"]],["color.action.primary-text",["color.background.page","color.background.surface","color.background.subtle"]],["color.action.primary-hover",["color.background.page","color.background.surface"]],["color.brand.primary-text",["color.brand.primary-subtle","color.background.page"]],["color.brand.accent-text",["color.brand.accent-subtle","color.background.page"]],["color.brand.secondary-text",["color.background.page"]],["color.feedback.danger",["color.feedback.danger-subtle","color.background.surface"]],["color.feedback.success",["color.feedback.success-subtle"]],["color.feedback.warning-text",["color.feedback.warning-subtle"]],["color.feedback.info-text",["color.feedback.info-subtle"]],["color.text.primary",["color.brand.primary-subtle","color.feedback.danger-subtle","color.feedback.success-subtle","color.feedback.warning-subtle","color.feedback.info-subtle"]],["color.text.secondary",["color.brand.primary-subtle","color.feedback.danger-subtle","color.feedback.success-subtle","color.feedback.warning-subtle","color.feedback.info-subtle"]]],"ui":[["color.border.control",["color.background.page","color.background.surface","color.background.surface-raised"]],["color.border.focus",["color.background.page","color.background.surface","color.background.subtle"]],["color.border.danger",["color.background.surface"]],["color.action.primary",["color.background.page","color.background.surface"]],["color.control.track-off",["color.background.page","color.background.surface"]],["color.icon.control",["color.background.page","color.background.surface"]],["color.icon.nav",["color.background.page"]],["color.icon.inline",["color.background.page"]],["color.feedback.warning",["color.feedback.warning-subtle"]],["color.feedback.success-solid",["color.background.subtle","color.feedback.success-subtle"]],["color.feedback.info",["color.feedback.info-subtle"]]]}');
+
+// customisation/apply.mjs
+var [file, root] = process.argv.slice(2).filter((arg) => arg !== "--check");
+if (!file || !root) {
+  console.error("Usage: node apply.mjs agentica-custom.md <path-to-the-copy> [--check]");
+  process.exit(1);
+}
+var checkOnly = process.argv.includes("--check");
+var json = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
+var inRoot = (f) => path.join(root, f);
+var custom = file.endsWith(".md") ? readMarkdown(fs.readFileSync(file, "utf8")) : json(file);
+var errors = [];
+var warnings = [];
+function stopOnErrors(stage) {
+  if (!errors.length) return;
+  console.error(`✗ ${stage}: ${errors.length} error(s), no file changed`);
+  errors.forEach((e) => console.error(`  - ${e}`));
+  process.exit(1);
+}
+errors.push(...validate(agentica_custom_schema_default, custom));
+stopOnErrors("Schema");
+var hash = tokensHash(inRoot("tokens"));
+if (hash !== custom.agentica.tokensHash) errors.push(`The tokens of this copy (${hash}) are not those the file was made for (${custom.agentica.tokensHash}): they changed, or a file was already applied`);
+stopOnErrors("Version");
+var copies = [];
+function localFile({ path: written, sha256: sha2562 }, target) {
+  const home = written.replace(/^~(?=[\\/])/, () => os.homedir());
+  const places = path.isAbsolute(home) ? [home] : [inRoot(home), path.join(path.dirname(file), home)].flatMap((p) => [p, p.replaceAll("\\", "/")]);
+  const from = places.find((p) => fs.existsSync(p) && fs.statSync(p).isFile());
+  if (!from) errors.push(`File not found: ${written}`);
+  else if (createHash2("sha256").update(fs.readFileSync(from)).digest("hex") !== sha2562) errors.push(`${written} is not the file chosen in the app: its content differs`);
+  else copies.push({ from, target });
+  return target;
+}
+var extension = (p) => path.extname(p).toLowerCase();
+var t = Object.fromEntries(["primitives", "primitives.dark", "semantic", "semantic.dark", "component"].map((n) => [n, json(inRoot(`tokens/${n}.json`))]));
+var at = (node, dotted) => dotted.split(".").reduce((n, k) => n?.[k], node);
+var allPrimitives = { primitive: { ...t.primitives.primitive, ...t["primitives.dark"].primitive } };
+var { palettes = {}, semantic = {}, retired = [], themeRoles = {} } = custom.colors ?? {};
+var replacedSteps = {};
+for (const [name, modes] of Object.entries(semantic)) {
+  const light = at(t.semantic.semantic, name).$value;
+  const former = { light, dark: at(t["semantic.dark"].semantic, name)?.$value ?? light };
+  for (const mode of ["light", "dark"]) {
+    const [from, to] = [former[mode], modes[mode]].map((ref) => ref.slice("{primitive.".length, -1));
+    if (from !== to && !replacedSteps[from]?.includes(to)) (replacedSteps[from] ??= []).push(to);
+  }
+}
+for (const [name, p] of Object.entries(palettes)) {
+  const origin = [p.source.name, p.source.version, p.source.scale].filter(Boolean).join(" ");
+  const scale = (values) => Object.fromEntries(Object.entries(values).map(([step, hex]) => [step, { $value: hex, $type: "color", $description: `${origin}, step ${step}` }]));
+  t.primitives.primitive.color[name] = scale(p.light);
+  if (p.dark) t["primitives.dark"].primitive["color-dark"][name] = scale(p.dark);
+}
+allPrimitives.primitive.color = t.primitives.primitive.color;
+allPrimitives.primitive["color-dark"] = t["primitives.dark"].primitive["color-dark"];
+function setDark(dotted, value) {
+  const keys = dotted.split(".");
+  const last = keys.pop();
+  const parent = keys.reduce((n, k) => n[k] ??= {}, t["semantic.dark"].semantic);
+  if (parent[last]) parent[last].$value = value;
+  else parent[last] = { $value: value, $type: "color" };
+}
+for (const [name, { light, dark }] of Object.entries(semantic)) {
+  for (const [mode, ref] of [["light", light], ["dark", dark]]) {
+    if (!at(allPrimitives, ref.slice(1, -1))) errors.push(`${name} (${mode}) cites ${ref}, which does not exist`);
+  }
+  at(t.semantic.semantic, name).$value = light;
+  setDark(name, dark);
+}
+for (const [name, ref] of Object.entries(custom.components ?? {})) {
+  const target = at(t.component, name);
+  if (ref !== "transparent") {
+    const cited = at(t.semantic, ref.slice(1, -1));
+    if (!cited) errors.push(`${name} cites ${ref}, which does not exist`);
+    else if (cited.$type !== target.$type) errors.push(`${name} has type ${target.$type}, ${ref} has type ${cited.$type}`);
+  }
+  target.$value = ref;
+}
+var px = (step) => Math.round(parseFloat(t.primitives.primitive.fontSize[step].$value) * 16);
+var newPx = {};
+var formerPx = Object.fromEntries(Object.keys(custom.typeScale?.fontSize ?? {}).map((step) => [step, px(step)]));
+for (const group of ["fontSize", "fontWeight", "lineHeight"]) {
+  for (const [step, value] of Object.entries(custom.typeScale?.[group] ?? {})) t.primitives.primitive[group][step].$value = value;
+}
+for (const [step, former] of Object.entries(formerPx)) newPx[former] = px(step);
+var sizes = Object.entries(t.primitives.primitive.fontSize).filter(([k]) => !/^[$_]/.test(k)).map(([k, v]) => [k, parseFloat(v.$value)]);
+sizes.forEach(([k, v], i) => {
+  if (i && v <= sizes[i - 1][1]) errors.push(`Type scale is not increasing: ${sizes[i - 1][0]} = ${sizes[i - 1][1]}rem, ${k} = ${v}rem`);
+});
+var needed = new Set(["regular", "medium", "bold", "extrabold"].map((k) => t.primitives.primitive.fontWeight[k].$value));
+for (const [role, font] of Object.entries(custom.fonts ?? {})) {
+  const generic = /* @__PURE__ */ new Set(["system-ui", "sans-serif", "serif", "monospace", "ui-monospace", "ui-sans-serif", "ui-serif"]);
+  t.primitives.primitive.fontFamily[role].$value = [font.family, ...font.fallback].map((f) => generic.has(f) ? f : `'${f}'`).join(", ");
+  const missing = [...needed].filter((w) => !font.weights.includes(w));
+  if (missing.length && role === "base") warnings.push(`${font.family} has no weight ${missing.join(", ")}: the browser will use the closest one`);
+  for (const f of font.files ?? []) {
+    const slug = font.family.normalize("NFD").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase() || role;
+    f.path = localFile(f, `fonts/${slug}-${f.weight.replace(" ", "-")}${f.style === "italic" ? "-italic" : ""}${extension(f.path)}`);
+  }
+}
+var { logo, lead } = custom.organisation;
+for (const [picture, name] of [[logo, "logo"], [logo?.dark, "logo-dark"]]) {
+  if (picture) picture.path = localFile(picture, `Brand/logo/${name}${extension(picture.path)}`);
+}
+var prefix = custom.naming?.prefix ?? "agtc";
+var aliases = /* @__PURE__ */ new Map();
+if (custom.naming?.aliases) {
+  const names = (node, p = []) => Object.entries(node).flatMap(([k, v]) => /^[$_]/.test(k) || !v || typeof v !== "object" ? [] : v.$value !== void 0 ? v.$deprecated ? [] : [{ path: [...p, k].join("."), type: v.$type }] : names(v, [...p, k]));
+  const tokens = Object.entries({ semantic: t.semantic.semantic, component: t.component }).flatMap(([level, node]) => names(node).map((token) => ({ level, ...token })));
+  const cssName = ({ level, path: name }) => `${level}-${name.replaceAll(".", "-")}`;
+  const { structure, custom: byHand = {} } = custom.naming.aliases;
+  const taken = /* @__PURE__ */ new Set([
+    ...tokens.map((token) => `--${prefix}-${cssName(token)}`),
+    // Only names read or declared in CSS: a name quoted in sample text does not count.
+    ...execFileSync("git", ["-C", root, "grep", "-h", "-E", "agtc-", "--", "components", "site/build.js"], { encoding: "utf8", maxBuffer: 1e8 }).matchAll(/var\(\s*(--agtc-[\w-]+)|(--agtc-[\w-]+)\s*:/g).map((m) => (m[1] ?? m[2]).replace("--agtc-", `--${prefix}-`))
+  ]);
+  const add = (alias, target) => {
+    const name = `--${prefix}-${alias}`;
+    if (taken.has(name) || aliases.has(name)) errors.push(`Alias ${name}: this name is already taken`);
+    else aliases.set(name, `--${prefix}-${target}`);
+  };
+  if (structure) withAliases(structure, tokens).forEach((token) => add(token.alias, cssName(token)));
+  Object.entries(byHand).forEach(([alias, token]) => add(alias, token.replaceAll(".", "-")));
+}
+var adrs = (fs.existsSync(inRoot("decisions")) ? fs.readdirSync(inRoot("decisions")) : []).flatMap((f) => f.match(/^ADR-(\d+)-.*\.md$/)?.[1] ?? []).map(Number);
+if (!adrs.length) errors.push("No ADR in decisions/: the new ones could not be numbered after the last");
+stopOnErrors("References");
+var colorNames = Object.keys(agentica_custom_schema_default.properties.colors.properties.semantic.propertyNames.enum.reduce((o, k) => ({ ...o, [k]: 1 }), {}));
+var refFor = (name, mode) => mode === "dark" && at(t["semantic.dark"].semantic, name)?.$value || at(t.semantic.semantic, name).$value;
+for (const name of colorNames) for (const mode of ["light", "dark"]) {
+  const family = refFor(name, mode).split(".")[2];
+  if (retired.includes(family)) errors.push(`${name} (${mode}) still cites ${family}, declared retired`);
+}
+function rgba(value) {
+  if (value.startsWith("#")) {
+    const n2 = value.slice(1).match(/../g).map((h) => parseInt(h, 16));
+    return [n2[0], n2[1], n2[2], n2.length > 3 ? n2[3] / 255 : 1];
+  }
+  const n = value.match(/[\d.]+/g).map(Number);
+  return [n[0], n[1], n[2], n[3] ?? 1];
+}
+var over = (fg, bg) => [0, 1, 2].map((i) => fg[i] * fg[3] + bg[i] * (1 - fg[3])).concat(1);
+var lum = (c) => c.slice(0, 3).map((v) => v / 255).map((v) => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4).reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+var colorOf = (name, mode) => rgba(at(allPrimitives, refFor(name, mode).slice(1, -1)).$value);
+var contrasts = [];
+for (const [kind, min] of [["text", 4.5], ["ui", 3]]) for (const [fg, bgs] of contrast_pairs_default[kind]) for (const bg of bgs) for (const mode of ["light", "dark"]) {
+  const b = colorOf(bg, mode);
+  const f = over(colorOf(fg, mode), b);
+  const [hi, lo] = [lum(f), lum(b)].sort((x, y) => y - x);
+  const ratio = (hi + 0.05) / (lo + 0.05);
+  contrasts.push({ mode, fg, bg, min, ratio: Math.floor(ratio * 100) / 100, pass: ratio >= min });
+}
+stopOnErrors("Colors");
+var lowContrast = contrasts.filter((c) => !c.pass);
+lowContrast.forEach((c) => warnings.push(`Low contrast, ${c.mode}: ${c.fg} on ${c.bg} = ${c.ratio}:1, WCAG AA asks for ${c.min}:1`));
+var tight = [...contrasts].sort((a, b) => a.ratio / a.min - b.ratio / b.min).slice(0, 5);
+console.log(`✓ Valid file · ${contrasts.length} contrasts checked (light and dark), ${lowContrast.length} below WCAG AA`);
+tight.forEach((c) => console.log(`  ${c.mode.padEnd(5)} ${c.fg} / ${c.bg}: ${c.ratio}:1 (min ${c.min})`));
+warnings.forEach((w) => console.log(`  ⚠ ${w}`));
+if (checkOnly) process.exit(0);
+for (const [n, data] of Object.entries(t)) fs.writeFileSync(inRoot(`tokens/${n}.json`), JSON.stringify(data, null, 2) + "\n");
+var edit = (f, fn) => {
+  const before = fs.readFileSync(inRoot(f), "utf8");
+  const after = fn(before);
+  if (after !== before) fs.writeFileSync(inRoot(f), after);
+  return after !== before;
+};
+var fonts = custom.fonts ?? {};
+var escapeHtml = (text) => text.replace(/[&<>"'`$\\]/g, (c) => `&#${c.charCodeAt(0)};`);
+var google = Object.values(fonts).filter((f) => f.source === "google");
+var googleCode = fonts.base?.source === "google" && !fonts.mono ? "&family=Atkinson+Hyperlegible+Mono:ital,wght@0,400;0,700;1,400;1,700" : "";
+var googleUrl = google.length && `https://fonts.googleapis.com/css2?${google.map((f) => `family=${f.family.replace(/ /g, "+")}:wght@${[...f.weights].sort().join(";")}`).join("&")}${googleCode}&display=swap`;
+if (googleUrl) edit(".storybook/preview-head.html", (s) => s.replace(/https:\/\/fonts\.googleapis\.com\/css2\?[^"]+/, googleUrl));
+if (googleUrl) edit("site/build.js", (s) => s.replace(/(<link rel="stylesheet" href=")https:\/\/fonts\.googleapis\.com\/css2\?[^"]+/, (_, start) => start + googleUrl));
+for (const { from, target } of copies) {
+  fs.mkdirSync(path.dirname(inRoot(target)), { recursive: true });
+  fs.copyFileSync(from, inRoot(target));
+}
+if (fonts.base) {
+  edit("site/build.js", (s) => s.replace("  font-family:'Atkinson Hyperlegible',system-ui,sans-serif;", "  font-family:var(--agtc-semantic-typography-fontFamily);"));
+  edit(".storybook/global.css", (s) => s.replace(/font-family: var\([^;]+;/, "font-family: var(--agtc-semantic-typography-fontFamily);"));
+}
+if (custom.typeScale?.fontSize) {
+  const siteSizes = { detail: "detail", label: "label", body: "body", h5: "heading-5", h4: "heading-4", h3: "heading-3", h2: "heading-2", h1: "heading-1" };
+  edit("site/build.js", (s) => Object.entries(siteSizes).reduce((acc, [site, token]) => acc.replace(new RegExp(`(--agtc-font-size-${site}:)[\\d.]+rem`), `$1var(--agtc-semantic-typography-${token}-size)`), s));
+}
+var ownFonts = Object.values(fonts).flatMap((f) => (f.files ?? []).map((x) => ({ family: f.family, ...x })));
+if (ownFonts.length) {
+  const format = { ".woff2": "woff2", ".woff": "woff", ".ttf": "truetype", ".otf": "opentype" };
+  fs.writeFileSync(inRoot("fonts/fonts.css"), ownFonts.map((f) => `@font-face {
+  font-family: '${f.family}';
+  font-weight: ${f.weight};
+  font-style: ${f.style};
+  font-display: swap;
+  src: url('./${path.basename(f.path)}') format('${format[path.extname(f.path)]}');
+}
+`).join("\n"));
+}
+if (fonts.base) edit("tokens/figma-text-styles.json", (s) => s.replaceAll('"Atkinson Hyperlegible"', JSON.stringify(fonts.base.family)));
+edit("tokens/figma-text-styles.json", (s) => s.replace(/("fontSize": ")(\d+)"/g, (_, start, px2) => `${start}${newPx[px2] ?? px2}"`).replace(/("\$description": ")(\d+)px/g, (_, start, px2) => `${start}${newPx[px2] ?? px2}px`));
+if (logo) {
+  const [light, dark] = [logo, logo.dark ?? logo].map((p) => path.basename(p.path));
+  const ending = { light: path.extname(light), dark: path.extname(dark) };
+  edit("site/build.js", (s) => s.replaceAll("'Logo Agentica - color white.svg'", `'${dark}'`).replaceAll("'Logo Agentica - color.svg'", `'${light}'`).replaceAll("'Logo Agentica - teal.svg'", `'${light}'`).replaceAll("logo-color-white.svg", `logo-color-white${ending.dark}`).replaceAll("logo-color.svg", `logo-color${ending.light}`).replace(/(?<![\w-])logo\.svg/g, `logo${ending.light}`).replace(/<img [^>]*class="logo-(?:dark|light)"[^>]*>/g, (tag) => tag.replace(/ width="\d+"/, "").replace('alt="Agentica"', () => `alt="${escapeHtml(custom.organisation.systemName)}"`)));
+}
+if (custom.colors) edit("site/build.js", (s) => s.replace(/(\.brief-copy-btn\{[^}]*?background:)rgba\(255,255,255,\.06\)/, "$1var(--agtc-component-code-block-default-copy-background)"));
+var usedRoles = Object.entries(themeRoles);
+if (usedRoles.length) edit("style-dictionary/build.cjs", (s) => usedRoles.reduce((acc, [role, palette]) => acc.replace(new RegExp(`(\\['${role}',\\s*)'[a-z0-9]+'`), `$1'${palette}'`), s));
+var renamed = 0;
+if (prefix !== "agtc") {
+  const files = execFileSync("git", [
+    "-C",
+    root,
+    "ls-files",
+    "--",
+    "components",
+    "packages",
+    "scripts",
+    "tests",
+    "site/build.js",
+    ".storybook",
+    "guidelines",
+    // not framework-examples: they install the packages published by Agentica
+    "governance",
+    ".claude",
+    ".agents",
+    "style-dictionary",
+    "tokens",
+    "VERSIONING.md"
+  ], { encoding: "utf8" }).split("\n").filter((f) => /\.(js|cjs|mjs|ts|json|css|scss|html|md)$/.test(f) && !/CHANGELOG/.test(f));
+  for (const f of files) if (edit(f, (s) => s.replaceAll("--agtc-", `--${prefix}-`))) renamed++;
+  edit("style-dictionary/build.cjs", (s) => s.replaceAll("prefix: 'agtc'", `prefix: '${prefix}'`).replaceAll("$agtc-", () => `$${prefix}-`).replace("'agtc-' + t.path", `'${prefix}-' + t.path`));
+  edit("site/build.js", (s) => s.replaceAll("$agtc-", () => `$${prefix}-`));
+  edit("style-dictionary/config.json", (s) => s.replaceAll('"prefix": "agtc"', `"prefix": "${prefix}"`));
+}
+if (aliases.size) {
+  fs.writeFileSync(inRoot("style-dictionary/aliases.css"), `/* Aliases generated by apply.mjs. Read-only: components read the original names. */
+:root, [data-theme] {
+${[...aliases].map(([a, n]) => `  ${a}: var(${n});`).join("\n")}
+}
+`);
+  edit("style-dictionary/build.cjs", (s) => `${s}
+// ─── ALIASES: extra token names (customisation file) ───────────────────────
+fs.copyFileSync(\`\${__dirname}/aliases.css\`, 'dist/tokens/css/aliases.css');
+`);
+  edit("packages/tokens/package.json", (s) => s.replace('"./css/dark": "./css/dark.css",', '"./css/dark": "./css/dark.css",\n    "./css/aliases": "./css/aliases.css",'));
+}
+fs.writeFileSync(inRoot("agentica-custom.json"), JSON.stringify(custom, null, 2) + "\n");
+var grep = (pattern, ...paths) => {
+  try {
+    return execFileSync("git", ["-C", root, "grep", "-l", "-I", "-i", "-E", pattern, "--", ...paths], { encoding: "utf8" }).trim().split("\n");
+  } catch {
+    return [];
+  }
+};
+var notHistory = [":!dist", ":!site/dist", ":!decisions", ":!**/CHANGELOG.md", ":!tests/visual/snapshots", ":!package-lock.json", ":!agentica-custom.json", ":!customisation-report.json"];
+var agentTasks = [];
+var adrId = (n) => `ADR-${String(n).padStart(3, "0")}`;
+var lastAdr = Math.max(...adrs);
+var mayReplace = {
+  colors: ["ADR-008", "ADR-024", "ADR-112", "ADR-113", "ADR-114"],
+  typeScale: ["ADR-023"],
+  fonts: [...custom.fonts?.base ? ["ADR-021"] : [], ...custom.fonts?.mono ? ["ADR-028"] : []]
+};
+var unexplained = custom.decisions.filter((d) => !d.reason).map((d) => d.topic);
+if (unexplained.length) agentTasks.push({ task: "ask-reason", why: 'No reason given: ask for it. Until the answer, the ADR stays "Proposed": the choice is already applied.', topics: unexplained });
+agentTasks.push({
+  task: "adr",
+  why: "One ADR per decision, numbered after the last one of this copy. Read that number again just before writing. Never invent a reason.",
+  instructions: `"How to write the ADRs", in ${FILE_NAME}`,
+  lastAdr: adrId(lastAdr),
+  nextAdr: adrId(lastAdr + 1),
+  input: custom.decisions.map((d) => ({ ...d, mayReplace: mayReplace[d.topic] ?? [] }))
+});
+if (Object.keys(palettes).length) {
+  agentTasks.push({ task: "replace-radix-rule", why: "ADR-114 only accepts Radix: a local ADR replaces it. In the test, compare the new palettes with agentica-custom.json, at the root of the copy, and the families left with Radix.", files: ["decisions/ADR-114-all-colors-from-radix.md", "governance/rules/tokens-system.md", "tests/governance/tokens-radix-exact-values.spec.js"] });
+}
+var staleIn = (file2) => Object.keys(semantic).filter((n) => {
+  const { $description, $intent, $extensions } = at(t[file2].semantic, n) ?? {};
+  return /teal|crimson|bronze|slate|grass|radix|\d:1/i.test(JSON.stringify([$description, $intent, $extensions]));
+});
+var stale = staleIn("semantic");
+var staleDark = staleIn("semantic.dark");
+if (stale.length || staleDark.length) agentTasks.push({ task: "rewrite-token-descriptions", why: 'These descriptions still name the former color or contrast, and agents read them. Take the ratios from "contrasts" in this report, or measure them. The list is a start: read the other descriptions, "_readme" and "decision" fields of the token files too.', tokens: { "tokens/semantic.json": stale, "tokens/semantic.dark.json": staleDark } });
+if (retired.length) agentTasks.push({ task: "review-old-palette-mentions", why: 'Files that name a retired family (site gradients, guides). Some only use an ordinary word such as "red": skip them. replacedSteps gives the new step of each former one; for a step it leaves out, take the closest lightness in the same family. site/audit-lib.js holds the colors that the audit page of the site measures: update them too. Keep the retired families in the token files: deleting a token needs a person.', replacedSteps, files: [.../* @__PURE__ */ new Set(["site/audit-lib.js", ...grep(`\\b(${retired.join("|")})\\b`, ".", ":!tokens", ...notHistory)])] });
+if (fonts.base || fonts.mono) agentTasks.push({ task: "review-old-font-mentions", why: `Files that still name the former font.${fonts.base && !fonts.mono ? " Atkinson Hyperlegible Mono is still the code font: leave it." : ""}`, files: grep("Atkinson", ".", ...notHistory) });
+if (custom.typeScale) agentTasks.push({ task: "review-old-scale-mentions", why: "Files that still give the former type scale. Compare every size and ratio with tokens/primitives.json. newSizesInPixels goes from the former size to the new one: a number can also be a spacing or an icon, so read around it. The first two steps follow the body size, the others are rounded.", newSizesInPixels: newPx, files: [.../* @__PURE__ */ new Set([...grep("minor third|ADR-023", ".", ...notHistory), ...Object.keys(newPx).length ? grep(`\\b(${Object.keys(newPx).join("|")}) ?px\\b`, "DESIGN.md", "guidelines", "governance", "tokens") : []])] });
+if (ownFonts.length) agentTasks.push({ task: "load-own-fonts", why: `fonts/fonts.css is written, but the site, Storybook and the packages do not load it yet. The fonts will be distributed with the copy: their license is "${Object.values(fonts).find((f) => f.files).license}". Add its text next to them, and ask the person for it if you do not have it.`, files: ["fonts/fonts.css", "site/build.js", ".storybook/preview.js", ".storybook/preview-head.html", "packages/tokens/package.json", "packages/tokens/build.js", ".gitignore"] });
+if (lowContrast.length) agentTasks.push({ task: "record-low-contrast", why: "The organisation kept these colors knowingly. Do not change them: record the gap with WCAG 2.2 AA in the colors ADR, as an exception to the rule, which stays as it is. axe fails on the text pairs only: it does not measure graphics.", pairs: lowContrast });
+var emptyThemes = usedRoles.filter(([, p]) => !Object.keys(t.primitives.primitive.color[p] ?? {}).some((k) => /^([1-9]|1[0-2])$/.test(k)));
+if (emptyThemes.length) agentTasks.push({ task: "map-material-theme", why: "The Angular Material theme expects steps 1 to 12: these palettes come out empty, with no build error. Map their steps from the lightest to the darkest; two stops may share a step.", files: ["style-dictionary/build.cjs"], roles: Object.fromEntries(emptyThemes) });
+agentTasks.push({ task: "replace-analytics", why: "The analytics identifiers belong to Agentica. They stay inactive on any host other than agentica.design, so they can wait. Ask the person for theirs. Change the constants, the container and the test together: emptying the constants alone breaks the test.", files: ["site/build.js", "site/analytics/gtm-container.json", "tests/functional/audience-measurement.spec.js"] });
+agentTasks.push({ task: "rename-system", why: `TRADEMARK.md: a modified fork that is distributed keeps neither the name nor the logo. New name: ${custom.organisation.systemName}. Change the names people read: titles, texts, descriptions. Leave the technical ones, and list them for the person: packages and npm scope, agtc-* elements, storage keys, com.agentica.* keys, class names, addresses. Before the packages are published under a new name, npm install gives Agentica: say so next to these commands. Say in the Figma guides that they describe the library of Agentica. ${logo ? "The site already uses the new logo. Check its size, then ask for the favicons, the social image and the illustrations" : "No logo was given: ask the person for one, with the favicons, the social image and the illustrations"}. Keep LICENSE, TRADEMARK.md, the notice of Agentica in NOTICE and its attribution.`, files: ["Brand/", ...grep("agentica", ".", ":!LICENSE", ":!NOTICE", ":!TRADEMARK.md", ":!Brand", ":!framework-examples", ":!**/package-lock.json", ...notHistory)] });
+if (aliases.size) agentTasks.push({ task: "document-aliases", why: "style-dictionary/aliases.css gives every token a second name, read-only. Say in DESIGN.md and in the token guide that it exists, that components read the original names, and that a new token needs its line there: no command generates this file.", files: ["style-dictionary/aliases.css", "DESIGN.md", "governance/rules/tokens-system.md"] });
+if (lead) agentTasks.push({ task: "record-lead", why: `Write in DESIGN.md that ${lead.name}, ${lead.title}, is responsible for the design system. Keep Agentica's author in the attribution.` });
+else agentTasks.push({ task: "ask-lead", why: "The file does not name the person responsible for the design system. Ask who it is, with their title, and write it in DESIGN.md." });
+agentTasks.push({
+  task: "verify",
+  why: "Last task. Run these in the copy and report every failure to the person, without skipping or relaxing a check. Then show them the site.",
+  commands: ["npm install", "npm run tokens", "node site/build.js", "npx playwright install chromium", "npm test", "npx playwright test tests/governance tests/functional --project=chromium"],
+  expectedFailures: [
+    ...lowContrast.some((l) => l.min === 4.5) ? ["axe, on the text pairs listed in record-low-contrast"] : [],
+    "axe, at random, when it measures a color while it fades: run the page again before you call it a failure",
+    "tests/visual: the reference images show Agentica. Ask before replacing them"
+  ]
+});
+fs.writeFileSync(inRoot("customisation-report.json"), JSON.stringify({ source: path.basename(file), tokensHash: hash, renamedFiles: renamed, aliases: aliases.size, warnings, contrasts, agentTasks }, null, 2) + "\n");
+console.log(`✓ Applied · ${renamed} files renamed · ${aliases.size} aliases · ${agentTasks.length} tasks for the agent (customisation-report.json)`);

@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://agentica.design/schemas/customisation/1.1.0.json",
+  "$id": "https://agentica.design/schemas/customisation/2.0.0.json",
   "title": "Agentica customisation file",
   "description": "Choices made by an organisation to customise a local copy of Agentica. Generated from @agentica-ds/tokens 1.2.1. Whatever is absent keeps the Agentica value.",
   "type": "object",
@@ -10,7 +10,7 @@
       "type": "string"
     },
     "schemaVersion": {
-      "const": "1.1.0"
+      "const": "2.0.0"
     },
     "agentica": {
       "type": "object",
@@ -29,17 +29,6 @@
         "tokensVersion"
       ]
     },
-    "agentInstructions": {
-      "const": [
-        "Work on the local copy of Agentica only, never on the Agentica repository itself.",
-        "Run customisation/apply.mjs from agentica-customiser on the copy first. Then do the tasks it lists in customisation-report.json.",
-        "Write one new ADR in decisions/ for each entry of \"decisions\". Never invent a reason: when it is null, ask the person first.",
-        "Number the new ADRs after the last one in the copy. Read the highest ADR number in decisions/ just before writing, add 1, and use at least three digits. Do not reuse a number, skip one, or take one from this file.",
-        "In each new ADR, name the ADRs it replaces. In each replaced ADR, change only the status, to \"Superseded by ADR-NNN\". Never delete or rewrite an ADR.",
-        "Update decisions/README.md: add a line for each new ADR and change the status of the replaced ones. Then update the rules and guides that cite a replaced ADR."
-      ],
-      "description": "What the AI agent must do with this file. Same text in every file: agent-instructions.json."
-    },
     "organisation": {
       "type": "object",
       "additionalProperties": false,
@@ -55,6 +44,63 @@
             "pattern": "[Aa]gentica"
           },
           "description": "Name of the customised system. TRADEMARK.md: a distributed modified fork must be renamed."
+        },
+        "lead": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "name": {
+              "type": "string",
+              "minLength": 1
+            },
+            "title": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "name",
+            "title"
+          ],
+          "description": "Person responsible for the design system, who approves the choices. When absent, the agent asks."
+        },
+        "logo": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "path": {
+              "type": "string",
+              "pattern": "^[^\\n\\r]+\\.(svg|SVG|png|PNG)$"
+            },
+            "sha256": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "dark": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "path": {
+                  "type": "string",
+                  "pattern": "^[^\\n\\r]+\\.(svg|SVG|png|PNG)$"
+                },
+                "sha256": {
+                  "type": "string",
+                  "pattern": "^[0-9a-f]{64}$"
+                }
+              },
+              "required": [
+                "path",
+                "sha256"
+              ],
+              "description": "For the dark theme. When absent, the same logo serves both."
+            }
+          },
+          "required": [
+            "path",
+            "sha256"
+          ],
+          "description": "When absent, the agent asks: a distributed copy cannot keep Agentica's."
         }
       },
       "required": [
@@ -1051,7 +1097,6 @@
   "required": [
     "schemaVersion",
     "agentica",
-    "agentInstructions",
     "organisation",
     "decisions"
   ],
@@ -1190,7 +1235,7 @@
             "properties": {
               "path": {
                 "type": "string",
-                "pattern": "^fonts/[A-Za-z0-9_-]+\\.(woff2|woff|ttf|otf)$"
+                "pattern": "^[^\\n\\r]+\\.(woff2|woff|ttf|otf|WOFF2|WOFF|TTF|OTF)$"
               },
               "weight": {
                 "type": "string",

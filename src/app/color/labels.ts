@@ -13,7 +13,7 @@ export const readable = (token: string): string =>
 export const ratioText = (ratio: number): string =>
   `${(Math.floor(ratio * 100) / 100).toFixed(2)}:1`;
 
-/** "1 of 122 color pairs is below WCAG AA.", or that they all pass. */
+/** "1 of 128 color pairs is below WCAG AA.", or that they all pass. */
 export const contrastStatus = (gaps: number, checked: number): string =>
   gaps
     ? `${gaps} of ${checked} color pairs ${gaps === 1 ? 'is' : 'are'} below WCAG AA.`

@@ -1,5 +1,6 @@
 import { zipSync, strToU8 } from 'fflate';
-import AGENT_INSTRUCTIONS from '../../../customisation/agent-instructions.json';
+import APPLY_SCRIPT from '../../../customisation/apply.txt' with { loader: 'text' };
+import { buildMarkdown, FILE_NAME } from '../../../customisation/markdown.mjs';
 import AGENTICA from '../../../customisation/agentica-version.json';
 import { ROUND_TO, STEPS, toRem, TypeScale } from '../scale/type-scale';
 import { ColorsExport } from '../color/palette';
@@ -10,9 +11,8 @@ import { FontChoice, WEIGHTS } from '../font/font-choice';
 // PROPOSED FORMAT, not approved yet. Everything that knows the shape of the exported file is in
 // this module. The tests validate the result against customisation/agentica-custom.schema.json.
 // AGENTICA is generated with that schema: run `npm run schema` after updating @agentica-ds/tokens.
-const SCHEMA_VERSION = '1.1.0';
+const SCHEMA_VERSION = '2.0.0';
 
-export const JSON_NAME = 'agentica-custom.json';
 export const ZIP_NAME = 'agentica-custom.zip';
 
 export type ReplacingChoice = Exclude<FontChoice, { kind: 'default' }>;
@@ -89,7 +89,7 @@ export interface ExportInput {
   >;
 }
 
-/** A JSON file, or a zip with the JSON and the fonts when the organisation supplies them. */
+/** A zip with the Markdown file for the agent, and the fonts the organisation supplies. */
 export function buildExport({
   choice,
   scale,
@@ -119,7 +119,6 @@ export function buildExport({
   const customisation = {
     schemaVersion: SCHEMA_VERSION,
     agentica: AGENTICA,
-    agentInstructions: AGENT_INSTRUCTIONS,
     organisation: { name: fields.organisation.trim(), systemName: fields.systemName.trim() },
     ...(changed('naming') && { naming: { prefix, ...(aliases && { aliases }) } }),
     ...(font && { fonts: { base: fontOf(font, entries, weights, fields.licence) } }),
@@ -141,11 +140,10 @@ export function buildExport({
       decidedBy: fields.decidedBy.trim(),
     })),
   };
-  const json = JSON.stringify(customisation, null, 2) + '\n';
-  if (font?.kind !== 'file') {
-    return { name: JSON_NAME, blob: new Blob([json], { type: 'application/json' }) };
-  }
-  const zip = zipSync({ [JSON_NAME]: strToU8(json), ...contents }, { level: 0 });
+  const zip = zipSync({
+    [FILE_NAME]: strToU8(buildMarkdown(customisation, APPLY_SCRIPT)),
+    ...contents,
+  });
   return { name: ZIP_NAME, blob: new Blob([zip as BlobPart], { type: 'application/zip' }) };
 }
 

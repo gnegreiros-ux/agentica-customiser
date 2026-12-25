@@ -9,7 +9,6 @@ import { tokensHash } from './tokens-hash.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const pkg = path.join(HERE, '..', 'node_modules', '@agentica-ds', 'tokens');
 const out = process.argv[2] ?? HERE;
-const agentInstructions = JSON.parse(fs.readFileSync(path.join(HERE, 'agent-instructions.json'), 'utf8'));
 const read = f => JSON.parse(fs.readFileSync(path.join(pkg, 'tokens', f), 'utf8'));
 const leaves = (node, p = []) => Object.entries(node).flatMap(([k, v]) =>
   k.startsWith('$') || k.startsWith('_') || !v || typeof v !== 'object' ? []
@@ -28,22 +27,31 @@ const ref = name => ({ $ref: `#/$defs/${name}` });
 const steps = (group, valueRef) => obj(Object.fromEntries(
   Object.keys(prim[group]).filter(k => !/^[$_]/.test(k)).map(k => [k, ref(valueRef)])));
 
+// Files stay on the person's computer: absolute path, from ~, or relative to the copy or to the exported file.
+const localFile = extensions => ({ type: 'string', pattern: `^[^\\n\\r]+\\.(${extensions})$` });
+const picture = { path: localFile('svg|SVG|png|PNG'), sha256: { type: 'string', pattern: '^[0-9a-f]{64}$' } };
+
 const schema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
-  $id: 'https://agentica.design/schemas/customisation/1.1.0.json',
+  $id: 'https://agentica.design/schemas/customisation/2.0.0.json',
   title: 'Agentica customisation file',
   description: `Choices made by an organisation to customise a local copy of Agentica. Generated from @agentica-ds/tokens ${tokensVersion}. Whatever is absent keeps the Agentica value.`,
   ...obj({
     $schema: { type: 'string' },
-    schemaVersion: { const: '1.1.0' },
+    schemaVersion: { const: '2.0.0' },
     agentica: obj({
       tokensHash: { const: hash, description: 'Fingerprint of the token files this schema was generated from. Other tokens need a regenerated schema.' },
       tokensVersion: { const: tokensVersion },
     }, ['tokensHash', 'tokensVersion']),
-    agentInstructions: { const: agentInstructions, description: 'What the AI agent must do with this file. Same text in every file: agent-instructions.json.' },
     organisation: obj({
       name: { type: 'string', minLength: 1 },
       systemName: { type: 'string', minLength: 1, not: { pattern: '[Aa]gentica' }, description: 'Name of the customised system. TRADEMARK.md: a distributed modified fork must be renamed.' },
+      lead: obj({ name: { type: 'string', minLength: 1 }, title: { type: 'string', minLength: 1 } }, ['name', 'title'],
+        { description: 'Person responsible for the design system, who approves the choices. When absent, the agent asks.' }),
+      logo: obj({
+        ...picture,
+        dark: obj(picture, ['path', 'sha256'], { description: 'For the dark theme. When absent, the same logo serves both.' }),
+      }, ['path', 'sha256'], { description: "When absent, the agent asks: a distributed copy cannot keep Agentica's." }),
     }, ['name', 'systemName']),
     naming: obj({
       prefix: { type: 'string', pattern: '^[a-z][a-z0-9]{1,11}$', description: 'Replaces "agtc" in --agtc-*. Custom element tags (<agtc-button>) do not change.' },
@@ -97,7 +105,7 @@ const schema = {
       }, ['topic', 'choice', 'reason', 'decidedBy']),
       description: 'What the agent needs to write the ADRs without inventing a reason.',
     },
-  }, ['schemaVersion', 'agentica', 'agentInstructions', 'organisation', 'decisions']),
+  }, ['schemaVersion', 'agentica', 'organisation', 'decisions']),
   $defs: {
     rem: { type: 'string', pattern: '^\\d+(\\.\\d+)?rem$' },
     weight: { type: 'string', pattern: '^[1-9]00$' },
@@ -123,7 +131,7 @@ const schema = {
       files: {
         type: 'array', minItems: 1,
         items: obj({
-          path: { type: 'string', pattern: '^fonts/[A-Za-z0-9_-]+\\.(woff2|woff|ttf|otf)$' },
+          path: localFile('woff2|woff|ttf|otf|WOFF2|WOFF|TTF|OTF'),
           weight: { type: 'string', pattern: '^[1-9]00( [1-9]00)?$', description: 'One weight, or a range for a variable font: "400 800".' }, style: { enum: ['normal', 'italic'] },
           sha256: { type: 'string', pattern: '^[0-9a-f]{64}$' },
         }, ['path', 'weight', 'style', 'sha256']),

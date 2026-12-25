@@ -1,8 +1,12 @@
 import { expect, test } from '@playwright/test';
+import Ajv2020 from 'ajv/dist/2020.js';
 import { spawnSync } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { buildMarkdown, readMarkdown } from '../customisation/markdown.mjs';
+import { validate } from '../customisation/validate.mjs';
 
 // A copy of Agentica to read. Each test works on its own copy of it and never writes to it.
 const AGENTICA = process.env['AGENTICA_PATH'];
@@ -24,13 +28,54 @@ test('the schema matches the installed tokens', () => {
   }
 });
 
+test('the script of the exported file is up to date', () => {
+  expect(node('scripts/build-apply.mjs', dir).status).toBe(0);
+  expect(read('customisation/apply.txt'), 'run: npm run bundle').toBe(read(dir, 'apply.txt'));
+});
+
+test('the light validator agrees with ajv', () => {
+  const schema = JSON.parse(read('customisation/agentica-custom.schema.json'));
+  const ajv = new Ajv2020({ allErrors: true, strict: false }).compile(schema);
+  const changes: ((file: any) => void)[] = [
+    () => {},
+    (d) => delete d.organisation,
+    (d) => (d.schemaVersion = '1.0.0'),
+    (d) => (d.extra = true),
+    (d) => (d.organisation.lead = { name: 'Robin' }),
+    (d) => (d.organisation.logo = { path: 'logo.gif', sha256: 'a'.repeat(64) }),
+    (d) => (d.organisation.logo = { path: 'C:\\My files\\logo.svg', sha256: 'a'.repeat(64) }),
+    (d) => (d.naming.prefix = 'Not a prefix'),
+    (d) => (d.naming.aliases.structure = 'bem'),
+    (d) => (d.fonts.base.weights = []),
+    (d) => (d.fonts.base.source = 'file'),
+    (d) => (d.colors.semantic['color.unknown'] = {}),
+    (d) => (d.colors.palettes = { '1': {} }),
+    (d) => (d.components['button.primary.text'] = '#fff'),
+    (d) => (d.decisions = []),
+    (d) => (d.decisions[0].reason = 3),
+  ];
+  const verdicts = changes.map((change) => {
+    const file = JSON.parse(read(EXAMPLE));
+    change(file);
+    return { change: String(change), light: validate(schema, file).length === 0, full: ajv(file) };
+  });
+  expect(verdicts.map(({ change, light }) => [change, light])).toEqual(verdicts.map(({ change, full }) => [change, full]));
+  expect(verdicts.filter(({ full }) => full)).toHaveLength(2);
+});
+
+test('the Markdown file gives back the choices, even with backticks', () => {
+  const custom = JSON.parse(read(EXAMPLE));
+  custom.decisions[0].reason = 'Ends with ```\n```json\n{}\n``` and $& too';
+  expect(readMarkdown(buildMarkdown(custom, 'script'))).toEqual(custom);
+});
+
 test.describe('applying a file', () => {
   test.skip(!AGENTICA, 'Set AGENTICA_PATH to a copy of Agentica');
 
   // What the script reads and writes, as a git repository: it lists files with git.
   function copyOfAgentica(): string {
     const copy = join(dir, 'copy');
-    for (const path of ['decisions', 'tokens', 'components', 'style-dictionary', '.storybook', 'packages/tokens/package.json', 'site/build.js']) {
+    for (const path of ['decisions', 'tokens', 'components', 'style-dictionary', '.storybook', 'packages/tokens/package.json', 'site/build.js', 'Brand']) {
       cpSync(join(AGENTICA!, path), join(copy, path), { recursive: true });
     }
     spawnSync('git', ['init', '-q', copy]);
@@ -93,6 +138,73 @@ test.describe('applying a file', () => {
     expect(adr.input.find((d: { topic: string }) => d.topic === 'fonts').mayReplace).toEqual(['ADR-021', 'ADR-028']);
   });
 
+  /** Runs the commands written in the Markdown file, as the agent does. */
+  function followMarkdown(markdown: string, copy: string) {
+    const folder = join(dir, 'export');
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(join(folder, 'agentica-custom.md'), markdown);
+    const commands = [...markdown.split('## Step 2')[0].matchAll(/^ +(node .*)$/gm)].map(([, c]) => c.replace('path/to/the/copy', copy));
+    expect(commands).toHaveLength(3);
+    return spawnSync('sh', ['-ec', commands.join('\n')], { cwd: folder, encoding: 'utf8' });
+  }
+
+  test('the commands of the Markdown file work, with files kept on the computer', () => {
+    const copy = copyOfAgentica();
+    const local = join(dir, 'My files');
+    mkdirSync(local);
+    const file = (name: string, content: string) => {
+      writeFileSync(join(local, name), content);
+      return { path: join(local, name), sha256: createHash('sha256').update(content).digest('hex') };
+    };
+    const custom = JSON.parse(read(EXAMPLE));
+    custom.organisation.logo = { ...file('Our logo.PNG', 'light'), dark: file('white.svg', 'dark') };
+    custom.fonts.base = {
+      family: 'Our Sans', fallback: ['sans-serif'], source: 'file', weights: ['400'], license: 'OFL-1.1',
+      files: [{ ...file('Our Sans.woff2', 'font'), weight: '400', style: 'normal' }],
+    };
+    const script = read('customisation/apply.txt');
+    const { status, stderr } = followMarkdown(buildMarkdown(custom, script), copy);
+    expect(stderr).toBe('');
+    expect(status).toBe(0);
+    expect(read(copy, 'fonts/our-sans-400.woff2')).toBe('font');
+    expect(read(copy, 'Brand/logo/logo.png')).toBe('light');
+    expect(read(copy, 'Brand/logo/logo-dark.svg')).toBe('dark');
+    // The copy is shared: it must not say where the files were on the computer.
+    expect(read(copy, 'agentica-custom.json') + read(copy, 'customisation-report.json')).not.toContain('My files');
+    const site = read(copy, 'site/build.js');
+    expect(site).toContain("'logo-dark.svg'");
+    expect(site).toContain('alt="Kelp DS" class="logo-dark"');
+    expect(site).not.toMatch(/Logo Agentica - (color|teal)( white)?\.svg/);
+  });
+
+  test('a script altered in the Markdown file is not extracted', () => {
+    const markdown = buildMarkdown(JSON.parse(read(EXAMPLE)), read('customisation/apply.txt'));
+    const { status, stderr } = followMarkdown(markdown.replace('File not found', 'File not there'), copyOfAgentica());
+    expect(status).not.toBe(0);
+    expect(stderr).toContain('The script was altered');
+  });
+
+  test('refuses a logo that is missing or was changed', () => {
+    const logo = join(dir, 'logo.svg');
+    const choose = (d: any) => (d.organisation.logo = { path: logo, sha256: '0'.repeat(64) });
+    expect(check(choose).stderr).toContain(`File not found: ${logo}`);
+    writeFileSync(logo, '<svg/>');
+    expect(check(choose).stderr).toContain('its content differs');
+  });
+
+  test('the bundled script gives the same result as the source', () => {
+    const copy = copyOfAgentica();
+    cpSync('customisation/apply.txt', join(dir, 'zip/apply.mjs'));
+    cpSync(EXAMPLE, join(dir, 'zip/agentica-custom.json'));
+    const { status, stderr } = spawnSync('node', ['apply.mjs', 'agentica-custom.json', copy], {
+      cwd: join(dir, 'zip'),
+      encoding: 'utf8',
+    });
+    expect(stderr).toBe('');
+    expect(status).toBe(0);
+    expect(read(copy, 'customisation-report.json')).toContain('"task": "verify"');
+  });
+
   test('reports low contrast without blocking', () => {
     const { status, stdout } = check((d) => (d.colors.semantic['color.text.secondary'].light = '{primitive.color.stone.300}'));
     expect(status).toBe(0);
@@ -114,6 +226,18 @@ test.describe('applying a file', () => {
     expect(agentTasks.map((t: { task: string }) => t.task)).toEqual(
       expect.arrayContaining(['adr', 'replace-radix-rule', 'rename-system']),
     );
+    expect(agentTasks.at(-1).task).toBe('verify');
+
+    // The tests of the copy compare its palettes with this file.
+    expect(JSON.parse(read(copy, 'agentica-custom.json')).colors.palettes).toHaveProperty('mulberry');
+    // Sass variables and Tailwind names carry the prefix too.
+    const build = read(copy, 'style-dictionary/build.cjs');
+    expect(build).toContain('$kelp-${m3Role}-palette');
+    expect(build).toContain("'kelp-' + t.path");
+    // Enough to change the site gradients, and nothing that is not text.
+    const mentions = agentTasks.find((t: { task: string }) => t.task === 'review-old-palette-mentions');
+    expect(mentions.replacedSteps['color.teal.11']).toContain('color.mulberry.600');
+    expect(mentions.files.filter((f: string) => f.endsWith('.png'))).toEqual([]);
 
     expect(node('customisation/apply.mjs', EXAMPLE, copy).stderr).toContain('a file was already applied');
   });

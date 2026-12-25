@@ -1,6 +1,6 @@
 <div>
   <h1 tabindex="-1">Review and export</h1>
-  <p>An AI agent reads the exported file to change your copy of Agentica.</p>
+  <p>An AI agent uses the exported zip to change your copy of Agentica.</p>
 </div>
 
 <form [formGroup]="data.form" (submit)="submit($event)" novalidate aria-label="Review and export">
@@ -54,9 +54,10 @@
 
     @if (data.changes().length) {
       <div class="group">
-        @if (withFonts()) {
-          <p>The zip includes your fonts.</p>
-        }
+        <p>
+          The zip holds your choices and the script that applies
+          them{{ withFonts() ? ', with your fonts' : '' }}.
+        </p>
         @if (data.palette().gaps.length) {
           <p>
             {{ contrast() }} The export tells the agent to keep these colors, and the accessibility
@@ -68,7 +69,7 @@
         <div role="status">
           @if (data.exported()) {
             <agtc-banner variant="success">
-              {{ data.exported() }} is downloaded. Give it to the agent working on your copy of
+              {{ data.exported() }} is downloaded. Give the whole zip to the agent working on your copy of
               Agentica.
             </agtc-banner>
           }

@@ -1,8 +1,0 @@
-[
-  "Work on the local copy of Agentica only, never on the Agentica repository itself.",
-  "Run customisation/apply.mjs from agentica-customiser on the copy first. Then do the tasks it lists in customisation-report.json.",
-  "Write one new ADR in decisions/ for each entry of \"decisions\". Never invent a reason: when it is null, ask the person first.",
-  "Number the new ADRs after the last one in the copy. Read the highest ADR number in decisions/ just before writing, add 1, and use at least three digits. Do not reuse a number, skip one, or take one from this file.",
-  "In each new ADR, name the ADRs it replaces. In each replaced ADR, change only the status, to \"Superseded by ADR-NNN\". Never delete or rewrite an ADR.",
-  "Update decisions/README.md: add a line for each new ADR and change the status of the replaced ones. Then update the rules and guides that cite a replaced ADR."
-]

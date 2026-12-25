@@ -31,8 +31,9 @@ To use an installed Chromium: `CHROMIUM_PATH=/path/to/chromium npm test`.
 
 - **The preview is an iframe.** Semantic tokens are resolved at the root of the document, so changing a
   primitive on a section has no effect. The iframe has its own root.
-- **The format is a proposal, not approved yet.** The export is `agentica-custom.json`, or
-  `agentica-custom.zip` with supplied fonts. The tests validate it with
+- **The format is a proposal, not approved yet.** The export is `agentica-custom.md`:
+  instructions for the agent, choices and script in one file, zipped with the supplied fonts for now. The script is
+  `customisation/apply.txt`, generated: run `npm run bundle` after a change in `customisation/`. The tests validate it with
   `customisation/agentica-custom.schema.json`, generated from the installed `@agentica-ds/tokens`. A variable font is listed with a weight range, `400 800`.
 - **Type scale.** Sizes above the base are rounded to 2 px. The two smaller ones keep Agentica's proportions.
   Agentica's own scale (16 px, 1.2) was adjusted by hand, so it is kept as is.
