@@ -24,7 +24,10 @@
         </div>
         <div>
           <dt>Logo</dt>
-          <dd>{{ data.logo() ? data.fields().logoPath : 'None. The agent will ask you for it.' }}</dd>
+          <dd>{{ data.logos().logo ? data.fields().logoPath : 'None. The agent will ask you for it.' }}</dd>
+          @if (data.logos().logoDark) {
+            <dd>{{ data.fields().logoDarkPath }} in the dark theme</dd>
+          }
         </div>
         <div>
           <dt>Responsible</dt>

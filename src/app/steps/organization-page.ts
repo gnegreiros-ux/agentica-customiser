@@ -4,6 +4,7 @@ import '@agentica-ds/components/agtc-button';
 import '@agentica-ds/components/agtc-input';
 import { AGENTICA_FORMS } from '../core/agentica-forms';
 import { pathHint } from '../core/local-file';
+import { Logos } from '../core/logo';
 import { FileField } from '../font/file-field';
 import { FieldError, StepForm } from './step-form';
 
@@ -29,11 +30,11 @@ import { FieldError, StepForm } from './step-form';
           label="Logo (optional)"
           hint="SVG or PNG, up to 500 KB. It replaces Agentica's logo."
           accept=".svg,.png"
-          [fileName]="data.logo()?.name ?? ''"
+          [fileName]="data.logos().logo?.name ?? ''"
           [error]="data.errors().logo ?? ''"
-          (picked)="data.pickLogo($event)"
+          (picked)="data.pickLogo('logo', $event)"
         />
-        @if (data.logo(); as logo) {
+        @if (data.logos().logo; as logo) {
           <agtc-input
             formControlName="logoPath"
             label="Location of the logo"
@@ -44,8 +45,29 @@ import { FieldError, StepForm } from './step-form';
             The agent copies the logo from there. A browser can't see where your files are.
           </p>
           <div>
-            <agtc-button variant="ghost" (agtc-click)="removeLogo()">Remove logo</agtc-button>
+            <agtc-button variant="ghost" (agtc-click)="removeLogo('logo')">Remove logo</agtc-button>
           </div>
+          <app-file-field
+            label="Logo for the dark theme (optional)"
+            hint="Without it, both themes use the same logo. Switch to Dark to check it."
+            accept=".svg,.png"
+            [fileName]="data.logos().logoDark?.name ?? ''"
+            [error]="data.errors().logoDark ?? ''"
+            (picked)="data.pickLogo('logoDark', $event)"
+          />
+          @if (data.logos().logoDark; as dark) {
+            <agtc-input
+              formControlName="logoDarkPath"
+              label="Location of the dark logo"
+              [attr.helper-text]="pathHint(dark.name)"
+              required
+            ></agtc-input>
+            <div>
+              <agtc-button variant="ghost" (agtc-click)="removeLogo('logoDark')">
+                Remove dark logo
+              </agtc-button>
+            </div>
+          }
         }
         <agtc-input
           formControlName="prefix"
@@ -75,10 +97,11 @@ export class OrganizationPage extends StepForm {
   protected readonly step = 'organization';
   protected readonly pathHint = pathHint;
 
-  protected removeLogo(): void {
-    this.data.removeLogo();
+  protected removeLogo(slot: keyof Logos): void {
+    this.data.removeLogo(slot);
     // The button that was pressed is about to disappear.
-    this.host.querySelector<HTMLElement>('app-file-field input')?.focus();
+    const fields = this.host.querySelectorAll<HTMLElement>('app-file-field input');
+    fields[slot === 'logo' ? 0 : 1]?.focus();
   }
 
   protected submit(event: Event): void {

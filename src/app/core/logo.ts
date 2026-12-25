@@ -7,6 +7,11 @@ export interface Logo {
   readonly dataUrl: string;
 }
 
+export interface Logos {
+  readonly logo?: Logo;
+  readonly logoDark?: Logo;
+}
+
 /** Larger files would fill the storage that keeps the draft. */
 const MAX_BYTES = 500_000;
 const DATA_URL = /^data:image\/(png|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
@@ -33,8 +38,15 @@ export async function readLogo(file: File): Promise<Logo | { readonly reason: st
   return { name: file.name, sha256: await sha256(data), dataUrl };
 }
 
+/** Logos from a stored draft. */
+export function storedLogos(logos: Partial<Logos> | null | undefined): Logos {
+  const logo = storedLogo(logos?.logo);
+  const logoDark = logo && storedLogo(logos?.logoDark);
+  return { ...(logo && { logo }), ...(logoDark && { logoDark }) };
+}
+
 /** A logo from a stored draft, which may have been edited. */
-export function storedLogo(logo: Partial<Logo> | null | undefined): Logo | null {
+function storedLogo(logo: Partial<Logo> | null | undefined): Logo | null {
   const { name, sha256: hash, dataUrl } = logo ?? {};
   return typeof name === 'string' &&
     /^[0-9a-f]{64}$/.test(`${hash}`) &&

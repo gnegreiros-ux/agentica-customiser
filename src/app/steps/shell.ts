@@ -53,11 +53,14 @@ export class Shell {
   protected readonly previewed = computed<FontChoice>(
     () => this.data.choice() ?? { kind: 'default' },
   );
-  protected readonly identity = computed(() => ({
-    name: this.data.organisation(),
-    logo: this.data.logo()?.dataUrl ?? null,
-    prefix: this.data.prefix(),
-  }));
+  protected readonly identity = computed(() => {
+    const { logo, logoDark } = this.data.logos();
+    return {
+      name: this.data.organisation(),
+      logo: ((this.theme() === 'dark' && logoDark) || logo)?.dataUrl ?? null,
+      prefix: this.data.prefix(),
+    };
+  });
 
   protected readonly colors = computed<PreviewColors>(() => {
     const { values, changed } = this.data.palette();

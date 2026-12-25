@@ -2,7 +2,7 @@ import AGENT_INSTRUCTIONS from '../../../customisation/agent-instructions.json';
 import AGENTICA from '../../../customisation/agentica-version.json';
 import { buildMarkdown } from '../../../customisation/markdown.mjs';
 import { cleanPath } from '../core/local-file';
-import { Logo } from '../core/logo';
+import { Logos } from '../core/logo';
 import { ROUND_TO, STEPS, toRem, TypeScale } from '../scale/type-scale';
 import { ColorsExport } from '../color/palette';
 import { HandName, Structure } from '../names/token-names';
@@ -82,6 +82,7 @@ export interface ExportInput {
     Record<
       | 'organisation'
       | 'logoPath'
+      | 'logoDarkPath'
       | 'leadName'
       | 'leadTitle'
       | 'licence'
@@ -93,7 +94,7 @@ export interface ExportInput {
   >;
   readonly systemName: string;
   readonly decidedBy: string;
-  readonly logo: Logo | null;
+  readonly logos: Logos;
 }
 
 /** One Markdown file: the instructions, the choices and the script that applies them. */
@@ -109,7 +110,7 @@ export function buildExport({
   fields,
   systemName,
   decidedBy,
-  logo,
+  logos: { logo, logoDark },
 }: ExportInput): {
   name: string;
   blob: Blob;
@@ -134,7 +135,15 @@ export function buildExport({
       name: fields.organisation.trim(),
       systemName,
       // Without a logo, the instructions tell the agent to ask for one.
-      ...(logo && { logo: { path: cleanPath(fields.logoPath), sha256: logo.sha256 } }),
+      ...(logo && {
+        logo: {
+          path: cleanPath(fields.logoPath),
+          sha256: logo.sha256,
+          ...(logoDark && {
+            dark: { path: cleanPath(fields.logoDarkPath), sha256: logoDark.sha256 },
+          }),
+        },
+      }),
       lead: { name: fields.leadName.trim(), title: fields.leadTitle.trim() },
     },
     ...(changed('naming') && { naming: { prefix, ...(aliases && { aliases }) } }),

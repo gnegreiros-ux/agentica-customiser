@@ -95,6 +95,31 @@ test('shows the logo, asks where it is, keeps it in the draft and exports its lo
   });
 });
 
+test('uses a second logo in the dark theme', async ({ page }) => {
+  const DARK = LOGO.replace('<path', '<path fill="#fff"');
+  await page.goto('/');
+  await fillOrganization(page);
+  await field(page, 'Token prefix').fill('kelp');
+  await expect(page.getByLabel('Logo for the dark theme (optional)')).toHaveCount(0);
+  await page.getByLabel('Logo (optional)').setInputFiles(logoFile('kelp.svg', LOGO));
+  await page.getByLabel('Logo for the dark theme (optional)').setInputFiles(logoFile('kelp-dark.svg', DARK));
+  await field(page, 'Location of the logo').fill('/brand/kelp.svg');
+  await field(page, 'Location of the dark logo').fill('/brand/kelp-dark.svg');
+  const logo = preview(page).getByRole('img', { name: 'Kelp Cooperative logo' });
+  const url = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
+  await expect(logo).toHaveAttribute('src', url(LOGO));
+  await button(page, 'Dark').click();
+  await expect(logo).toHaveAttribute('src', url(DARK));
+  await expectAccessible(page);
+  await button(page, 'Continue to typography').click();
+  await openReview(page);
+  const { custom } = await exported(page);
+  expect(custom.organisation.logo.dark).toEqual({
+    path: '/brand/kelp-dark.svg',
+    sha256: createHash('sha256').update(DARK).digest('hex'),
+  });
+});
+
 test('continues without the logo once it is removed', async ({ page }) => {
   await page.goto('/');
   await fillOrganization(page);
@@ -143,7 +168,7 @@ test('keeps a draft after a reload, until starting over', async ({ page }) => {
 
 test('ignores a damaged draft', async ({ page }) => {
   await page.addInitScript(() =>
-    localStorage.setItem('agentica-customiser-draft', '{"fields":{"organisation":3,"leadName":"Ana"},"logo":{"name":"x.svg","dataUrl":"https://example.com/x.svg"},"googleFont":{"family":"\'x"},"reached":99}'),
+    localStorage.setItem('agentica-customiser-draft', '{"fields":{"organisation":3,"leadName":"Ana"},"logos":{"logo":{"name":"x.svg","dataUrl":"https://example.com/x.svg"}},"googleFont":{"family":"\'x"},"reached":99}'),
   );
   await page.goto('/');
   await expect(field(page, 'Person responsible for the design system')).toHaveValue('Ana');

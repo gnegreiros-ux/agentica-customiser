@@ -37,7 +37,7 @@ export class ReviewPage {
     return contrastStatus(gaps.length, checked);
   });
   protected readonly localFiles = computed(() =>
-    [this.data.logo() && 'your logo', this.data.choice()?.kind === 'file' && 'your fonts']
+    [this.data.logos().logo && 'your logo', this.data.choice()?.kind === 'file' && 'your fonts']
       .filter(Boolean)
       .join(' and '),
   );
@@ -57,7 +57,7 @@ export class ReviewPage {
       changes: this.data.changes(),
       systemName: this.data.systemName(),
       decidedBy: this.data.decidedBy(),
-      logo: this.data.logo(),
+      logos: this.data.logos(),
       fields: this.data.form.getRawValue(),
     });
     download(file);

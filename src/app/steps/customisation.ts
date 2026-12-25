@@ -12,7 +12,7 @@ import {
   readFontFile,
 } from '../font/font-choice';
 import { pathProblem } from '../core/local-file';
-import { Logo, readLogo } from '../core/logo';
+import { Logos, readLogo } from '../core/logo';
 import { Mode } from '../color/contrast';
 import { readable } from '../color/labels';
 import { Family, LIBRARY_FAMILIES, libraryName, SourceId } from '../color/families';
@@ -56,12 +56,21 @@ type TextField =
   | 'boldPath'
   | 'organisation'
   | 'logoPath'
+  | 'logoDarkPath'
   | 'prefix'
   | 'leadName'
   | 'leadTitle';
 export type Errors = Partial<
   Record<
-    'googleName' | 'logo' | 'colorFile' | 'handName' | 'handToken' | Slot | ScaleField | TextField,
+    | 'googleName'
+    | 'logo'
+    | 'logoDark'
+    | 'colorFile'
+    | 'handName'
+    | 'handToken'
+    | Slot
+    | ScaleField
+    | TextField,
     string
   >
 >;
@@ -98,6 +107,7 @@ export class Customisation {
   readonly form = new FormGroup({
     organisation: text(),
     logoPath: text(),
+    logoDarkPath: text(),
     prefix: text(AGENTICA_PREFIX),
     leadName: text(),
     leadTitle: text(),
@@ -120,7 +130,8 @@ export class Customisation {
   });
   readonly fields = toSignal(this.form.valueChanges, { initialValue: this.form.value });
   readonly errors = signal<Errors>({});
-  readonly logo = signal<Logo | null>(null);
+  /** `logoDark` replaces `logo` in the dark theme. */
+  readonly logos = signal<Logos>({});
   readonly files = signal<Partial<Record<Slot, FontFile>>>({});
   readonly googleFont = signal<GoogleFont | null>(null);
   readonly ownColors = signal<OwnColors | null>(null);
@@ -286,7 +297,7 @@ export class Customisation {
   private readonly storage = inject(DraftStorage);
   private searchId = 0;
   private colorId = 0;
-  private logoId = 0;
+  private readonly logoIds: Record<keyof Logos, number> = { logo: 0, logoDark: 0 };
   private readonly readIds: Record<Slot, number> = { regular: 0, bold: 0 };
 
   constructor() {
@@ -294,7 +305,7 @@ export class Customisation {
     effect(() =>
       this.storage.save({
         fields: this.fields() as Record<string, string>,
-        logo: this.logo(),
+        logos: this.logos(),
         googleFont: this.googleFont(),
         ownColors: this.ownColors(),
         families: this.families(),
@@ -307,7 +318,7 @@ export class Customisation {
     // Any change makes the last downloaded file out of date.
     effect(() => {
       this.fields();
-      this.logo();
+      this.logos();
       this.files();
       this.googleFont();
       this.palette();
@@ -346,7 +357,7 @@ export class Customisation {
   /** Same as `validate`, recomputed when a value changes. */
   isValid(step: StepId): boolean {
     this.fields();
-    this.logo();
+    this.logos();
     this.files();
     this.googleFont();
     this.handNames();
@@ -420,24 +431,27 @@ export class Customisation {
     this.form.controls.boldPath.reset();
   }
 
-  async pickLogo(file: File): Promise<void> {
-    const id = ++this.logoId;
-    this.clearError('logo');
+  async pickLogo(slot: keyof Logos, file: File): Promise<void> {
+    const id = ++this.logoIds[slot];
+    this.clearError(slot);
     const logo = await readLogo(file);
-    if (id !== this.logoId) return;
+    if (id !== this.logoIds[slot]) return;
     // The previous logo, if any, stays in use.
-    if ('reason' in logo) this.setError('logo', logo.reason);
+    if ('reason' in logo) this.setError(slot, logo.reason);
     else {
-      this.logo.set(logo);
-      this.clearError('logoPath');
+      this.logos.update((logos) => ({ ...logos, [slot]: logo }));
+      this.clearError(`${slot}Path`);
     }
   }
 
-  removeLogo(): void {
-    this.logoId++;
-    this.logo.set(null);
-    this.clearError('logo');
-    this.form.controls.logoPath.reset();
+  /** The dark version goes with the logo: it can't be used alone. */
+  removeLogo(slot: keyof Logos): void {
+    for (const removed of slot === 'logo' ? (['logo', 'logoDark'] as const) : [slot]) {
+      this.logoIds[removed]++;
+      this.logos.update(({ [removed]: _, ...others }) => others);
+      this.clearError(removed);
+      this.form.controls[`${removed}Path`].reset();
+    }
   }
 
   /** Reads a color file, then gives its families to the roles they are named after. */
@@ -527,8 +541,9 @@ export class Customisation {
     this.readIds.regular++;
     this.readIds.bold++;
     this.colorId++;
-    this.logoId++;
-    this.logo.set(null);
+    this.logoIds.logo++;
+    this.logoIds.logoDark++;
+    this.logos.set({});
     this.files.set({});
     this.ownColors.set(null);
     this.resetColors();
@@ -569,15 +584,18 @@ export class Customisation {
   }
 
   private organizationErrors(): Errors {
-    const { organisation, logoPath, prefix, leadName, leadTitle } = this.form.getRawValue();
+    const { organisation, logoPath, logoDarkPath, prefix, leadName, leadTitle } =
+      this.form.getRawValue();
     const errors: Errors = {};
     if (!organisation.trim()) errors.organisation = 'Enter the name of your organization.';
     else if (TRADEMARK.test(organisation)) {
       errors.organisation = 'Enter a name without “Agentica”, which is a trademark.';
     }
-    const logo = this.logo();
+    const { logo, logoDark } = this.logos();
     const logoError = logo && pathProblem(logoPath, logo.name);
     if (logoError) errors.logoPath = logoError;
+    const darkError = logoDark && pathProblem(logoDarkPath, logoDark.name);
+    if (darkError) errors.logoDarkPath = darkError;
     const prefixError = prefixProblem(prefix);
     if (prefixError) errors.prefix = prefixError;
     if (!leadName.trim()) errors.leadName = 'Enter the name of the person responsible.';
@@ -619,7 +637,7 @@ export class Customisation {
     const draft = this.storage.load();
     if (!draft) return;
     this.form.patchValue(draft.fields);
-    this.logo.set(draft.logo);
+    this.logos.set(draft.logos);
     this.googleFont.set(draft.googleFont);
     this.ownColors.set(draft.ownColors);
     this.families.set(draft.families);
