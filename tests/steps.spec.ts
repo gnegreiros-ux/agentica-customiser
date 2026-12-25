@@ -53,7 +53,11 @@ test('asks to correct a step that was broken after going back', async ({ page })
   await openTypography(page);
   await openReview(page);
   await page.getByRole('link', { name: 'Edit names' }).click();
+  // A new step moves the focus to its title: typing before that would be lost.
+  await expect(title(page)).toHaveText('Name your design system');
+  await expect(title(page)).toBeFocused();
   await field(page, 'Decided by').fill('');
+  await expect(field(page, 'Decided by')).toHaveValue('');
   await steps(page).getByRole('link', { name: 'Review and export' }).click();
   await expect(page.getByText('Complete Organization before you export.')).toBeVisible();
   await expect(steps(page).getByRole('link', { name: 'Organization (needs a correction)' })).toBeVisible();
