@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://agentica.design/schemas/customisation/2.0.0.json",
+  "$id": "https://agentica.design/schemas/customisation/2.1.0.json",
   "title": "Agentica customisation file",
   "description": "Choices made by an organisation to customise a local copy of Agentica. Generated from @agentica-ds/tokens 1.2.1. Whatever is absent keeps the Agentica value.",
   "type": "object",
@@ -10,7 +10,11 @@
       "type": "string"
     },
     "schemaVersion": {
-      "const": "2.0.0"
+      "enum": [
+        "2.0.0",
+        "2.1.0"
+      ],
+      "description": "2.1.0 adds \"icons\", which is optional."
     },
     "agentica": {
       "type": "object",
@@ -639,6 +643,23 @@
           }
         }
       }
+    },
+    "icons": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "library": {
+          "enum": [
+            "lucide",
+            "undecided"
+          ],
+          "description": "undecided: Lucide stays in place, and the agent talks about it with the organisation after the customisation."
+        }
+      },
+      "required": [
+        "library"
+      ],
+      "description": "Icon library. When absent, Lucide stays (ADR-022)."
     },
     "colors": {
       "type": "object",

@@ -33,12 +33,12 @@ const picture = { path: localFile('svg|SVG|png|PNG'), sha256: { type: 'string', 
 
 const schema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
-  $id: 'https://agentica.design/schemas/customisation/2.0.0.json',
+  $id: 'https://agentica.design/schemas/customisation/2.1.0.json',
   title: 'Agentica customisation file',
   description: `Choices made by an organisation to customise a local copy of Agentica. Generated from @agentica-ds/tokens ${tokensVersion}. Whatever is absent keeps the Agentica value.`,
   ...obj({
     $schema: { type: 'string' },
-    schemaVersion: { const: '2.0.0' },
+    schemaVersion: { enum: ['2.0.0', '2.1.0'], description: '2.1.0 adds "icons", which is optional.' },
     agentica: obj({
       tokensHash: { const: hash, description: 'Fingerprint of the token files this schema was generated from. Other tokens need a regenerated schema.' },
       tokensVersion: { const: tokensVersion },
@@ -73,6 +73,9 @@ const schema = {
       fontWeight: steps('fontWeight', 'weight'),
       lineHeight: steps('lineHeight', 'ratio'),
     }),
+    icons: obj({
+      library: { enum: ['lucide', 'undecided'], description: 'undecided: Lucide stays in place, and the agent talks about it with the organisation after the customisation.' },
+    }, ['library'], { description: 'Icon library. When absent, Lucide stays (ADR-022).' }),
     colors: obj({
       palettes: {
         type: 'object', minProperties: 1, additionalProperties: ref('palette'),
