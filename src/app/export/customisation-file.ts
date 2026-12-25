@@ -1,11 +1,12 @@
 import { zipSync, strToU8 } from 'fflate';
+import AGENT_INSTRUCTIONS from '../../../customisation/agent-instructions.json';
+import AGENTICA from '../../../customisation/agentica-version.json';
 import { DEFAULT_FAMILY, familyOf, FontChoice, WEIGHTS } from '../font/font-choice';
 
 // PROPOSED FORMAT, not approved yet. Everything that knows the shape of the exported file is in
-// this module. The tests validate the result against tests/agentica-custom.schema.json, which is
-// generated for one version of Agentica: update AGENTICA together with it.
-const AGENTICA = { commit: '1690dad', tokensVersion: '1.2.1' };
-const SCHEMA_VERSION = '1.0.0';
+// this module. The tests validate the result against customisation/agentica-custom.schema.json.
+// AGENTICA is generated with that schema: run `npm run schema` after updating @agentica-ds/tokens.
+const SCHEMA_VERSION = '1.1.0';
 
 export const JSON_NAME = 'agentica-custom.json';
 export const ZIP_NAME = 'agentica-custom.zip';
@@ -81,6 +82,7 @@ export function buildExport(choice: ReplacingChoice, details: ExportDetails): { 
   const customisation = {
     schemaVersion: SCHEMA_VERSION,
     agentica: AGENTICA,
+    agentInstructions: AGENT_INSTRUCTIONS,
     organisation: { name: details.organisation.trim(), systemName: details.systemName.trim() },
     fonts: { base: fontOf(choice, entries, weights, details.licence) },
     decisions: [

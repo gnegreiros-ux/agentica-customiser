@@ -1,0 +1,266 @@
+// Applies a customisation file to a local copy of Agentica. Never run it on Agentica itself.
+// Usage: npm run apply -- <file.json> <path-to-the-copy> [--check]
+// Nothing is written if the file is invalid. Low contrast does not block: it is reported and
+// the person decides. What the script cannot settle goes to customisation-report.json, for the agent.
+import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { withAliases } from './naming.mjs';
+import { tokensHash } from './tokens-hash.mjs';
+import Ajv2020 from 'ajv/dist/2020.js';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+const [file, root] = process.argv.slice(2).filter(arg => arg !== '--check');
+if (!file || !root) {
+  console.error('Usage: npm run apply -- <file.json> <path-to-the-copy> [--check]');
+  process.exit(1);
+}
+const checkOnly = process.argv.includes('--check');
+const json = f => JSON.parse(fs.readFileSync(f, 'utf8'));
+const inRoot = f => path.join(root, f);
+const custom = json(file);
+const errors = [];
+const warnings = [];
+
+function stopOnErrors(stage) {
+  if (!errors.length) return;
+  console.error(`✗ ${stage}: ${errors.length} error(s), no file changed`);
+  errors.forEach(e => console.error(`  - ${e}`));
+  process.exit(1);
+}
+
+// 1. Shape of the file
+const ajv = new Ajv2020({ allErrors: true, strict: false });
+const validate = ajv.compile(json(path.join(HERE, 'agentica-custom.schema.json')));
+if (!validate(custom)) {
+  for (const e of validate.errors) {
+    const detail = e.params.additionalProperty ?? e.params.propertyName ?? e.params.allowedValue ?? '';
+    errors.push(`${e.instancePath || '/'} ${e.message}${detail ? ` (${detail})` : ''}`);
+  }
+}
+stopOnErrors('Schema');
+
+const hash = tokensHash(inRoot('tokens'));
+if (hash !== custom.agentica.tokensHash) errors.push(`The tokens of this copy (${hash}) are not those the file was made for (${custom.agentica.tokensHash}): they changed, or a file was already applied`);
+stopOnErrors('Version');
+
+// 2. New tokens, in memory
+const t = Object.fromEntries(['primitives', 'primitives.dark', 'semantic', 'semantic.dark', 'component']
+  .map(n => [n, json(inRoot(`tokens/${n}.json`))]));
+const at = (node, dotted) => dotted.split('.').reduce((n, k) => n?.[k], node);
+const allPrimitives = { primitive: { ...t.primitives.primitive, ...t['primitives.dark'].primitive } };
+
+const { palettes = {}, semantic = {}, retired = [], themeRoles = {} } = custom.colors ?? {};
+for (const [name, p] of Object.entries(palettes)) {
+  const origin = [p.source.name, p.source.version, p.source.scale].filter(Boolean).join(' ');
+  const scale = values => Object.fromEntries(Object.entries(values).map(([step, hex]) =>
+    [step, { $value: hex, $type: 'color', $description: `${origin}, step ${step}` }]));
+  t.primitives.primitive.color[name] = scale(p.light);
+  if (p.dark) t['primitives.dark'].primitive['color-dark'][name] = scale(p.dark);
+}
+allPrimitives.primitive.color = t.primitives.primitive.color;
+allPrimitives.primitive['color-dark'] = t['primitives.dark'].primitive['color-dark'];
+
+function setDark(dotted, value) {
+  const keys = dotted.split('.');
+  const last = keys.pop();
+  const parent = keys.reduce((n, k) => (n[k] ??= {}), t['semantic.dark'].semantic);
+  if (parent[last]) parent[last].$value = value;
+  else parent[last] = { $value: value, $type: 'color' };
+}
+for (const [name, { light, dark }] of Object.entries(semantic)) {
+  for (const [mode, ref] of [['light', light], ['dark', dark]]) {
+    if (!at(allPrimitives, ref.slice(1, -1))) errors.push(`${name} (${mode}) cites ${ref}, which does not exist`);
+  }
+  at(t.semantic.semantic, name).$value = light;
+  setDark(name, dark);
+}
+for (const [name, ref] of Object.entries(custom.components ?? {})) {
+  const target = at(t.component, name);
+  if (ref !== 'transparent') {
+    const cited = at(t.semantic, ref.slice(1, -1));
+    if (!cited) errors.push(`${name} cites ${ref}, which does not exist`);
+    else if (cited.$type !== target.$type) errors.push(`${name} has type ${target.$type}, ${ref} has type ${cited.$type}`);
+  }
+  target.$value = ref;
+}
+for (const group of ['fontSize', 'fontWeight', 'lineHeight']) {
+  for (const [step, value] of Object.entries(custom.typeScale?.[group] ?? {})) t.primitives.primitive[group][step].$value = value;
+}
+const sizes = Object.entries(t.primitives.primitive.fontSize).filter(([k]) => !/^[$_]/.test(k)).map(([k, v]) => [k, parseFloat(v.$value)]);
+sizes.forEach(([k, v], i) => { if (i && v <= sizes[i - 1][1]) errors.push(`Type scale is not increasing: ${sizes[i - 1][0]} = ${sizes[i - 1][1]}rem, ${k} = ${v}rem`); });
+const needed = new Set(['regular', 'medium', 'bold', 'extrabold'].map(k => t.primitives.primitive.fontWeight[k].$value));
+for (const [role, font] of Object.entries(custom.fonts ?? {})) {
+  const generic = new Set(['system-ui', 'sans-serif', 'serif', 'monospace', 'ui-monospace', 'ui-sans-serif', 'ui-serif']);
+  t.primitives.primitive.fontFamily[role].$value = [font.family, ...font.fallback].map(f => generic.has(f) ? f : `'${f}'`).join(', ');
+  const missing = [...needed].filter(w => !font.weights.includes(w));
+  if (missing.length && role === 'base') warnings.push(`${font.family} has no weight ${missing.join(', ')}: the browser will use the closest one`);
+  for (const f of font.files ?? []) {
+    const src = path.join(path.dirname(file), f.path);
+    if (!fs.existsSync(src)) errors.push(`Missing font file: ${f.path}`);
+    else if (createHash('sha256').update(fs.readFileSync(src)).digest('hex') !== f.sha256) errors.push(`Checksum mismatch: ${f.path}`);
+  }
+}
+const prefix = custom.naming?.prefix ?? 'agtc';
+const aliases = new Map(); // alias → original variable
+if (custom.naming?.aliases) {
+  const names = (node, p = []) => Object.entries(node).flatMap(([k, v]) => /^[$_]/.test(k) || !v || typeof v !== 'object' ? []
+    : v.$value !== undefined ? (v.$deprecated ? [] : [{ path: [...p, k].join('.'), type: v.$type }]) : names(v, [...p, k]));
+  const tokens = Object.entries({ semantic: t.semantic.semantic, component: t.component })
+    .flatMap(([level, node]) => names(node).map(token => ({ level, ...token })));
+  const cssName = ({ level, path: name }) => `${level}-${name.replaceAll('.', '-')}`;
+  const { structure, custom: byHand = {} } = custom.naming.aliases;
+  const taken = new Set([...tokens.map(token => `--${prefix}-${cssName(token)}`),
+    // Only names read or declared in CSS: a name quoted in sample text does not count.
+    ...execFileSync('git', ['-C', root, 'grep', '-h', '-E', 'agtc-', '--', 'components', 'site/build.js'], { encoding: 'utf8', maxBuffer: 1e8 })
+      .matchAll(/var\(\s*(--agtc-[\w-]+)|(--agtc-[\w-]+)\s*:/g).map(m => (m[1] ?? m[2]).replace('--agtc-', `--${prefix}-`))]);
+  const add = (alias, target) => {
+    const name = `--${prefix}-${alias}`;
+    if (taken.has(name) || aliases.has(name)) errors.push(`Alias ${name}: this name is already taken`);
+    else aliases.set(name, `--${prefix}-${target}`);
+  };
+  if (structure) withAliases(structure, tokens).forEach(token => add(token.alias, cssName(token)));
+  Object.entries(byHand).forEach(([alias, token]) => add(alias, token.replaceAll('.', '-')));
+}
+const adrs = (fs.existsSync(inRoot('decisions')) ? fs.readdirSync(inRoot('decisions')) : [])
+  .flatMap(f => f.match(/^ADR-(\d+)-.*\.md$/)?.[1] ?? []).map(Number);
+if (!adrs.length) errors.push('No ADR in decisions/: the new ones could not be numbered after the last');
+stopOnErrors('References');
+
+// 3. Resolution, retired families, contrast
+const colorNames = Object.keys(validate.schema.properties.colors.properties.semantic.propertyNames.enum
+  .reduce((o, k) => ({ ...o, [k]: 1 }), {}));
+const refFor = (name, mode) => (mode === 'dark' && at(t['semantic.dark'].semantic, name)?.$value) || at(t.semantic.semantic, name).$value;
+for (const name of colorNames) for (const mode of ['light', 'dark']) {
+  const family = refFor(name, mode).split('.')[2];
+  if (retired.includes(family)) errors.push(`${name} (${mode}) still cites ${family}, declared retired`);
+}
+function rgba(value) {
+  if (value.startsWith('#')) {
+    const n = value.slice(1).match(/../g).map(h => parseInt(h, 16));
+    return [n[0], n[1], n[2], n.length > 3 ? n[3] / 255 : 1];
+  }
+  const n = value.match(/[\d.]+/g).map(Number);
+  return [n[0], n[1], n[2], n[3] ?? 1];
+}
+const over = (fg, bg) => [0, 1, 2].map(i => fg[i] * fg[3] + bg[i] * (1 - fg[3])).concat(1);
+const lum = c => c.slice(0, 3).map(v => v / 255).map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+  .reduce((s, v, i) => s + v * [0.2126, 0.7152, 0.0722][i], 0);
+const colorOf = (name, mode) => rgba(at(allPrimitives, refFor(name, mode).slice(1, -1)).$value);
+const pairs = json(path.join(HERE, 'contrast-pairs.json'));
+const contrasts = [];
+for (const [kind, min] of [['text', 4.5], ['ui', 3]]) for (const [fg, bgs] of pairs[kind]) for (const bg of bgs) for (const mode of ['light', 'dark']) {
+  const b = colorOf(bg, mode);
+  const f = over(colorOf(fg, mode), b);
+  const [hi, lo] = [lum(f), lum(b)].sort((x, y) => y - x);
+  const ratio = (hi + 0.05) / (lo + 0.05);
+  contrasts.push({ mode, fg, bg, min, ratio: Math.floor(ratio * 100) / 100, pass: ratio >= min });
+}
+stopOnErrors('Colors');
+const lowContrast = contrasts.filter(c => !c.pass);
+lowContrast.forEach(c => warnings.push(`Low contrast, ${c.mode}: ${c.fg} on ${c.bg} = ${c.ratio}:1, WCAG AA asks for ${c.min}:1`));
+const tight = [...contrasts].sort((a, b) => a.ratio / a.min - b.ratio / b.min).slice(0, 5);
+console.log(`✓ Valid file · ${contrasts.length} contrasts checked (light and dark), ${lowContrast.length} below WCAG AA`);
+tight.forEach(c => console.log(`  ${c.mode.padEnd(5)} ${c.fg} / ${c.bg}: ${c.ratio}:1 (min ${c.min})`));
+warnings.forEach(w => console.log(`  ⚠ ${w}`));
+if (checkOnly) process.exit(0);
+
+// 4. Write
+for (const [n, data] of Object.entries(t)) fs.writeFileSync(inRoot(`tokens/${n}.json`), JSON.stringify(data, null, 2) + '\n');
+const edit = (f, fn) => { const before = fs.readFileSync(inRoot(f), 'utf8'); const after = fn(before); if (after !== before) fs.writeFileSync(inRoot(f), after); return after !== before; };
+
+const fonts = custom.fonts ?? {};
+const google = Object.values(fonts).filter(f => f.source === 'google');
+const googleUrl = google.length && `https://fonts.googleapis.com/css2?${google.map(f =>
+  `family=${f.family.replace(/ /g, '+')}:ital,wght@${['0', '1'].flatMap(i => [...f.weights].sort().map(w => `${i},${w}`)).join(';')}`).join('&')}&display=swap`;
+if (googleUrl) edit('.storybook/preview-head.html', s => s.replace(/https:\/\/fonts\.googleapis\.com\/css2\?[^"]+/, googleUrl));
+if (googleUrl) edit('site/build.js', s => s.replace(/(<link rel="stylesheet" href=")https:\/\/fonts\.googleapis\.com\/css2\?[^"]+/, (_, start) => start + googleUrl));
+// The site and Storybook hardcode the font and sizes: connect them to the tokens.
+if (fonts.base) {
+  edit('site/build.js', s => s.replace("  font-family:'Atkinson Hyperlegible',system-ui,sans-serif;", '  font-family:var(--agtc-semantic-typography-fontFamily);'));
+  edit('.storybook/global.css', s => s.replace(/font-family: var\([^;]+;/, 'font-family: var(--agtc-semantic-typography-fontFamily);'));
+}
+if (custom.typeScale?.fontSize) {
+  const siteSizes = { detail: 'detail', label: 'label', body: 'body', h5: 'heading-5', h4: 'heading-4', h3: 'heading-3', h2: 'heading-2', h1: 'heading-1' };
+  edit('site/build.js', s => Object.entries(siteSizes).reduce((acc, [site, token]) =>
+    acc.replace(new RegExp(`(--agtc-font-size-${site}:)[\\d.]+rem`), `$1var(--agtc-semantic-typography-${token}-size)`), s));
+}
+const ownFonts = Object.values(fonts).flatMap(f => (f.files ?? []).map(x => ({ family: f.family, ...x })));
+if (ownFonts.length) {
+  const format = { '.woff2': 'woff2', '.woff': 'woff', '.ttf': 'truetype', '.otf': 'opentype' };
+  fs.mkdirSync(inRoot('fonts'), { recursive: true });
+  ownFonts.forEach(f => fs.copyFileSync(path.join(path.dirname(file), f.path), inRoot(f.path)));
+  fs.writeFileSync(inRoot('fonts/fonts.css'), ownFonts.map(f => `@font-face {
+  font-family: '${f.family}';
+  font-weight: ${f.weight};
+  font-style: ${f.style};
+  font-display: swap;
+  src: url('./${path.basename(f.path)}') format('${format[path.extname(f.path)]}');
+}
+`).join('\n'));
+}
+if (fonts.base) edit('tokens/figma-text-styles.json', s => s.replaceAll('"Atkinson Hyperlegible"', JSON.stringify(fonts.base.family)));
+
+const usedRoles = Object.entries(themeRoles);
+if (usedRoles.length) edit('style-dictionary/build.cjs', s => usedRoles.reduce((acc, [role, palette]) =>
+  acc.replace(new RegExp(`(\\['${role}',\\s*)'[a-z0-9]+'`), `$1'${palette}'`), s));
+
+let renamed = 0;
+if (prefix !== 'agtc') {
+  const files = execFileSync('git', ['-C', root, 'ls-files', '--', 'components', 'packages', 'scripts', 'tests', 'site/build.js', '.storybook',
+    'framework-examples', 'guidelines', 'governance', '.claude', '.agents', 'style-dictionary', 'tokens', 'VERSIONING.md'], { encoding: 'utf8' })
+    .split('\n').filter(f => /\.(js|cjs|mjs|ts|json|css|scss|html|md)$/.test(f) && !/CHANGELOG/.test(f));
+  for (const f of files) if (edit(f, s => s.replaceAll('--agtc-', `--${prefix}-`))) renamed++;
+  edit('style-dictionary/build.cjs', s => s.replaceAll("prefix: 'agtc'", `prefix: '${prefix}'`));
+  edit('style-dictionary/config.json', s => s.replaceAll('"prefix": "agtc"', `"prefix": "${prefix}"`));
+}
+
+if (aliases.size) {
+  // [data-theme] is needed: declared on :root only, an alias keeps its light value in a dark area.
+  fs.writeFileSync(inRoot('style-dictionary/aliases.css'), `/* Aliases generated by apply.mjs. Read-only: components read the original names. */
+:root, [data-theme] {
+${[...aliases].map(([a, n]) => `  ${a}: var(${n});`).join('\n')}
+}
+`);
+  edit('style-dictionary/build.cjs', s => `${s}
+// ─── ALIASES: extra token names (customisation file) ───────────────────────
+fs.copyFileSync(\`\${__dirname}/aliases.css\`, 'dist/tokens/css/aliases.css');
+`);
+  edit('packages/tokens/package.json', s => s.replace('"./css/dark": "./css/dark.css",', '"./css/dark": "./css/dark.css",\n    "./css/aliases": "./css/aliases.css",'));
+}
+
+// 5. What is left to the agent
+const grep = (pattern, ...paths) => { try { return execFileSync('git', ['-C', root, 'grep', '-l', '-i', '-E', pattern, '--', ...paths], { encoding: 'utf8' }).trim().split('\n'); } catch { return []; } };
+const notHistory = [':!dist', ':!site/dist', ':!decisions', ':!**/CHANGELOG.md', ':!tests/visual/snapshots', ':!package-lock.json'];
+const agentTasks = [];
+const adrId = n => `ADR-${String(n).padStart(3, '0')}`;
+const lastAdr = Math.max(...adrs);
+// Agentica's ADRs behind each topic. The agent checks them: a choice may leave one in force.
+const mayReplace = {
+  colors: ['ADR-008', 'ADR-112', 'ADR-113', 'ADR-114'], typeScale: ['ADR-023', 'ADR-067', 'ADR-068'],
+  fonts: [...(custom.fonts?.base ? ['ADR-021'] : []), ...(custom.fonts?.mono ? ['ADR-028'] : [])],
+};
+agentTasks.push({
+  task: 'adr', why: 'One ADR per decision, numbered after the last one of this copy. Read that number again just before writing. Never invent a reason.',
+  instructions: custom.agentInstructions, lastAdr: adrId(lastAdr), nextAdr: adrId(lastAdr + 1),
+  input: custom.decisions.map(d => ({ ...d, mayReplace: mayReplace[d.topic] ?? [] })),
+});
+if (Object.keys(palettes).length) {
+  agentTasks.push({ task: 'replace-radix-rule', why: "ADR-114 only accepts Radix: a local ADR replaces it, and the test compares with the palettes of the file.", files: ['decisions/ADR-114-all-colors-from-radix.md', 'governance/rules/tokens-system.md', 'tests/governance/tokens-radix-exact-values.spec.js'] });
+}
+const stale = Object.keys(semantic).filter(n => /teal|crimson|bronze|slate|radix|\d:1/i.test(JSON.stringify([at(t.semantic.semantic, n).$description, at(t.semantic.semantic, n).$intent, at(t.semantic.semantic, n).$extensions])));
+if (stale.length) agentTasks.push({ task: 'rewrite-token-descriptions', why: "These descriptions still name the former color or contrast, and agents read them.", tokens: stale });
+if (retired.length) agentTasks.push({ task: 'review-old-palette-mentions', why: 'Files that name a retired family (site gradients, guides).', files: grep(`\\b(${retired.join('|')})\\b`, '.', ':!tokens', ...notHistory) });
+if (fonts.base || fonts.mono) agentTasks.push({ task: 'review-old-font-mentions', why: "Files that still name the former font.", files: grep('Atkinson', '.', ...notHistory) });
+if (ownFonts.length) agentTasks.push({ task: 'load-own-fonts', why: "fonts/fonts.css is written, but the site, Storybook and the packages do not load it yet.", files: ['fonts/fonts.css', 'site/build.js', '.storybook/preview-head.html', 'packages/tokens/package.json'] });
+const unexplained = custom.decisions.filter(d => !d.reason).map(d => d.topic);
+if (unexplained.length) agentTasks.push({ task: 'ask-reason', why: "No reason given: ask for it before writing the ADR.", topics: unexplained });
+if (lowContrast.length) agentTasks.push({ task: 'record-low-contrast', why: 'The organisation kept these colors knowingly. Do not change them: record the gap with WCAG 2.2 AA in the colors ADR. The axe and quality gates of the copy may fail on these pairs.', pairs: lowContrast });
+const emptyThemes = usedRoles.filter(([, p]) => !Object.keys(t.primitives.primitive.color[p] ?? {}).some(k => /^([1-9]|1[0-2])$/.test(k)));
+if (emptyThemes.length) agentTasks.push({ task: 'map-material-theme', why: "The Angular Material theme expects steps 1 to 12: these palettes come out empty, with no build error.", files: ['style-dictionary/build.cjs'], roles: Object.fromEntries(emptyThemes) });
+agentTasks.push({ task: 'replace-analytics', why: 'The analytics identifiers belong to Agentica. They stay inactive on any host other than agentica.design. Remove them, or use the identifiers and host of the organisation.', files: ['site/build.js'] });
+agentTasks.push({ task: 'rename-system', why: `TRADEMARK.md: a modified fork that is distributed keeps neither the name nor the logo. New name: ${custom.organisation.systemName}.`, files: ['Brand/', 'README.md', 'DESIGN.md', 'package.json'] });
+fs.writeFileSync(inRoot('customisation-report.json'), JSON.stringify({ source: path.basename(file), tokensHash: hash, renamedFiles: renamed, aliases: aliases.size, warnings, contrasts, agentTasks }, null, 2) + '\n');
+console.log(`✓ Applied · ${renamed} files renamed · ${aliases.size} aliases · ${agentTasks.length} tasks for the agent (customisation-report.json)`);

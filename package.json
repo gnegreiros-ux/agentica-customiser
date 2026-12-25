@@ -5,6 +5,8 @@
     "start": "ng serve",
     "build": "ng build",
     "preview": "serve -s dist/agentica-customiser/browser -l 4173",
+    "schema": "node customisation/build-schema.mjs",
+    "apply": "node customisation/apply.mjs",
     "audit:styles": "node scripts/audit-styles.mjs",
     "test": "npm run audit:styles && playwright test"
   },

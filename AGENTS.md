@@ -16,6 +16,7 @@ The reference is [Agentica](https://github.com/gnegreiros-ux/agentica-design-sys
 - Missing component: build it from Agentica's tokens only, document it in `docs/gaps/`, then propose the
   ticket to a person. Never create the ticket without their approval.
 - Everything that knows the shape of the exported file stays in `src/app/export/customisation-file.ts`.
+- This project never modifies Agentica: it consumes the npm packages. `npm run apply` is for a copy only.
 - A person approves every merge.
 
 ## Commands
