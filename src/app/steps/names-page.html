@@ -1,0 +1,96 @@
+<div>
+  <h1 tabindex="-1">Name your tokens</h1>
+  <p>
+    Every token starts with your prefix. You can also give tokens a second name that suits your
+    team.
+  </p>
+</div>
+
+<form [formGroup]="data.form" (submit)="submit($event)" novalidate aria-label="Token names">
+  <div class="group">
+    <agtc-input
+      formControlName="prefix"
+      label="Token prefix"
+      helper-text="Agentica uses agtc. Tags such as agtc-button keep their names."
+      required
+    ></agtc-input>
+  </div>
+
+  <div class="group">
+    <div>
+      <h2>Give every token a second name</h2>
+      <p>
+        Second names can be read, not redefined. Setting a value on one changes nothing, because
+        components read the original name.
+      </p>
+    </div>
+    <agtc-radio-group
+      class="typefaces"
+      formControlName="structure"
+      label="Order of the second names"
+    >
+      <agtc-radio [value]="none">No second names</agtc-radio>
+      @for (structure of structures; track structure.value) {
+        <agtc-radio [value]="structure.value">
+          {{ structure.label }}
+          @for (example of structure.examples; track $index) {
+            <span class="example">{{ example }}</span>
+          }
+        </agtc-radio>
+      }
+    </agtc-radio-group>
+    <p class="detail">
+      Property first and concept first give component tokens the same name. Only semantic colors
+      tell them apart. Nathan Curtis describes the three orders in
+      <agtc-link
+        href="https://medium.com/eightshapes-llc/naming-tokens-in-design-systems-9e86c7444676"
+        external
+        >Naming Tokens in Design Systems</agtc-link
+      >
+    </p>
+  </div>
+
+  <div class="group">
+    <div>
+      <h2>Add your own names</h2>
+      <p>For the few tokens your team already calls something else.</p>
+    </div>
+    @if (handNames().length) {
+      <ul class="names">
+        @for (item of handNames(); track item.name) {
+          <li>
+            <span>
+              <span class="name">{{ item.css }}</span>
+              <span class="detail">{{ item.original }}</span>
+            </span>
+            <agtc-button variant="ghost" (agtc-click)="remove(item.name)">
+              Remove<span class="visually-hidden"> {{ item.name }}</span>
+            </agtc-button>
+          </li>
+        }
+      </ul>
+    }
+    <agtc-input
+      formControlName="handName"
+      label="New name (optional)"
+      helper-text="Without the prefix, for example cta."
+    ></agtc-input>
+    <app-combobox
+      label="Token it stands for"
+      hint="Type a part of the name, for example button background."
+      [options]="tokenOptions"
+      [selected]="selectedToken()"
+      [error]="data.errors().handToken ?? ''"
+      [attr.data-invalid]="data.errors().handToken ? '' : null"
+      (picked)="data.pickHandToken($event)"
+    />
+    <div>
+      <agtc-button variant="secondary" (agtc-click)="add()">Add this name</agtc-button>
+    </div>
+  </div>
+
+  <div class="row">
+    <agtc-button type="submit">Continue to review</agtc-button>
+    <agtc-link step="roles">Back to color roles</agtc-link>
+  </div>
+</form>

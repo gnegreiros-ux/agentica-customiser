@@ -30,6 +30,7 @@ import {
   PreviewEvent,
   PreviewState,
   RoleRamp,
+  TokenName,
   View,
 } from './preview-message';
 
@@ -83,6 +84,7 @@ export class PreviewPage {
   protected readonly view = signal<View>('identity');
   protected readonly identity = signal<Identity>({ name: '', prefix: 'agtc' });
   protected readonly ramps = signal<readonly RoleRamp[]>([]);
+  protected readonly names = signal<readonly TokenName[]>([]);
   /** A few names, to show what the prefix changes. */
   protected readonly tokens = computed(() =>
     ['color-action-primary', 'color-text-primary', 'space-layout-section'].map(
@@ -156,6 +158,7 @@ export class PreviewPage {
     if (event.data.type !== 'preview-state') return;
     this.root.setAttribute('data-theme', event.data.theme);
     this.identity.set(event.data.identity);
+    this.names.set(event.data.names);
     if (event.data.view !== this.view()) {
       this.view.set(event.data.view);
       scrollTo({ top: 0, behavior: 'instant' });

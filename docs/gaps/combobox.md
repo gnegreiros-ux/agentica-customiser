@@ -13,7 +13,9 @@ this page only describes what the app uses until then.
 | Value | Only an option of the list. A text that was not picked is dropped when leaving the field |
 | Keyboard | Up and Down to move, Enter to choose, Escape to close without changing |
 | Announced | The number of results |
+| Long lists | 50 results at most, then a line asks to type more |
+| Error | A message tied to the field, announced |
 | Chosen option | A check icon and bold text, never color alone |
 
-Differs from the request: no error state, no disabled options and no native form value, because the app has no use
+Differs from the request: no disabled options and no native form value, because the app has no use
 for them. An option can show a color scale.

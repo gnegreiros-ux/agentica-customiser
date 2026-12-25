@@ -16,12 +16,24 @@ import { filter, map, skip } from 'rxjs';
 import { detailOf } from '../core/detail';
 import { agenticaScale, ROLES } from '../color/palette';
 import { familyOf, FontChoice } from '../font/font-choice';
+import { aliasesOf, cssNameOf } from '../names/token-names';
 import { PreviewFrame } from '../preview/preview-frame';
 import { PreviewStatus } from '../preview/preview-status';
-import { PreviewColors, Theme, View } from '../preview/preview-message';
+import { PreviewColors, Theme, TokenName, View } from '../preview/preview-message';
 import { Customisation } from './customisation';
 import { STEP_LIST, StepId } from './steps';
 import { Stepper } from './stepper';
+
+/** Semantic and component tokens, to show what a naming order changes. */
+const SAMPLES = [
+  'semantic.color.background.page',
+  'semantic.color.text.secondary',
+  'semantic.typography.body.size',
+  'semantic.space.layout.section',
+  'component.button.primary.background-hover',
+  'component.input.default.border-focus',
+  'component.card.default.radius',
+];
 
 @Component({
   selector: 'app-shell',
@@ -60,6 +72,17 @@ export class Shell {
     };
   });
 
+  protected readonly names = computed<readonly TokenName[]>(() => {
+    const structure = this.data.structure();
+    const aliases = structure && aliasesOf(structure);
+    return [
+      ...this.data
+        .handNames()
+        .map(({ name, token }) => ({ original: cssNameOf(token), second: name })),
+      ...SAMPLES.map((id) => ({ original: cssNameOf(id), second: aliases?.get(id) ?? null })),
+    ];
+  });
+
   private readonly router = inject(Router);
   private readonly navigated = this.router.events.pipe(
     filter((event) => event instanceof NavigationEnd),
@@ -74,7 +97,7 @@ export class Shell {
   protected readonly view = computed<View>(() => {
     const step = this.step();
     if (step === 'organization') return 'identity';
-    return step === 'palette' || step === 'roles' ? step : 'typography';
+    return step === 'palette' || step === 'roles' || step === 'names' ? step : 'typography';
   });
 
   constructor() {

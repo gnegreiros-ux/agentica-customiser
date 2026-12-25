@@ -1,8 +1,8 @@
 # Agentica Customiser
 
 Angular 21 app that guides an organization through customizing [Agentica](https://agentica.design) and
-exports a file an AI agent can apply. Six steps are planned; Organization,
-Typography, Palette, Color roles, and Review and export work so far. Only Token names is missing.
+exports a file an AI agent can apply. The six steps work: Organization,
+Typography, Palette, Color roles, Token names, Review and export.
 
 ```bash
 npm install
@@ -20,6 +20,7 @@ To use an installed Chromium: `CHROMIUM_PATH=/path/to/chromium npm test`.
 | `src/app/font` | Typeface choice: Google Fonts or files |
 | `src/app/scale` | Type scale: ten sizes from a base size and a ratio |
 | `src/app/color` | Color families, import of a color file, shades chosen by contrast, combobox |
+| `src/app/names` | Second names of the tokens. The rules are in `customisation/naming.mjs` |
 | `src/app/preview` | Specimen and components, in an iframe |
 | `src/app/export` | Exported file |
 | `customisation` | Schema of the exported file, and the script that applies it to a copy of Agentica |
@@ -38,6 +39,8 @@ To use an installed Chromium: `CHROMIUM_PATH=/path/to/chromium npm test`.
 - **Colors.** `src/app/color/*.json` is generated: run `npm run colors` after updating the tokens, Radix, Tailwind
   or Material packages. A Radix family keeps Agentica's steps. In any other family, each color takes the shade whose
   lightness is the closest to Agentica's, then moves until the pairs of `customisation/contrast-pairs.json` pass.
+- **Token names.** `src/app/names/tokens.json` is generated: run `npm run names` after updating the tokens or the
+  components. Second names need a prefix other than `agtc`.
 - **Privacy.** Nothing is sent to a server of ours. Choices are saved in the browser's local storage, without
   font files, which must be picked again after a reload. Google is contacted when someone loads a Google font
   by name, and again when a draft with that font is reopened.

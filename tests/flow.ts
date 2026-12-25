@@ -35,6 +35,8 @@ export async function openReview(page: Page) {
   await expect(title(page)).toHaveText('Choose your colors');
   await button(page, 'Continue to color roles').click();
   await expect(title(page)).toHaveText('Adjust the color roles');
+  await button(page, 'Continue to token names').click();
+  await expect(title(page)).toHaveText('Name your tokens');
   await button(page, 'Continue to review').click();
   await expect(title(page)).toHaveText('Review and export');
 }

@@ -35,19 +35,24 @@ import {
   RATIO_LIMITS,
   typeScale,
 } from '../scale/type-scale';
+import { HandName, isStructure, nameProblem, NAMES_OF, Structure } from '../names/token-names';
 import { DraftStorage } from './draft-storage';
 import { lastPosition, positionOf, StepId } from './steps';
 
 export const DEFAULT = 'default';
 export const GOOGLE = 'google';
 export const FILE = 'file';
+export const NO_STRUCTURE = 'none';
 export const AGENTICA_PREFIX = 'agtc';
 
 export type Slot = 'regular' | 'bold';
 export type ScaleField = 'baseSize' | 'ratio';
 type TextField = 'family' | 'licence' | 'organisation' | 'systemName' | 'prefix' | 'decidedBy';
 export type Errors = Partial<
-  Record<'googleName' | 'colorFile' | Slot | ScaleField | TextField, string>
+  Record<
+    'googleName' | 'colorFile' | 'handName' | 'handToken' | Slot | ScaleField | TextField,
+    string
+  >
 >;
 export type GoogleFont = Extract<FontChoice, { kind: 'google' }>;
 
@@ -91,6 +96,8 @@ export class Customisation {
     baseSize: text(`${AGENTICA_BASE}`),
     ratio: text(`${AGENTICA_RATIO}`),
     paletteSource: text('radix'),
+    structure: text(NO_STRUCTURE),
+    handName: text(),
     namingRationale: text(),
     rationale: text(),
     scaleRationale: text(),
@@ -108,6 +115,10 @@ export class Customisation {
   readonly shades = signal<Shades>({});
   /** Component colors pointed at another role: "button.primary.text" to "color.text.primary". */
   readonly components = signal<Readonly<Record<string, string>>>({});
+  /** Second names written one by one at the Token names step. */
+  readonly handNames = signal<readonly HandName[]>([]);
+  /** Token chosen for the name being written. */
+  readonly handToken = signal('');
   readonly searching = signal(false);
   /** Furthest step reached so far: this one and those before it can be opened. */
   readonly reached = signal(0);
@@ -147,6 +158,12 @@ export class Customisation {
   readonly scale = computed(() => typeScale(this.baseSize(), this.ratio()));
   readonly newScale = computed(() => !isAgenticaScale(this.scale()));
 
+  /** Order of the second names, or null. */
+  readonly structure = computed<Structure | null>(() => {
+    const value = this.fields().structure ?? '';
+    return isStructure(value) ? value : null;
+  });
+
   readonly source = computed(() => (this.fields().paletteSource ?? 'radix') as SourceId);
   /** Families of the source being looked at. */
   readonly available = computed<readonly Family[]>(() =>
@@ -172,12 +189,20 @@ export class Customisation {
   /** What differs from Agentica: the review lists it and the exported file records it. */
   readonly changes = computed<readonly Change[]>(() => {
     const changes: Change[] = [];
+    const structure = this.structure();
+    const hand = this.handNames();
     if (this.prefix() !== AGENTICA_PREFIX) {
       changes.push({
         topic: 'naming',
-        title: 'Token prefix',
-        summary: `Prefix ${this.prefix()} replaces ${AGENTICA_PREFIX}`,
-        step: 'organization',
+        title: 'Token names',
+        summary: [
+          `Prefix ${this.prefix()} replaces ${AGENTICA_PREFIX}`,
+          structure ? `Second names in the “${NAMES_OF[structure]}” order` : '',
+          hand.length ? `Names added by hand: ${hand.map(({ name }) => name).join(', ')}` : '',
+        ]
+          .filter(Boolean)
+          .join('. '),
+        step: 'names',
         reason: 'namingRationale',
       });
     }
@@ -253,6 +278,7 @@ export class Customisation {
         families: this.families(),
         shades: this.shades(),
         components: this.components(),
+        handNames: this.handNames(),
         reached: this.reached(),
       }),
     );
@@ -263,6 +289,7 @@ export class Customisation {
       this.googleFont();
       this.palette();
       this.components();
+      this.handNames();
       this.exported.set('');
     });
 
@@ -289,6 +316,7 @@ export class Customisation {
   validate(step: StepId): Errors {
     if (step === 'organization') return this.organizationErrors();
     if (step === 'typography') return { ...this.typefaceErrors(), ...this.scaleErrors() };
+    if (step === 'names') return this.nameErrors();
     return {};
   }
 
@@ -297,6 +325,7 @@ export class Customisation {
     this.fields();
     this.files();
     this.googleFont();
+    this.handNames();
     return !Object.keys(this.validate(step)).length;
   }
 
@@ -420,6 +449,31 @@ export class Customisation {
     this.components.set({});
   }
 
+  pickHandToken(token: string): void {
+    this.handToken.set(token);
+    this.clearError('handToken');
+  }
+
+  /** False when the name or the token is not usable: the reason is in `errors`. */
+  addHandName(): boolean {
+    const { handName } = this.form.controls;
+    const name = handName.value.trim();
+    const token = this.handToken();
+    const problem = nameProblem(name, this.structure(), this.handNames());
+    if (problem) this.setError('handName', problem);
+    if (!token) this.setError('handToken', 'Choose the token this name stands for.');
+    if (problem || !token) return false;
+    this.handNames.update((names) => [...names, { name, token }]);
+    this.handToken.set('');
+    handName.reset();
+    return true;
+  }
+
+  removeHandName(name: string): void {
+    this.handNames.update((names) => names.filter((other) => other.name !== name));
+    this.clearError('handName');
+  }
+
   /** Back to Agentica's values, with nothing left in this browser. */
   startOver(): void {
     this.form.reset();
@@ -431,6 +485,8 @@ export class Customisation {
     this.ownColors.set(null);
     this.resetColors();
     this.resetRoles();
+    this.handNames.set([]);
+    this.handToken.set('');
     this.errors.set({});
     this.reached.set(0);
   }
@@ -443,6 +499,27 @@ export class Customisation {
     this.errors.update(({ [field]: _, ...rest }) => rest);
   }
 
+  private nameErrors(): Errors {
+    const { prefix, handName } = this.form.getRawValue();
+    const errors: Errors = {};
+    const prefixError = prefixProblem(prefix);
+    if (prefixError) errors.prefix = prefixError;
+    else if (prefix.trim() === AGENTICA_PREFIX && (this.structure() || this.handNames().length)) {
+      errors.prefix = 'Choose your own prefix to use second names.';
+    }
+    // The order can be changed after a name was added, and give the same name to another token.
+    const clash = this.handNames().find(({ name }, index, names) =>
+      nameProblem(
+        name,
+        this.structure(),
+        names.filter((_, other) => other !== index),
+      ),
+    );
+    if (clash) errors.handName = `“${clash.name}” is already the name of a token. Remove it above.`;
+    else if (handName.trim()) errors.handName = 'Add this name, or clear the field.';
+    return errors;
+  }
+
   private organizationErrors(): Errors {
     const { organisation, systemName, prefix, decidedBy } = this.form.getRawValue();
     const errors: Errors = {};
@@ -451,11 +528,8 @@ export class Customisation {
     else if (TRADEMARK.test(systemName)) {
       errors.systemName = 'Choose a name without “Agentica”, which is a trademark.';
     }
-    if (parsePrefix(prefix) === null) {
-      errors.prefix = TRADEMARK.test(prefix)
-        ? 'Choose a prefix without “agentica”, which is a trademark.'
-        : 'Use 2 to 12 lowercase letters or digits, starting with a letter.';
-    }
+    const prefixError = prefixProblem(prefix);
+    if (prefixError) errors.prefix = prefixError;
     if (!decidedBy.trim()) errors.decidedBy = 'Enter the name or role of the person who decides.';
     return errors;
   }
@@ -494,6 +568,7 @@ export class Customisation {
     this.families.set(draft.families);
     this.shades.set(draft.shades);
     this.components.set(draft.components);
+    this.handNames.set(draft.handNames);
     this.reached.set(Math.min(draft.reached, lastPosition));
   }
 
@@ -508,4 +583,11 @@ export class Customisation {
 function parsePrefix(typed: string): string | null {
   const prefix = typed.trim();
   return /^[a-z][a-z0-9]{1,11}$/.test(prefix) && !TRADEMARK.test(prefix) ? prefix : null;
+}
+
+function prefixProblem(typed: string): string {
+  if (parsePrefix(typed) !== null) return '';
+  return TRADEMARK.test(typed)
+    ? 'Choose a prefix without “agentica”, which is a trademark.'
+    : 'Use 2 to 12 lowercase letters or digits, starting with a letter.';
 }

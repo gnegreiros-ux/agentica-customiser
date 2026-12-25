@@ -9,7 +9,8 @@
     "apply": "node customisation/apply.mjs",
     "audit:styles": "node scripts/audit-styles.mjs",
     "test": "npm run audit:styles && playwright test",
-    "colors": "node scripts/build-colors.mjs"
+    "colors": "node scripts/build-colors.mjs",
+    "names": "node scripts/build-names.mjs"
   },
   "private": true,
   "packageManager": "npm@10.8.2",

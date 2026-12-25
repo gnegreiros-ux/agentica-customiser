@@ -8,13 +8,29 @@
         }
       </ul>
     </section>
+  } @else if (view() === 'names') {
+    <section class="specimen names" aria-labelledby="names">
+      <h1 id="names">Your token names</h1>
+      <ul>
+        @for (name of names(); track name.original + name.second) {
+          <li>
+            <span class="second">--{{ identity().prefix }}-{{ name.second ?? name.original }}</span>
+            @if (name.second) {
+              <span>--{{ identity().prefix }}-{{ name.original }}</span>
+            }
+          </li>
+        }
+      </ul>
+    </section>
   } @else if (view() === 'palette') {
     <section class="palette" aria-labelledby="palette">
       <h1 id="palette">Your palette</h1>
       <ul>
         @for (ramp of ramps(); track ramp.role) {
           <li>
-            <span>{{ ramp.role }} <span class="family">{{ ramp.family }}</span></span>
+            <span
+              >{{ ramp.role }} <span class="family">{{ ramp.family }}</span></span
+            >
             <span class="shades" aria-hidden="true">
               @for (shade of ramp.shades; track $index) {
                 <span [style.background-color]="shade"></span>
@@ -41,7 +57,7 @@
     </section>
   }
 
-  @if (view() !== 'palette' && view() !== 'roles') {
+  @if (view() === 'identity' || view() === 'typography') {
     <section class="block" aria-labelledby="similar">
       <h2 id="similar">Can you tell them apart?</h2>
       <p class="glyphs">
@@ -55,7 +71,9 @@
   <section class="block" aria-labelledby="sample">
     <div>
       <h2 id="sample">On Agentica components</h2>
-      <p>A made-up tool library, to judge your choices in real use. It is not part of the export.</p>
+      <p>
+        A made-up tool library, to judge your choices in real use. It is not part of the export.
+      </p>
     </div>
     <agtc-card variant="elevated" padding="lg">
       <div class="screen">
@@ -64,7 +82,11 @@
           <agtc-badge variant="success">Available</agtc-badge>
         </div>
         <p>Pick it up at the tool library on Friday from 4 p.m. and bring it back within a week.</p>
-        <agtc-input label="Email" type="email" helper-text="We send your pickup code here."></agtc-input>
+        <agtc-input
+          label="Email"
+          type="email"
+          helper-text="We send your pickup code here."
+        ></agtc-input>
         <agtc-checkbox label="Remind me the day before it is due" checked></agtc-checkbox>
         <div class="row">
           <agtc-button>Reserve the drill</agtc-button>
@@ -81,9 +103,15 @@
     <section class="block" aria-labelledby="messages">
       <h2 id="messages">Messages and states</h2>
       <div class="screen">
-        <agtc-banner variant="success" heading="Drill reserved">Pick it up on Friday from 4 p.m.</agtc-banner>
-        <agtc-banner variant="warning" heading="Due tomorrow">Bring it back before 7 p.m.</agtc-banner>
-        <agtc-banner variant="danger" heading="Reservation failed">This drill was lent a minute ago.</agtc-banner>
+        <agtc-banner variant="success" heading="Drill reserved"
+          >Pick it up on Friday from 4 p.m.</agtc-banner
+        >
+        <agtc-banner variant="warning" heading="Due tomorrow"
+          >Bring it back before 7 p.m.</agtc-banner
+        >
+        <agtc-banner variant="danger" heading="Reservation failed"
+          >This drill was lent a minute ago.</agtc-banner
+        >
         <agtc-input
           label="Membership number"
           value="12"
@@ -103,10 +131,14 @@
       <div class="screen">
         <agtc-top-nav [items]="nav" current="#tools" nav-label="Sample"></agtc-top-nav>
         <agtc-tabs [tabs]="tabs" label="Tools">
-          <p slot="tools">Drills, sanders and saws. <agtc-link href="#rules">Read the lending rules</agtc-link></p>
+          <p slot="tools">
+            Drills, sanders and saws. <agtc-link href="#rules">Read the lending rules</agtc-link>
+          </p>
           <p slot="garden">Shears, spades and a very loud leaf blower.</p>
         </agtc-tabs>
-        <div class="row"><agtc-segmented label="When" [options]="days" value="Today"></agtc-segmented></div>
+        <div class="row">
+          <agtc-segmented label="When" [options]="days" value="Today"></agtc-segmented>
+        </div>
         <agtc-toggle label="Show only free tools" checked></agtc-toggle>
         <agtc-toggle label="Show broken tools"></agtc-toggle>
         <agtc-radio-group label="Pickup" value="friday">
@@ -114,7 +146,9 @@
           <agtc-radio value="sunday">Sunday</agtc-radio>
         </agtc-radio-group>
         <agtc-table caption="Tools on loan" striped [columns]="columns" [rows]="rows"></agtc-table>
-        <agtc-code-block language="html" filename="reserve.html">&lt;agtc-button&gt;Reserve&lt;/agtc-button&gt;</agtc-code-block>
+        <agtc-code-block language="html" filename="reserve.html"
+          >&lt;agtc-button&gt;Reserve&lt;/agtc-button&gt;</agtc-code-block
+        >
         <div class="row">
           <agtc-button variant="ghost">Skip</agtc-button>
           <agtc-button disabled>Sold out</agtc-button>
@@ -122,29 +156,29 @@
         </div>
       </div>
     </section>
-  } @else {
-  <section #scale class="block wide" aria-labelledby="scale">
-    <h2 id="scale">From headline to fine print</h2>
-    <ol class="ladder">
-      @for (rung of ladder(); track rung.step) {
-        <li>
-          <p class="detail">
-            {{ rung.name }}<br />{{ rung.size }} px
-            @if (rung.was) {
-              <span class="was">(Agentica {{ rung.was }})</span>
-            }
-          </p>
-          <p
-            class="sample"
-            [style.font-size]="rung.fontSize"
-            [style.font-weight]="rung.weight"
-            [style.line-height]="rung.lineHeight"
-          >
-            {{ rung.sample }}
-          </p>
-        </li>
-      }
-    </ol>
-  </section>
+  } @else if (view() !== 'names') {
+    <section #scale class="block wide" aria-labelledby="scale">
+      <h2 id="scale">From headline to fine print</h2>
+      <ol class="ladder">
+        @for (rung of ladder(); track rung.step) {
+          <li>
+            <p class="detail">
+              {{ rung.name }}<br />{{ rung.size }} px
+              @if (rung.was) {
+                <span class="was">(Agentica {{ rung.was }})</span>
+              }
+            </p>
+            <p
+              class="sample"
+              [style.font-size]="rung.fontSize"
+              [style.font-weight]="rung.weight"
+              [style.line-height]="rung.lineHeight"
+            >
+              {{ rung.sample }}
+            </p>
+          </li>
+        }
+      </ol>
+    </section>
   }
 </main>

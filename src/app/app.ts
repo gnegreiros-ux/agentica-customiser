@@ -24,6 +24,7 @@ const PAGES: Partial<Record<StepId, () => Promise<Type<unknown>>>> = {
   typography: () => import('./steps/typography-page').then((m) => m.TypographyPage),
   palette: () => import('./steps/palette-page').then((m) => m.PalettePage),
   roles: () => import('./steps/roles-page').then((m) => m.RolesPage),
+  names: () => import('./steps/names-page').then((m) => m.NamesPage),
   review: () => import('./steps/review-page').then((m) => m.ReviewPage),
 };
 

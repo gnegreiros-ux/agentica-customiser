@@ -81,6 +81,26 @@ main {
   flex: 1;
 }
 
+.names ul {
+  display: grid;
+  align-content: center;
+  gap: var(--agtc-semantic-space-layout-component);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.names li,
+.names li span {
+  display: block;
+  font-family: var(--agtc-semantic-typography-mono-family);
+  font-size: var(--agtc-semantic-typography-body-size);
+}
+
+.names li .second {
+  font-size: var(--agtc-semantic-typography-heading-4-size);
+}
+
 .tokens {
   display: grid;
   grid-row: 3;
