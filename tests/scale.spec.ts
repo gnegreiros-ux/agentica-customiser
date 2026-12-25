@@ -45,7 +45,7 @@ test.describe('on the page', () => {
         topic: 'typeScale',
         choice: 'Base 16 px and ratio 1.25 replace 16 px and 1.2',
         reason: 'Stronger headings',
-        decidedBy: 'Head of design',
+        decidedBy: 'Ana Roy, Head of design',
       },
     ]);
   });

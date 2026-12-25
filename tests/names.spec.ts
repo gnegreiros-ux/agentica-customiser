@@ -11,6 +11,7 @@ import {
   field,
   openTypography,
   preview,
+  reloadWithDraft,
   title,
 } from './flow';
 
@@ -114,7 +115,7 @@ test('keeps the names in the draft, exports them and applies them', async ({ pag
   await order(page, 'Concept first').click();
   await addName(page, 'cta', 'button.primary.background');
   await expect(field(page, 'New name')).toHaveValue('');
-  await page.reload();
+  await reloadWithDraft(page, '"name":"cta"');
   await expect(page.getByRole('button', { name: 'Remove cta' })).toBeVisible();
   await expect(order(page, 'Concept first')).toBeChecked();
   await expectAccessible(page);

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { button, expectAccessible, exportButton, exported, expectNoOverflow, field, fillOrganization, openReview, openTypography, preview, title } from './flow';
+import { createHash } from 'node:crypto';
+import { button, expectAccessible, exportButton, exported, expectNoOverflow, field, fillOrganization, openReview, openTypography, preview, reloadWithDraft, title } from './flow';
 
 const steps = (page: import('@playwright/test').Page) => page.getByRole('navigation', { name: 'Steps' });
 
@@ -21,43 +22,125 @@ test('shows the six steps and opens only those that are ready', async ({ page })
 
 test('explains what is missing before continuing', async ({ page }) => {
   await page.goto('/');
-  await field(page, 'Design system name').fill('Agentica Kelp');
   await field(page, 'Token prefix').fill('Kelp-');
   await button(page, 'Continue to typography').click();
   await expect(page.getByText('Enter the name of your organization.')).toBeVisible();
-  await expect(page.getByText('Choose a name without “Agentica”')).toBeVisible();
+  await expect(page.getByText('Enter the name of the person responsible.')).toBeVisible();
+  await expect(page.getByText('Enter the title of this person.')).toBeVisible();
   await expect(page.getByText('Use 2 to 12 lowercase letters or digits')).toBeVisible();
   await expect(field(page, 'Organization')).toBeFocused();
-  await field(page, 'Organization').fill('Kelp');
+  await field(page, 'Organization').fill('Agentica Kelp');
   await expect(page.getByText('Enter the name of your organization.')).toHaveCount(0);
+  await button(page, 'Continue to typography').click();
+  await expect(page.getByText('Enter a name without “Agentica”')).toBeVisible();
 });
 
 test('shows the name and the prefix live, and exports the prefix', async ({ page }) => {
   await page.goto('/');
   await fillOrganization(page);
   await field(page, 'Token prefix').fill('kelp');
-  await expect(preview(page).locator('h1')).toHaveText('Kelp DS');
+  await expect(preview(page).locator('h1')).toHaveText('Kelp Cooperative');
   await expect(preview(page).getByText('--kelp-semantic-color-action-primary')).toBeVisible();
   await button(page, 'Continue to typography').click();
   await openReview(page);
   const { custom } = await exported(page);
-  expect(custom.organisation).toEqual({ name: 'Kelp Cooperative', systemName: 'Kelp DS' });
+  expect(custom.organisation).toEqual({
+    name: 'Kelp Cooperative',
+    systemName: 'Kelp Cooperative Design System',
+    lead: { name: 'Ana Roy', title: 'Head of design' },
+  });
   expect(custom.naming).toEqual({ prefix: 'kelp' });
   expect(custom.decisions).toEqual([
-    { topic: 'naming', choice: 'Prefix kelp replaces agtc', reason: null, decidedBy: 'Head of design' },
+    { topic: 'naming', choice: 'Prefix kelp replaces agtc', reason: null, decidedBy: 'Ana Roy, Head of design' },
   ]);
-  await expect(page.getByText('agentica-custom.zip is downloaded')).toBeVisible();
+  await expect(page.getByText('agentica-custom.md is downloaded')).toBeVisible();
+});
+
+const LOGO = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 8 4"><path d="M0 0h8v4H0z"/></svg>';
+const logoFile = (name: string, content: string) => ({ name, mimeType: 'image/svg+xml', buffer: Buffer.from(content) });
+
+test('shows the logo, asks where it is, keeps it in the draft and exports its location', async ({ page }) => {
+  await page.goto('/');
+  await fillOrganization(page);
+  await field(page, 'Token prefix').fill('kelp');
+  const logo = preview(page).getByRole('img', { name: 'Kelp Cooperative logo' });
+  await page.getByLabel('Logo (optional)').setInputFiles(logoFile('broken.svg', 'not an image'));
+  await expect(page.getByText('broken.svg is not a readable image')).toBeVisible();
+  await expect(logo).toHaveCount(0);
+
+  await page.getByLabel('Logo (optional)').setInputFiles(logoFile('kelp.svg', LOGO));
+  await expect(logo).toBeVisible();
+  await reloadWithDraft(page, 'kelp.svg');
+  await expect(logo).toBeVisible();
+  const location = field(page, 'Location of the logo');
+  for (const [typed, message] of [
+    ['', 'Enter the location of kelp.svg'],
+    ['kelp.svg', 'Add the folder that holds kelp.svg.'],
+    ['/brand/other.svg', 'The path must end with kelp.svg.'],
+  ]) {
+    await location.fill(typed);
+    await button(page, 'Continue to typography').click();
+    await expect(page.getByText(message)).toBeVisible();
+    await expect(location).toBeFocused();
+  }
+  await expectAccessible(page);
+  await location.fill('/brand assets/kelp.svg');
+  await button(page, 'Continue to typography').click();
+  await openReview(page);
+  await expect(page.getByText('gives the location of your logo')).toBeVisible();
+  const { custom } = await exported(page);
+  expect(custom.organisation.logo).toEqual({
+    path: '/brand assets/kelp.svg',
+    sha256: createHash('sha256').update(LOGO).digest('hex'),
+  });
+});
+
+test('uses a second logo in the dark theme', async ({ page }) => {
+  const DARK = LOGO.replace('<path', '<path fill="#fff"');
+  await page.goto('/');
+  await fillOrganization(page);
+  await field(page, 'Token prefix').fill('kelp');
+  await expect(page.getByLabel('Logo for the dark theme (optional)')).toHaveCount(0);
+  await page.getByLabel('Logo (optional)').setInputFiles(logoFile('kelp.svg', LOGO));
+  await page.getByLabel('Logo for the dark theme (optional)').setInputFiles(logoFile('kelp-dark.svg', DARK));
+  await field(page, 'Location of the logo').fill('/brand/kelp.svg');
+  await field(page, 'Location of the dark logo').fill('/brand/kelp-dark.svg');
+  const logo = preview(page).getByRole('img', { name: 'Kelp Cooperative logo' });
+  const url = (svg: string) => `data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}`;
+  await expect(logo).toHaveAttribute('src', url(LOGO));
+  await button(page, 'Dark').click();
+  await expect(logo).toHaveAttribute('src', url(DARK));
+  await expectAccessible(page);
+  await button(page, 'Continue to typography').click();
+  await openReview(page);
+  const { custom } = await exported(page);
+  expect(custom.organisation.logo.dark).toEqual({
+    path: '/brand/kelp-dark.svg',
+    sha256: createHash('sha256').update(DARK).digest('hex'),
+  });
+});
+
+test('continues without the logo once it is removed', async ({ page }) => {
+  await page.goto('/');
+  await fillOrganization(page);
+  await page.getByLabel('Logo (optional)').setInputFiles(logoFile('kelp.svg', LOGO));
+  await button(page, 'Remove logo').click();
+  await expect(page.getByLabel('Logo (optional)')).toBeFocused();
+  await expect(field(page, 'Location of the logo')).toHaveCount(0);
+  await button(page, 'Continue to typography').click();
+  await openReview(page);
+  await expect(page.getByText('None. The agent will ask you for it.')).toBeVisible();
 });
 
 test('asks to correct a step that was broken after going back', async ({ page }) => {
   await openTypography(page);
   await openReview(page);
-  await page.getByRole('link', { name: 'Edit names' }).click();
+  await page.getByRole('link', { name: 'Edit organization' }).click();
   // A new step moves the focus to its title: typing before that would be lost.
-  await expect(title(page)).toHaveText('Name your design system');
+  await expect(title(page)).toHaveText('Identify your organization');
   await expect(title(page)).toBeFocused();
-  await field(page, 'Decided by').fill('');
-  await expect(field(page, 'Decided by')).toHaveValue('');
+  await field(page, 'Their title').fill('');
+  await expect(field(page, 'Their title')).toHaveValue('');
   await steps(page).getByRole('link', { name: 'Review and export' }).click();
   await expect(page.getByText('Complete Organization before you export.')).toBeVisible();
   await expect(steps(page).getByRole('link', { name: 'Organization (needs a correction)' })).toBeVisible();
@@ -68,7 +151,7 @@ test('keeps a draft after a reload, until starting over', async ({ page }) => {
   await openTypography(page);
   await field(page, 'Ratio').fill('1.25');
   await openReview(page);
-  await page.reload();
+  await reloadWithDraft(page, '"reached":5');
   await expect(title(page)).toHaveText('Review and export');
   await expect(page.getByText('Base 16 px and ratio 1.25')).toBeVisible();
 
@@ -76,7 +159,7 @@ test('keeps a draft after a reload, until starting over', async ({ page }) => {
   await expect(page.getByText('Base 16 px and ratio 1.25')).toBeVisible(); // asks first
   await page.waitForTimeout(600); // the button ignores a second click within half a second
   await button(page, 'Erase everything?').click();
-  await expect(title(page)).toHaveText('Name your design system');
+  await expect(title(page)).toHaveText('Identify your organization');
   await expect(field(page, 'Organization')).toHaveValue('');
   await page.goto('/review');
   await expect(page).toHaveURL(/\/organization$/);
@@ -85,10 +168,11 @@ test('keeps a draft after a reload, until starting over', async ({ page }) => {
 
 test('ignores a damaged draft', async ({ page }) => {
   await page.addInitScript(() =>
-    localStorage.setItem('agentica-customiser-draft', '{"fields":{"organisation":3,"systemName":"Kelp"},"googleFont":{"family":"\'x"},"reached":99}'),
+    localStorage.setItem('agentica-customiser-draft', '{"fields":{"organisation":3,"leadName":"Ana"},"logos":{"logo":{"name":"x.svg","dataUrl":"https://example.com/x.svg"}},"googleFont":{"family":"\'x"},"reached":99}'),
   );
   await page.goto('/');
-  await expect(field(page, 'Design system name')).toHaveValue('Kelp');
+  await expect(field(page, 'Person responsible for the design system')).toHaveValue('Ana');
+  await expect(page.getByText('No file chosen')).toBeVisible();
   await expect(field(page, 'Organization')).toHaveValue('');
 });
 
@@ -96,7 +180,9 @@ test('works from the keyboard alone', async ({ page }) => {
   await page.goto('/');
   await field(page, 'Organization').focus();
   await page.keyboard.type('Kelp');
-  for (const [name, value] of [['Design system name', 'Kelp DS'], ['Token prefix', ''], ['Decided by', 'Me']]) {
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Logo (optional)')).toBeFocused();
+  for (const [name, value] of [['Token prefix', ''], ['Person responsible for the design system', 'Me'], ['Their title', 'Designer']]) {
     await page.keyboard.press('Tab');
     await expect(field(page, name)).toBeFocused();
     await page.keyboard.type(value);
@@ -167,7 +253,7 @@ for (const width of [320, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/');
     await fillOrganization(page);
-    await expect(preview(page).locator('h1')).toHaveText('Kelp DS');
+    await expect(preview(page).locator('h1')).toHaveText('Kelp Cooperative');
     await expectNoOverflow(page);
     await button(page, 'Continue to typography').click();
     await openReview(page);

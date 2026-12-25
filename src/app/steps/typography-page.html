@@ -41,7 +41,10 @@
 
     @if (data.typeface() === values.file) {
       <div class="group">
-        <p>Your files never leave this browser. Choose them again if you reload the page.</p>
+        <p>
+          Your files never leave this browser. Choose them again if you reload the page. The agent
+          needs their location, which a browser can't see.
+        </p>
         <app-file-field
           label="Regular (weight 400)"
           hint="WOFF2, TTF or OTF. A variable font covers every weight."
@@ -52,6 +55,14 @@
           [attr.data-invalid]="data.errors().regular ? '' : null"
           (picked)="data.pickFile('regular', $event)"
         />
+        @if (data.files().regular; as file) {
+          <agtc-input
+            formControlName="regularPath"
+            label="Location of the regular file"
+            [attr.helper-text]="pathHint(file.name)"
+            required
+          ></agtc-input>
+        }
         <app-file-field
           label="Bold (weight 700, optional)"
           hint="Used for headings and buttons."
@@ -61,6 +72,14 @@
           [attr.data-invalid]="data.errors().bold ? '' : null"
           (picked)="data.pickFile('bold', $event)"
         />
+        @if (data.files().bold; as file) {
+          <agtc-input
+            formControlName="boldPath"
+            label="Location of the bold file"
+            [attr.helper-text]="pathHint(file.name)"
+            required
+          ></agtc-input>
+        }
         @if (data.files().bold || data.errors().bold) {
           <div><agtc-button variant="ghost" (agtc-click)="data.removeBold()">Remove bold</agtc-button></div>
         }

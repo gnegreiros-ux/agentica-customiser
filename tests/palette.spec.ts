@@ -12,6 +12,7 @@ import {
   openTypography,
   preview,
   title,
+  reloadWithDraft,
 } from './flow';
 
 const role = (page: Page, name: string) => page.getByRole('combobox', { name });
@@ -116,7 +117,7 @@ test('mixes sources, exports the scales and keeps the choice in the draft', asyn
   await source(page, 'Tailwind CSS').click();
   await pick(page, 'Neutral', 'stone');
   await expect(role(page, 'Action')).toHaveValue('Violet');
-  await page.reload();
+  await reloadWithDraft(page, 'stone');
   await expect(role(page, 'Neutral')).toHaveValue('Stone');
   await review(page);
   await field(page, 'Reason for the colors').fill('Existing identity');
@@ -136,7 +137,7 @@ test('mixes sources, exports the scales and keeps the choice in the draft', asyn
       topic: 'colors',
       choice: 'New families: action violet (Radix Colors), neutral stone (Tailwind CSS)',
       reason: 'Existing identity',
-      decidedBy: 'Head of design',
+      decidedBy: 'Ana Roy, Head of design',
     },
   ]);
 });
@@ -187,7 +188,7 @@ test('reads a token file: aliases, dark scale, object values, and what is left o
   await expect(role(page, 'Action')).toHaveValue(/primary/i);
   await expect(role(page, 'Neutral')).toHaveValue(/gray/i);
   await expect(role(page, 'Danger')).toHaveValue('Red');
-  await page.reload();
+  await reloadWithDraft(page, '"families":{"action":"file:');
   await expect(role(page, 'Action')).toHaveValue(/primary/i);
   await expectAccessible(page);
   await review(page);
@@ -232,7 +233,7 @@ test('starts over without a trace of the colors', async ({ page }) => {
   await page.getByRole('button', { name: 'Start over' }).click();
   await page.waitForTimeout(600); // The button ignores a second click within 500 ms.
   await page.getByRole('button', { name: 'Erase everything?' }).click();
-  await expect(title(page)).toHaveText('Name your design system');
+  await expect(title(page)).toHaveText('Identify your organization');
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('agentica-customiser-draft')))
     .not.toContain('iris');

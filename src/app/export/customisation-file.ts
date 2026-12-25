@@ -1,7 +1,8 @@
-import { zipSync, strToU8 } from 'fflate';
+import AGENTICA from '../../../customisation/agentica-version.json';
 import APPLY_SCRIPT from '../../../customisation/apply.txt' with { loader: 'text' };
 import { buildMarkdown, FILE_NAME } from '../../../customisation/markdown.mjs';
-import AGENTICA from '../../../customisation/agentica-version.json';
+import { cleanPath } from '../core/local-file';
+import { Logos } from '../core/logo';
 import { ROUND_TO, STEPS, toRem, TypeScale } from '../scale/type-scale';
 import { ColorsExport } from '../color/palette';
 import { HandName, Structure } from '../names/token-names';
@@ -13,42 +14,33 @@ import { FontChoice, WEIGHTS } from '../font/font-choice';
 // AGENTICA is generated with that schema: run `npm run schema` after updating @agentica-ds/tokens.
 const SCHEMA_VERSION = '2.0.0';
 
-export const ZIP_NAME = 'agentica-custom.zip';
-
 export type ReplacingChoice = Exclude<FontChoice, { kind: 'default' }>;
 
 interface FileEntry {
+  /** Where the file is on the computer of the person, as they typed it. */
   readonly path: string;
   readonly weight: string;
   readonly style: 'normal';
   readonly sha256: string;
 }
 
-const slug = (family: string): string =>
-  family
-    .normalize('NFD')
-    .replace(/[^A-Za-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '')
-    .toLowerCase() || 'font';
-
-/** Font entries of the JSON, the weights they serve, and the bytes to put at each path. */
-function filesOf(choice: Extract<FontChoice, { kind: 'file' }>) {
-  const { family, regular, bold } = choice;
+/** Font entries of the file and the weights they serve. The fonts stay where they are. */
+function filesOf(
+  { regular, bold }: Extract<FontChoice, { kind: 'file' }>,
+  regularPath: string,
+  boldPath: string,
+) {
   const entries: FileEntry[] = [];
   const weights: number[] = [];
-  const contents: Record<string, Uint8Array> = {};
-  const add = (file: typeof regular, label: string, served: readonly number[]): void => {
-    const path = `fonts/${slug(family)}-${label}.${file.format}`;
-    contents[path] = new Uint8Array(file.data);
+  const add = (file: typeof regular, path: string, served: readonly number[]): void => {
     // A variable font serves a range, written as in CSS: "400 800".
     const weight = [...new Set([served[0], served.at(-1)])].join(' ');
-    entries.push({ path, weight, style: 'normal', sha256: file.sha256 });
+    entries.push({ path: cleanPath(path), weight, style: 'normal', sha256: file.sha256 });
     weights.push(...served);
   };
-  if (regular.variable) add(regular, 'variable', bold ? [400, 500] : WEIGHTS);
-  else add(regular, '400', [400]);
-  if (bold) add(bold, '700', [700]);
-  return { entries, contents, weights: weights.map(String) };
+  add(regular, regularPath, !regular.variable ? [400] : bold ? [400, 500] : WEIGHTS);
+  if (bold) add(bold, boldPath, [700]);
+  return { entries, weights: weights.map(String) };
 }
 
 function fontOf(
@@ -85,11 +77,25 @@ export interface ExportInput {
   /** Only what differs from Agentica is written: one decision for each change. */
   readonly changes: readonly Change[];
   readonly fields: Readonly<
-    Record<'organisation' | 'systemName' | 'decidedBy' | 'licence' | Change['reason'], string>
+    Record<
+      | 'organisation'
+      | 'logoPath'
+      | 'logoDarkPath'
+      | 'leadName'
+      | 'leadTitle'
+      | 'licence'
+      | 'regularPath'
+      | 'boldPath'
+      | Change['reason'],
+      string
+    >
   >;
+  readonly systemName: string;
+  readonly decidedBy: string;
+  readonly logos: Logos;
 }
 
-/** A zip with the Markdown file for the agent, and the fonts the organisation supplies. */
+/** One Markdown file: the instructions, the choices and the script that applies them. */
 export function buildExport({
   choice,
   scale,
@@ -100,15 +106,18 @@ export function buildExport({
   components,
   changes,
   fields,
+  systemName,
+  decidedBy,
+  logos: { logo, logoDark },
 }: ExportInput): {
   name: string;
   blob: Blob;
 } {
   const font = choice.kind === 'default' ? null : choice;
-  const { entries, contents, weights } =
+  const { entries, weights } =
     font?.kind === 'file'
-      ? filesOf(font)
-      : { entries: [], contents: {}, weights: font?.weights.map(String) ?? [] };
+      ? filesOf(font, fields.regularPath, fields.boldPath)
+      : { entries: [], weights: font?.weights.map(String) ?? [] };
   const changed = (topic: Change['topic']) => changes.some((change) => change.topic === topic);
   const aliases = (structure || handNames.length) && {
     ...(structure && { structure }),
@@ -119,7 +128,21 @@ export function buildExport({
   const customisation = {
     schemaVersion: SCHEMA_VERSION,
     agentica: AGENTICA,
-    organisation: { name: fields.organisation.trim(), systemName: fields.systemName.trim() },
+    organisation: {
+      name: fields.organisation.trim(),
+      systemName,
+      // Without a logo, the script tells the agent to ask for one.
+      ...(logo && {
+        logo: {
+          path: cleanPath(fields.logoPath),
+          sha256: logo.sha256,
+          ...(logoDark && {
+            dark: { path: cleanPath(fields.logoDarkPath), sha256: logoDark.sha256 },
+          }),
+        },
+      }),
+      lead: { name: fields.leadName.trim(), title: fields.leadTitle.trim() },
+    },
     ...(changed('naming') && { naming: { prefix, ...(aliases && { aliases }) } }),
     ...(font && { fonts: { base: fontOf(font, entries, weights, fields.licence) } }),
     ...(changed('typeScale') && { typeScale: typeScaleOf(scale) }),
@@ -137,14 +160,11 @@ export function buildExport({
       choice: summary,
       // null tells the agent to ask for the reason instead of inventing one.
       reason: fields[reason].trim() || null,
-      decidedBy: fields.decidedBy.trim(),
+      decidedBy,
     })),
   };
-  const zip = zipSync({
-    [FILE_NAME]: strToU8(buildMarkdown(customisation, APPLY_SCRIPT)),
-    ...contents,
-  });
-  return { name: ZIP_NAME, blob: new Blob([zip as BlobPart], { type: 'application/zip' }) };
+  const text = buildMarkdown(customisation, APPLY_SCRIPT);
+  return { name: FILE_NAME, blob: new Blob([text], { type: 'text/markdown' }) };
 }
 
 export function download({ name, blob }: { name: string; blob: Blob }): void {

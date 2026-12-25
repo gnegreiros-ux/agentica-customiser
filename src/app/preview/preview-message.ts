@@ -7,6 +7,8 @@ export type View = 'identity' | 'typography' | 'palette' | 'roles' | 'names';
 
 export interface Identity {
   readonly name: string;
+  /** The logo as a data URL. */
+  readonly logo: string | null;
   readonly prefix: string;
 }
 

@@ -82,7 +82,7 @@ const ROLES: Record<Step, { name: string; token: string; sample: string }> = {
 export class PreviewPage {
   protected readonly shown = signal<FontChoice>({ kind: 'default' });
   protected readonly view = signal<View>('identity');
-  protected readonly identity = signal<Identity>({ name: '', prefix: 'agtc' });
+  protected readonly identity = signal<Identity>({ name: '', logo: null, prefix: 'agtc' });
   protected readonly ramps = signal<readonly RoleRamp[]>([]);
   protected readonly names = signal<readonly TokenName[]>([]);
   /** A few names, to show what the prefix changes. */

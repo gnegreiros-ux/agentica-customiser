@@ -36,7 +36,11 @@ export class ReviewPage {
     const { gaps, checked } = this.data.palette();
     return contrastStatus(gaps.length, checked);
   });
-  protected readonly withFonts = computed(() => this.data.choice()?.kind === 'file');
+  protected readonly localFiles = computed(() =>
+    [this.data.logos().logo && 'your logo', this.data.choice()?.kind === 'file' && 'your fonts']
+      .filter(Boolean)
+      .join(' and '),
+  );
 
   protected submit(event: Event): void {
     event.preventDefault();
@@ -51,6 +55,9 @@ export class ReviewPage {
       colors: this.data.palette().export,
       components: this.data.components(),
       changes: this.data.changes(),
+      systemName: this.data.systemName(),
+      decidedBy: this.data.decidedBy(),
+      logos: this.data.logos(),
       fields: this.data.form.getRawValue(),
     });
     download(file);

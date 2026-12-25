@@ -24,17 +24,18 @@ To use an installed Chromium: `CHROMIUM_PATH=/path/to/chromium npm test`.
 | `src/app/preview` | Specimen and components, in an iframe |
 | `src/app/export` | Exported file |
 | `customisation` | Schema of the exported file, and the script that applies it to a copy of Agentica |
-| `src/app/core` | Form directives copied from Agentica's `framework-examples/angular-app` |
+| `src/app/core` | Form directives copied from Agentica's `framework-examples/angular-app`, logo and local file locations |
 | `docs/gaps` | What Agentica lacks |
 
 ## Good to know
 
 - **The preview is an iframe.** Semantic tokens are resolved at the root of the document, so changing a
   primitive on a section has no effect. The iframe has its own root.
-- **The format is a proposal, not approved yet.** The export is `agentica-custom.md`:
-  instructions for the agent, choices and script in one file, zipped with the supplied fonts for now. The script is
-  `customisation/apply.txt`, generated: run `npm run bundle` after a change in `customisation/`. The tests validate it with
-  `customisation/agentica-custom.schema.json`, generated from the installed `@agentica-ds/tokens`. A variable font is listed with a weight range, `400 800`.
+- **The export is one Markdown file.** `agentica-custom.md` holds the instructions, the choices and the script
+  (`customisation/apply.txt`, generated: run `npm run bundle` after a change in `customisation/`). The tests validate the choices with `customisation/agentica-custom.schema.json`, generated from the installed
+  `@agentica-ds/tokens`. A variable font is listed with a weight range, `400 800`.
+- **Fonts and logo are not in the export.** It gives their location, typed by the person because a browser only
+  knows the name of a file, and a checksum so that the script can tell it found the right one.
 - **Type scale.** Sizes above the base are rounded to 2 px. The two smaller ones keep Agentica's proportions.
   Agentica's own scale (16 px, 1.2) was adjusted by hand, so it is kept as is.
 - **Colors.** `src/app/color/*.json` is generated: run `npm run colors` after updating the tokens, Radix, Tailwind
@@ -42,8 +43,8 @@ To use an installed Chromium: `CHROMIUM_PATH=/path/to/chromium npm test`.
   lightness is the closest to Agentica's, then moves until the pairs of `customisation/contrast-pairs.json` pass.
 - **Token names.** `src/app/names/tokens.json` is generated: run `npm run names` after updating the tokens or the
   components. Second names need a prefix other than `agtc`.
-- **Privacy.** Nothing is sent to a server of ours. Choices are saved in the browser's local storage, without
-  font files, which must be picked again after a reload. Google is contacted when someone loads a Google font
+- **Privacy.** Nothing is sent to a server of ours. Choices are saved in the browser's local storage, with
+  the logo but without font files, which must be picked again after a reload. Google is contacted when someone loads a Google font
   by name, and again when a draft with that font is reopened.
 - **Google Fonts errors.** An unknown font gets an answer without CORS headers, exactly like a network
   failure. The app then checks a known font to tell the two apart. The browser console shows a harmless CORS

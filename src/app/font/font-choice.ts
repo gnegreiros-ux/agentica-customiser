@@ -1,3 +1,5 @@
+import { sha256 } from '../core/local-file';
+
 export type FontFormat = 'woff2' | 'ttf' | 'otf';
 
 export interface FontFile {
@@ -125,7 +127,5 @@ export async function readFontFile(file: File): Promise<FontFile | null> {
   } catch {
     return null;
   }
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', data));
-  const sha256 = Array.from(digest, (byte) => byte.toString(16).padStart(2, '0')).join('');
-  return { name: file.name, ...info, size: file.size, sha256, data };
+  return { name: file.name, ...info, size: file.size, sha256: await sha256(data), data };
 }
