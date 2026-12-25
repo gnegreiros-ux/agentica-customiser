@@ -31,6 +31,21 @@ color, and the name and logo to replace.
 - **Names: a prefix, plus optional aliases.** Components keep reading the original names, so overriding
   an alias changes nothing. Renaming everything was tried on a copy: the build passed, but the site kept
   about 1,000 former names.
+- **Three structures for the aliases**, from Romina Kavcic's
+  [naming playbook](https://thedesignsystem.guide/design-tokens-naming-playbook): C-T-I, BEM and
+  Functional. The rules are in `naming.mjs`. C-T-I and BEM give the same semantic names, as in the
+  playbook, and only differ on component tokens.
+
+  | Structure | Semantic token | Component token |
+  | --- | --- | --- |
+  | Agentica | `semantic-color-background-page` | `component-button-primary-background-hover` |
+  | C-T-I | `color-background-page` | `color-background-button-primary-hover` |
+  | BEM | `color-background-page` | `button-background-primary-hover` |
+  | Functional | `page-background-color` | `button-primary-color-background-hover` |
+
+- **New ADRs follow the last one of the copy.** The file carries the instructions for the agent
+  (`agent-instructions.json`), and the report gives the last number. If the copy later takes updates from
+  Agentica, both can use the same number: the incoming ADR must then be renumbered.
 - **Low contrast does not block.** It is reported and the person decides. The accessibility checks of the
   copy then fail on those pairs.
 - **No reason, no ADR.** When a choice has no reason, the agent asks for it.

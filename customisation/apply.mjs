@@ -7,6 +7,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { withAliases } from './naming.mjs';
 import { tokensHash } from './tokens-hash.mjs';
 import Ajv2020 from 'ajv/dist/2020.js';
 
@@ -106,14 +107,12 @@ const prefix = custom.naming?.prefix ?? 'agtc';
 const aliases = new Map(); // alias → original variable
 if (custom.naming?.aliases) {
   const names = (node, p = []) => Object.entries(node).flatMap(([k, v]) => /^[$_]/.test(k) || !v || typeof v !== 'object' ? []
-    : v.$value !== undefined ? (v.$deprecated ? [] : [[...p, k].join('-')]) : names(v, [...p, k]));
-  const semanticNames = names(t.semantic.semantic), componentNames = names(t.component);
+    : v.$value !== undefined ? (v.$deprecated ? [] : [{ path: [...p, k].join('.'), type: v.$type }]) : names(v, [...p, k]));
+  const tokens = Object.entries({ semantic: t.semantic.semantic, component: t.component })
+    .flatMap(([level, node]) => names(node).map(token => ({ level, ...token })));
+  const cssName = ({ level, path: name }) => `${level}-${name.replaceAll('.', '-')}`;
   const { structure, custom: byHand = {} } = custom.naming.aliases;
-  const forms = {
-    short: { semantic: n => n.replace(/^color-/, ''), component: n => n },
-    material: { semantic: n => `sys-${n}`, component: n => `comp-${n}` },
-  }[structure];
-  const taken = new Set([...semanticNames.map(n => `--${prefix}-semantic-${n}`), ...componentNames.map(n => `--${prefix}-component-${n}`),
+  const taken = new Set([...tokens.map(token => `--${prefix}-${cssName(token)}`),
     // Only names read or declared in CSS: a name quoted in sample text does not count.
     ...execFileSync('git', ['-C', root, 'grep', '-h', '-E', 'agtc-', '--', 'components', 'site/build.js'], { encoding: 'utf8', maxBuffer: 1e8 })
       .matchAll(/var\(\s*(--agtc-[\w-]+)|(--agtc-[\w-]+)\s*:/g).map(m => (m[1] ?? m[2]).replace('--agtc-', `--${prefix}-`))]);
@@ -122,12 +121,12 @@ if (custom.naming?.aliases) {
     if (taken.has(name) || aliases.has(name)) errors.push(`Alias ${name}: this name is already taken`);
     else aliases.set(name, `--${prefix}-${target}`);
   };
-  if (forms) {
-    semanticNames.forEach(n => add(forms.semantic(n), `semantic-${n}`));
-    componentNames.forEach(n => add(forms.component(n), `component-${n}`));
-  }
+  if (structure) withAliases(structure, tokens).forEach(token => add(token.alias, cssName(token)));
   Object.entries(byHand).forEach(([alias, token]) => add(alias, token.replaceAll('.', '-')));
 }
+const adrs = (fs.existsSync(inRoot('decisions')) ? fs.readdirSync(inRoot('decisions')) : [])
+  .flatMap(f => f.match(/^ADR-(\d+)-.*\.md$/)?.[1] ?? []).map(Number);
+if (!adrs.length) errors.push('No ADR in decisions/: the new ones could not be numbered after the last');
 stopOnErrors('References');
 
 // 3. Resolution, retired families, contrast
@@ -236,7 +235,18 @@ fs.copyFileSync(\`\${__dirname}/aliases.css\`, 'dist/tokens/css/aliases.css');
 const grep = (pattern, ...paths) => { try { return execFileSync('git', ['-C', root, 'grep', '-l', '-i', '-E', pattern, '--', ...paths], { encoding: 'utf8' }).trim().split('\n'); } catch { return []; } };
 const notHistory = [':!dist', ':!site/dist', ':!decisions', ':!**/CHANGELOG.md', ':!tests/visual/snapshots', ':!package-lock.json'];
 const agentTasks = [];
-agentTasks.push({ task: 'adr', why: 'One ADR per decision, from "decisions". Never invent a reason.', input: custom.decisions });
+const adrId = n => `ADR-${String(n).padStart(3, '0')}`;
+const lastAdr = Math.max(...adrs);
+// Agentica's ADRs behind each topic. The agent checks them: a choice may leave one in force.
+const mayReplace = {
+  colors: ['ADR-008', 'ADR-112', 'ADR-113', 'ADR-114'], typeScale: ['ADR-023', 'ADR-067', 'ADR-068'],
+  fonts: [...(custom.fonts?.base ? ['ADR-021'] : []), ...(custom.fonts?.mono ? ['ADR-028'] : [])],
+};
+agentTasks.push({
+  task: 'adr', why: 'One ADR per decision, numbered after the last one of this copy. Read that number again just before writing. Never invent a reason.',
+  instructions: custom.agentInstructions, lastAdr: adrId(lastAdr), nextAdr: adrId(lastAdr + 1),
+  input: custom.decisions.map(d => ({ ...d, mayReplace: mayReplace[d.topic] ?? [] })),
+});
 if (Object.keys(palettes).length) {
   agentTasks.push({ task: 'replace-radix-rule', why: "ADR-114 only accepts Radix: a local ADR replaces it, and the test compares with the palettes of the file.", files: ['decisions/ADR-114-all-colors-from-radix.md', 'governance/rules/tokens-system.md', 'tests/governance/tokens-radix-exact-values.spec.js'] });
 }

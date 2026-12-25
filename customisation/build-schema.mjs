@@ -3,11 +3,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { STRUCTURES } from './naming.mjs';
 import { tokensHash } from './tokens-hash.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const pkg = path.join(HERE, '..', 'node_modules', '@agentica-ds', 'tokens');
 const out = process.argv[2] ?? HERE;
+const agentInstructions = JSON.parse(fs.readFileSync(path.join(HERE, 'agent-instructions.json'), 'utf8'));
 const read = f => JSON.parse(fs.readFileSync(path.join(pkg, 'tokens', f), 'utf8'));
 const leaves = (node, p = []) => Object.entries(node).flatMap(([k, v]) =>
   k.startsWith('$') || k.startsWith('_') || !v || typeof v !== 'object' ? []
@@ -28,16 +30,17 @@ const steps = (group, valueRef) => obj(Object.fromEntries(
 
 const schema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
-  $id: 'https://agentica.design/schemas/customisation/1.0.0.json',
+  $id: 'https://agentica.design/schemas/customisation/1.1.0.json',
   title: 'Agentica customisation file',
   description: `Choices made by an organisation to customise a local copy of Agentica. Generated from @agentica-ds/tokens ${tokensVersion}. Whatever is absent keeps the Agentica value.`,
   ...obj({
     $schema: { type: 'string' },
-    schemaVersion: { const: '1.0.0' },
+    schemaVersion: { const: '1.1.0' },
     agentica: obj({
       tokensHash: { const: hash, description: 'Fingerprint of the token files this schema was generated from. Other tokens need a regenerated schema.' },
       tokensVersion: { const: tokensVersion },
     }, ['tokensHash', 'tokensVersion']),
+    agentInstructions: { const: agentInstructions, description: 'What the AI agent must do with this file. Same text in every file: agent-instructions.json.' },
     organisation: obj({
       name: { type: 'string', minLength: 1 },
       systemName: { type: 'string', minLength: 1, not: { pattern: '[Aa]gentica' }, description: 'Name of the customised system. TRADEMARK.md: a distributed modified fork must be renamed.' },
@@ -45,7 +48,7 @@ const schema = {
     naming: obj({
       prefix: { type: 'string', pattern: '^[a-z][a-z0-9]{1,11}$', description: 'Replaces "agtc" in --agtc-*. Custom element tags (<agtc-button>) do not change.' },
       aliases: obj({
-        structure: { enum: ['short', 'material'], description: 'short: --acme-action-primary, --acme-button-primary-background. material: --acme-sys-color-action-primary, --acme-comp-button-primary-background.' },
+        structure: { enum: STRUCTURES, description: 'cti (category, type, item): --acme-color-background-page, --acme-color-background-button-primary-hover. bem (block, element, modifier): --acme-color-background-page, --acme-button-background-primary-hover. functional (practical use): --acme-page-background-color, --acme-button-primary-color-background-hover. Rules in naming.mjs.' },
         custom: {
           type: 'object', propertyNames: { pattern: '^[a-z][a-zA-Z0-9]*(-[a-zA-Z0-9]+)*$' },
           additionalProperties: { enum: [...semantic.map(x => `semantic.${x.key}`), ...component.map(x => `component.${x.key}`)] },
@@ -94,7 +97,7 @@ const schema = {
       }, ['topic', 'choice', 'reason', 'decidedBy']),
       description: 'What the agent needs to write the ADRs without inventing a reason.',
     },
-  }, ['schemaVersion', 'agentica', 'organisation', 'decisions']),
+  }, ['schemaVersion', 'agentica', 'agentInstructions', 'organisation', 'decisions']),
   $defs: {
     rem: { type: 'string', pattern: '^\\d+(\\.\\d+)?rem$' },
     weight: { type: 'string', pattern: '^[1-9]00$' },
