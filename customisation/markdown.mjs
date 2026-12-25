@@ -79,8 +79,8 @@ copies them. If it does not find one, ask the person where it is, correct only i
 ### Step 2: do the tasks
 
 The script writes \`customisation-report.json\` in the copy. Do the tasks of its \`phase1\` in order. The last one
-says which checks to run. In the report, add to each task a \`status\`: "done", or "waiting" with the question you
-asked. Another agent may continue the work.
+says which checks to run. In the report, add to each task a \`status\`: "done", or "waiting" when one answer is
+missing, with the question in \`question\`. Another agent may continue the work.
 
 No task of phase 1 needs the documentation site: do not generate it, and leave \`site/\` as the script left it.
 
@@ -95,14 +95,14 @@ No task of phase 1 needs the documentation site: do not generate it, and leave \
 - Name the ADRs it replaces, and repeat the rules of these ADRs that stay in force: a superseded ADR no longer
   applies.
 - \`mayReplace\`, in the report, lists candidates. Replace an ADR when the new choice contradicts its decision, not
-  when it only cites a former value. When it contradicts one part only, leave the ADR active and say in the new
-  one which part no longer applies.
-- A "Proposed" ADR replaces nothing yet. When the person gives the missing reason, add it, change the status to
+  when it only cites a former value. When the new choice changes a detail and the main decision still holds, leave
+  the ADR active and say in the new one which part no longer applies.
+- A "Proposed" ADR replaces nothing yet, even though the script has already applied its choice: say so in it. When the person gives the missing reason, add it, change the status to
   "Active", and update the ADRs it replaces.
 - A name changed by the prefix needs no deprecation period (ADR-110): nobody uses this copy yet. If the person
   says that it is already in use, ask.
-- In a replaced ADR, change only the status, as in ADR-081, without adding a note. When it also has
-  a French version, change that status too, as in ADR-016. Never delete or rewrite an ADR.
+- In a replaced ADR, change only the line of the status, and link to the new ADR. Do not add a note, even if
+  older ADRs have one. When it also has a French version, change that status too. Never delete or rewrite an ADR.
 - In \`decisions/README.md\`, add a line for each new ADR and change the status of the replaced ones. Then update
   the rules and guides that cite them. Leave changelogs as they are.
 
@@ -110,18 +110,24 @@ No task of phase 1 needs the documentation site: do not generate it, and leave \
 
 The design system is customized. Tell the person what you did, which checks fail and why, and what you need from
 them. Show them the components in Storybook (\`npm run storybook\`). Warn them: \`site/\` still holds the site of
-Agentica, and a push to a \`main\` branch on GitHub would publish it. Then stop: phase 2 needs their answer.
+Agentica, and a push to a \`main\` branch on GitHub would publish it. \`beforePush\`, in the report, lists everything that such a
+push starts. Then stop: phase 2 needs their answer.
+
+If the person changes a choice later, such as a color, change the tokens, \`agentica-custom.json\` in the copy, and
+the same value in "Choices" of this file: they must say the same thing.
 
 ## Phase 2: the documentation site (optional)
 
 Agentica comes with a script that generates its own site. Another organization may want no site, or a very
 different one. Phase 1 is complete without it.
 
-1. Ask the \`firstQuestion\` of \`phase2\`, in the report. Without a clear yes, follow \`otherwise\` and stop.
+1. Ask the \`firstQuestion\` of \`phase2\`, in the report, unless the person has already answered it. Without a clear yes, follow \`otherwise\` and stop.
 2. If the person wants a site based on the one of Agentica, ask the questions of \`ifBasedOnAgentica\` **before you
    generate anything**. Do not answer for them, but you may offer a draft or an icon made from their
-   logo. \`ifAnsweredLater\` says what can wait.
-3. Do the \`tasks\` of \`phase2\`, then show the site.
+   logo. \`ifAnsweredLater\` says what can wait. Write
+   their answers in \`phase2.answers\`, in the report. Questions still open from phase 1 do not prevent you from
+   building, but remind the person of them: a missing font license prevents publishing.
+3. Do the \`tasks\` of \`phase2\`, with a \`status\` as in phase 1, then show the site.
 
 **It is forbidden to reuse the images of Agentica**: logo, favicons, illustrations, social image. If the
 organization has none, build the pages without images. A check of the last task refuses them.

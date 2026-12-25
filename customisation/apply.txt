@@ -552,7 +552,7 @@ var unexplained = custom.decisions.filter((d) => !d.reason).map((d) => d.topic);
 if (unexplained.length) agentTasks.push({ task: "ask-reason", why: 'No reason given: ask for it. Until the answer, the ADR stays "Proposed": the choice is already applied.', topics: unexplained });
 agentTasks.push({
   task: "adr",
-  why: "One ADR per decision, numbered after the last one of this copy. Read that number again just before writing. Never invent a reason.",
+  why: "One ADR per decision, numbered after the last one of this copy. Read that number again just before writing. Never invent a reason. mayReplace lists the main candidates only: search the other ADRs for the former values too. Leave those active, and name in the new ADR what is out of date in them.",
   instructions: `"How to write the ADRs", in ${FILE_NAME}`,
   lastAdr: adrId(lastAdr),
   nextAdr: adrId(lastAdr + 1),
@@ -570,16 +570,18 @@ var staleDark = staleIn("semantic.dark");
 if (stale.length || staleDark.length) agentTasks.push({ task: "rewrite-token-descriptions", why: 'These descriptions still name the former color or contrast, and agents read them. Take the ratios from "contrasts" in this report, or measure them. The list is a start: read the other descriptions, "_readme" and "decision" fields of the token files too.', tokens: { "tokens/semantic.json": stale, "tokens/semantic.dark.json": staleDark } });
 if (retired.length) agentTasks.push({ task: "review-old-palette-mentions", why: 'Files that name a retired family. Some only use an ordinary word such as "red": skip them. replacedSteps gives the new step of each former one; the ones in closestSteps are not used by a token, but a file can name them: they give the closest lightness. Code comments that cite a replaced ADR need the new number too. Keep the retired families in the token files: deleting a token needs a person.', replacedSteps, closestSteps, files: phase1(grep(`\\b(${retired.join("|")})\\b`, ".", ":!tokens", ...notHistory)) });
 if (fonts.base || fonts.mono) agentTasks.push({ task: "review-old-font-mentions", why: `Files that still name the former font.${fonts.base && !fonts.mono ? " Atkinson Hyperlegible Mono is still the code font: leave it." : ""}`, files: phase1(grep("Atkinson", ".", ...notHistory)) });
+if (fonts.base) agentTasks.push({ task: "review-figma-weights", why: `These text styles use Regular for the weight 500, because Atkinson Hyperlegible has no 500 (ADR-021). If ${fonts.base.family} has one, write Medium and correct the descriptions.`, files: ["tokens/figma-text-styles.json"] });
 if (custom.typeScale) agentTasks.push({ task: "review-old-scale-mentions", why: "Files that still give the former type scale. Compare every size and ratio with tokens/primitives.json. newSizesInPixels goes from the former size to the new one: a number can also be a spacing or an icon, so read around it. The first two steps follow the body size, the others are rounded.", newSizesInPixels: newPx, files: [.../* @__PURE__ */ new Set([...phase1(grep("minor third|ADR-023", ".", ...notHistory)), ...Object.keys(newPx).length ? grep(`\\b(${Object.keys(newPx).join("|")}) ?px\\b`, "DESIGN.md", "guidelines", "governance", "tokens") : []])] });
 if (ownFonts.length) agentTasks.push({ task: "load-own-fonts", why: `fonts/fonts.css is written, but Storybook and the packages do not load it yet. Remove the former font from the Google Fonts link, and keep the code font there. The tokens package needs an export for fonts.css and its files. The fonts will be distributed with the copy: their license is "${Object.values(fonts).find((f) => f.files).license}". Add its text next to them, and ask the person for it if you do not have it.`, files: ["fonts/fonts.css", ".storybook/preview.js", ".storybook/preview-head.html", "packages/tokens/package.json", "packages/tokens/build.js", ".gitignore"] });
 if (lowContrast.length) agentTasks.push({ task: "record-low-contrast", why: "The organisation kept these colors knowingly. Do not change them: record the gap with WCAG 2.2 AA in the colors ADR, as an exception to the rule, which stays as it is. axe fails on the text pairs only: it does not measure graphics.", pairs: lowContrast });
 var emptyThemes = usedRoles.filter(([, p]) => !Object.keys(t.primitives.primitive.color[p] ?? {}).some((k) => /^([1-9]|1[0-2])$/.test(k)));
 if (emptyThemes.length) agentTasks.push({ task: "map-material-theme", why: "The Angular Material theme expects steps 1 to 12: these palettes come out empty, with no build error. Map their steps from the lightest to the darkest; two stops may share a step.", files: ["style-dictionary/build.cjs"], roles: Object.fromEntries(emptyThemes) });
-agentTasks.push({ task: "rename-system", why: `TRADEMARK.md: a modified fork that is distributed keeps neither the name nor the logo. New name: ${custom.organisation.systemName}. Change the names people read: titles, texts, descriptions. Rewrite what is only true for Agentica, such as a promise of support, or mark it "to be defined". Leave its history and its changelogs. Leave the technical ones, and list them for the person: packages and npm scope, agtc-* elements, storage keys, com.agentica.* keys, class names, addresses. Before the packages are published under a new name, npm install gives Agentica: say so next to these commands, and ask which names the packages will have. Say in the Figma guides that they describe the library of Agentica. The images in Brand/ and the logo in framework-examples/*/public/assets/ still belong to Agentica: they cannot be used or distributed. Ask before deleting them.${logo ? "" : " No logo was given: ask the person for one."} Keep LICENSE, TRADEMARK.md, the notice of Agentica in NOTICE and its attribution.`, files: ["Brand/", ...phase1(grep("agentica", ".", ":!LICENSE", ":!NOTICE", ":!TRADEMARK.md", ":!Brand", ":!framework-examples", ":!**/package-lock.json", ...notHistory))] });
+agentTasks.push({ task: "rename-system", why: `TRADEMARK.md: a modified fork that is distributed keeps neither the name nor the logo. New name: ${custom.organisation.systemName}. Change the names people read: titles, texts, descriptions. Rewrite what is only true for Agentica, such as a promise of support, or mark it "to be defined". Leave its history, its changelogs and the names of authors. Rules can also describe the GitHub settings or the project board of Agentica: mark them "to be defined". Leave the technical ones, and list them for the person: packages and npm scope, agtc-* elements, storage keys, com.agentica.* keys, class names, addresses. Before the packages are published under a new name, npm install gives Agentica: say so next to these commands, and ask which names the packages will have. Say in the Figma guides that they describe the library of Agentica, and in the tokens brand.logo-black and brand.logo-gray that they are the colors of its logo, not to be used. The images in Brand/ and the logo in framework-examples/*/public/assets/ still belong to Agentica: they cannot be used or distributed. Ask before deleting them.${logo ? " The logo of the organisation is in Brand/logo/: only the site uses it." : " No logo was given: ask the person for one."} Keep LICENSE, TRADEMARK.md, the notice of Agentica in NOTICE and its attribution.`, files: ["Brand/", ...phase1(grep("agentica|gnegreiros", ".", ":!LICENSE", ":!NOTICE", ":!TRADEMARK.md", ":!Brand", ":!framework-examples", ":!**/package-lock.json", ...notHistory))] });
 if (aliases.size) agentTasks.push({ task: "document-aliases", why: "style-dictionary/aliases.css gives every token a second name, read-only. Say in DESIGN.md and in the token guide that it exists, that components read the original names, and that a new token needs its line there: no command generates this file.", files: ["style-dictionary/aliases.css", "DESIGN.md", "governance/rules/tokens-system.md"] });
 if (lead) agentTasks.push({ task: "record-lead", why: `Write in DESIGN.md that ${lead.name}, ${lead.title}, is responsible for the design system. Keep Agentica's author in the attribution.` });
 else agentTasks.push({ task: "ask-lead", why: "The file does not name the person responsible for the design system. Ask who it is, with their title, and write it in DESIGN.md." });
 if (custom.icons?.library === "undecided") agentTasks.push({ task: "discuss-icons", why: "The organisation has not chosen its icon library. Lucide stays in place: change nothing now, and do not wait for the answer. When you show the result, ask for the name of a library or a link to its repository. Then check its license, its 24 by 24 grid and its stroke, and find an equivalent for each icon name used by the components. A new library needs a new ADR that replaces ADR-022.", files: ["decisions/ADR-022-lucide-icons.md", "components/agtc-icon.js", "packages/components/package.json", "package.json", "NOTICE", "guidelines/components/icon.md"] });
+var untracked = "lang-audit only reads the files that git tracks: it skips the new ones, and stops on a deleted one. Run it with a temporary index (GIT_INDEX_FILE, then git add -A), so that nothing is staged for the person.";
 agentTasks.push({
   task: "verify",
   why: "Last task of phase 1. Run these in the copy and report every failure to the person, without skipping or relaxing a check. They need no documentation site: axe runs on every Storybook story, light and dark.",
@@ -594,7 +596,8 @@ agentTasks.push({
     "npm run build-storybook",
     "npx playwright test --config playwright.system.config.js"
   ],
-  notMeasured: 'Colors on hover, except those of "contrasts". In Agentica, the copy button of agtc-code-block is already under 4.5:1 on hover (color.text.on-code-strong on color.background.code-raised-hover): measure it with the new colors and tell the person.',
+  notMeasured: 'Colors on hover, except those of "contrasts". In Agentica, the copy button of agtc-code-block is already under 4.5:1 on hover (color.text.on-code-strong on color.background.code-raised-hover): measure it with the new colors, tell the person and propose a color that passes. Change it only if they say yes.',
+  notes: `${untracked} If Playwright cannot download Chromium, use one that is already installed, through a temporary configuration outside the copy, and say it.`,
   notCovered: "Keyboard and focus tests, and the smoke test, open pages of the site: they only run in phase 2. Say it to the person. npm test needs the site too.",
   expectedFailures: [
     ...lowContrast.some((l) => l.min === 4.5) ? ["axe, on the text pairs listed in record-low-contrast"] : [],
@@ -605,15 +608,16 @@ agentTasks.push({
 var agenticaImages = execFileSync("git", ["-C", root, "ls-files", "-z", "--", "Brand", "site"], { encoding: "utf8" }).split("\0").filter((file2) => /\.(png|jpe?g|webp|gif|svg|ico)$/i.test(file2) && !/\/(integrations|standards)\//.test(file2) && fs.existsSync(inRoot(file2))).map((file2) => ({ path: file2, sha256: createHash2("sha256").update(fs.readFileSync(inRoot(file2))).digest("hex") }));
 var siteTasks = [
   { task: "replace-images", why: "It is forbidden to reuse the images of Agentica: logo, favicons, social image, illustrations. Use those of the organisation, or build the pages without images. Delete the old ones from site/dist, which the build does not empty. Remove every reference to a file that no longer exists, and look for drawings of Agentica written directly in site/build.js. The page of the Image component needs an example: draw a neutral SVG. Put new icons and pictures in a folder of site/, not in Brand/. Logos of other products, in Brand/integrations and Brand/standards, are allowed under the rules of their owners.", files: ["site/build.js", "Brand/"] },
-  { task: "update-site", why: "The script has already put the prefix, the fonts, the sizes and the logo in site/build.js. Do the rest with the tasks of phase 1, whose replacedSteps and closestSteps also serve here: name of the system, former colors (gradients, and those that site/audit-lib.js measures), former sizes, texts about Agentica.", files: [.../* @__PURE__ */ new Set(["site/audit-lib.js", ...siteFiles])] },
-  { task: "set-address", why: "CNAME, the canonical links, the sitemap and deploy-site.yml still point to agentica.design. Put the new address. Without one yet, remove them and let deploy-site.yml start by hand only. site-dist-autoheal.yml commits the built site to main by itself: tell the person, and ask whether they keep it.", files: ["CNAME", "site/build.js", ".github/workflows/deploy-site.yml", ".github/workflows/site-dist-autoheal.yml"] },
-  ...ownFonts.length ? [{ task: "load-own-fonts", why: "site/build.js does not load fonts/fonts.css yet.", files: ["fonts/fonts.css", "site/build.js"] }] : [],
-  { task: "replace-analytics", why: "The analytics identifiers belong to Agentica. They stay inactive on any host other than agentica.design. Put those of the organisation. If it wants no measurement, remove the tag, the cookie and the consent banner, and make the test check that nothing is measured. Change the constants, the container and the test together: emptying the constants alone breaks the test.", files: ["site/build.js", "site/analytics/", "tests/functional/audience-measurement.spec.js", ".github/workflows/playwright.yml"] },
-  { task: "remove-dropped-pages", why: "For each page or language the person does not keep: remove its code, its links, and the tests that only cover it. A test that also covers something kept must be adapted, not removed. Give the person the list. No other check may be relaxed.", files: ["site/build.js", "tests/functional/", "scripts/smoke-test.js"] },
+  { task: "update-site", why: 'The script has already put the prefix, the fonts, the sizes and the logo in site/build.js. Do the rest with the tasks of phase 1, whose replacedSteps and closestSteps also serve here: name of the system, former colors (gradients, and those that site/audit-lib.js measures), retired families shown on the token pages, former sizes, texts about Agentica. site/contenu.md holds its texts too, but the build does not read it. Guides, pipelines and skills that describe the site must follow. While the packages have no name of their own, "Get started" must explain how to install from the copy.', files: [.../* @__PURE__ */ new Set(["site/audit-lib.js", "site/contenu.md", ...siteFiles])] },
+  { task: "set-address", why: "CNAME, the canonical links, the sitemap and deploy-site.yml still point to agentica.design. Put the new address. Without one yet, remove them and let deploy-site.yml start by hand only. site-dist-autoheal.yml commits the built site to main by itself: if the person does not keep it, let it start by hand only, and correct the rules that cite it (ADR-106, governance/rules/foundation.md). playwright.yml publishes a test report at each push to main, and names a former address of Agentica. deploy-site.yml also publishes Storybook, under /storybook/. robots.txt, written by site/build.js, allows search engines.", files: ["CNAME", "site/build.js", ".github/workflows/deploy-site.yml", ".github/workflows/site-dist-autoheal.yml", ".github/workflows/playwright.yml", "governance/rules/foundation.md"] },
+  ...ownFonts.length ? [{ task: "load-own-fonts", why: `site/build.js does not load fonts/fonts.css yet.${fonts.mono ? "" : " The code font still comes from Google Fonts: each visit sends a request there. Tell the person, and offer to host it with the site."}`, files: ["fonts/fonts.css", "site/build.js"] }] : [],
+  { task: "replace-analytics", why: "The analytics identifiers belong to Agentica. They stay inactive on any host other than agentica.design. Put those of the organisation. If it wants no measurement, remove the tag, the cookie, the consent banner and site/analytics/, and make the test check that nothing is measured. Change the constants, the container and the test together: emptying the constants alone breaks the test.", files: ["site/build.js", "site/analytics/", "tests/functional/audience-measurement.spec.js", ".github/workflows/playwright.yml"] },
+  { task: "remove-dropped-pages", why: "For each page or language the person does not keep: remove its code, its links, and the tests that only cover it. A test that also covers something kept must be adapted, not removed. Give the person the list. Look for links that lead nowhere: no command checks it. No other check may be relaxed. To remove a language is the longest part: scripts and components choose their text with data-lang and can fall back to French, so read the pages as they are displayed. In scripts/audit-language.js, remove the exemptions of files that hold one language only.", files: ["site/build.js", "tests/functional/", "scripts/smoke-test.js", "scripts/audit-language.js"] },
+  { task: "site-adrs", why: "The answers of the person can contradict ADRs of Agentica: ADR-070 (French and English), ADR-106 (automatic commits), ADR-104 (Storybook published with the site). Write new ones as in phase 1, with the reason the person gives.", files: ["decisions/"] },
   {
     task: "verify-site",
     why: "Last task of phase 2. Do not show the site while the second command fails. Report every other failure to the person.",
-    notes: "npm run axe:all opens each page three times: several minutes, much more when Google Fonts is blocked. Then run it with --dist on a copy of site/dist without the links to Google Fonts. lang-audit stops on a file that git still tracks but that you deleted: run git add -u first.",
+    notes: "npm run axe:all opens each page three times: several minutes, much more when Google Fonts is blocked. Then run it with --dist on a copy of site/dist without the links to Google Fonts. " + untracked + " playwright-workflow-gate-coverage.spec.js reads the settings of the GitHub repository in REPO_SLUG, which is the one of Agentica: put the one of the organisation. Without one yet, run the tests without access to GitHub: this test is then skipped, say it.",
     commands: ["node site/build.js", "node scripts/check-site-images.js", "npm run smoke", "npm run lang-audit", "npm run validate:contracts", "npm run tokens-audit -- --ci", "npm run axe:all", "npx playwright test tests/governance tests/functional --project=chromium"],
     expectedFailures: [
       ...lowContrast.some((l) => l.min === 4.5) ? ["axe, on the text pairs listed in record-low-contrast"] : [],
@@ -622,25 +626,56 @@ var siteTasks = [
     ]
   }
 ];
+var PAGES = {
+  "index.html": "Home",
+  "get-started.html": "Install the packages and use a first component",
+  "documentation.html": "Entry page to all the others",
+  "foundations/index.html": "Colors, typography, spacing and other foundations",
+  "components/index.html": "All the components",
+  "tokens/index.html": "All the tokens",
+  "decisions/index.html": "The decision records (ADRs)",
+  "changelog.html": "What changed in each version",
+  "audit.html": "Results of the accessibility audit",
+  "agents/index.html": "For AI agents: roles and limits",
+  "ai-brief.html": "Context to give to an AI agent",
+  "pipelines/index.html": "The automatic checks",
+  "continuite.html": "How to work without AI agents",
+  "pourquoi.html": "Why Agentica exists: its own story",
+  "architecture.html": "How Agentica is built: mostly its own story",
+  "qualite.html": "How Agentica sees quality: mostly its own story",
+  "ia.html": "How Agentica sees AI: mostly its own story",
+  "privacy.html": "Privacy and audience measurement, with the name of the contact of Agentica: rewrite it, or drop it when nothing is measured",
+  "resources.html": "The Figma library of Agentica"
+};
 var phase2 = {
   name: "The documentation site",
   when: "Optional. Only after phase 1, and only if the person says yes.",
   firstQuestion: "Do you want a documentation site: based on the one of Agentica, designed another way with your own agent, later, or not at all?",
   ifBasedOnAgentica: [
     "Who is it for, and in which languages? The site of Agentica is in French and English.",
-    'Which pages do you keep? They are in "pages". Do you publish the decision records that come from Agentica?',
+    'Which pages do you keep? They are in "pages", with what they hold. Each component, foundation, decision and pipeline also has its own page.',
+    "Do you publish the decision records that come from Agentica? They stay in the copy either way. By default: yours, and those of Agentica that are active and concern tokens, components or accessibility.",
     "Which images and illustrations do you want? Those of Agentica cannot be used.",
     `Which favicons and which image for social networks?${logo ? "" : " And which logo?"}`,
     "Which tone, and which presentation text on the home page?",
     "Do you measure the audience? With which tool and which identifiers?",
     "At which address will it be published, and who can people contact, also about personal information?",
-    "The site links to the GitHub, Figma and Storybook of Agentica. Which links replace them, or do you remove them?"
+    "The site links to the GitHub, Figma and Storybook of Agentica, and to the LinkedIn page of its author. Which links replace them, or do you remove them? Links to outside references stay.",
+    "Do you publish Storybook with the site? May search engines list the site?",
+    "A workflow, site-dist-autoheal.yml, rebuilds the site and commits it to main by itself. Do you keep it?"
   ],
-  otherwise: "Do nothing in site/. It still holds the site of Agentica, with its logo and images: it must not be published. .github/workflows/deploy-site.yml publishes it at each push to main. Offer to remove both, with the checks that depend on them (scripts/audit-language.js also reads a file of site/), and wait for a yes.",
-  ifAnsweredLater: "An address, a contact, an icon, a social image, links or analytics can wait: leave them out. Without the languages, the pages or the home page text, do not build.",
-  pages: execFileSync("git", ["-C", root, "ls-files", "--", "site/dist"], { encoding: "utf8" }).split("\n").filter((file2) => /^site\/dist\/([a-z-]+|[a-z-]+\/index)\.html$/.test(file2)).map((file2) => file2.slice("site/dist/".length)),
+  otherwise: "Do nothing in site/. It still holds the site of Agentica, with its logo and images: it must not be published. See beforePush. Offer to remove site/ and deploy-site.yml, with the checks that depend on them (scripts/audit-language.js also reads a file of site/), and wait for a yes.",
+  ifAnsweredLater: "An address, a contact, an icon, a social image, links, illustrations or analytics can wait: leave them out. Do not publish Storybook, let search engines in or keep the automatic commits without a yes. Without the languages, the pages or the home page text, do not build.",
+  pages: Object.fromEntries(execFileSync("git", ["-C", root, "ls-files", "--", "site/dist"], { encoding: "utf8" }).split("\n").filter((file2) => /^site\/dist\/([a-z-]+|[a-z-]+\/index)\.html$/.test(file2)).map((file2) => file2.slice("site/dist/".length)).map((page) => [page, PAGES[page] ?? "open it to describe it"])),
   tasks: siteTasks,
   agenticaImages
 };
-fs.writeFileSync(inRoot("customisation-report.json"), JSON.stringify({ source: path.basename(file), tokensHash: hash, renamedFiles: renamed, aliases: aliases.size, warnings, contrasts, phase1: { name: "The design system", tasks: agentTasks }, ...hasSite && { phase2 } }, null, 2) + "\n");
+var onPush = Object.entries({
+  "deploy-site.yml": "publishes the site and Storybook",
+  "site-dist-autoheal.yml": "rebuilds the site and commits it to main",
+  "playwright.yml": "publishes a test report",
+  "release.yml": "tries to publish the npm packages under the names of Agentica"
+}).filter(([name]) => fs.existsSync(inRoot(`.github/workflows/${name}`)));
+var beforePush = { why: "Before the first push to a main branch on GitHub, tell the person what these workflows do, and ask which ones to turn off.", workflows: Object.fromEntries(onPush) };
+fs.writeFileSync(inRoot("customisation-report.json"), JSON.stringify({ source: path.basename(file), tokensHash: hash, renamedFiles: renamed, aliases: aliases.size, warnings, contrasts, beforePush, phase1: { name: "The design system", tasks: agentTasks }, ...hasSite && { phase2 } }, null, 2) + "\n");
 console.log(`✓ Applied · ${renamed} files renamed · ${aliases.size} aliases · ${agentTasks.length} tasks for the agent in phase 1 (customisation-report.json)`);

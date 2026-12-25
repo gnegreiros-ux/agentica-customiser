@@ -77,7 +77,7 @@ test.describe('applying a file', () => {
   // What the script reads and writes, as a git repository: it lists files with git.
   function copyOfAgentica(): string {
     const copy = join(dir, 'copy');
-    for (const path of ['decisions', 'tokens', 'components', 'style-dictionary', '.storybook', 'packages/tokens/package.json', 'site/build.js', 'Brand']) {
+    for (const path of ['decisions', 'tokens', 'components', 'style-dictionary', '.storybook', 'packages/tokens/package.json', 'site/build.js', 'Brand', '.github/workflows']) {
       cpSync(join(AGENTICA!, path), join(copy, path), { recursive: true });
     }
     spawnSync('git', ['init', '-q', copy]);
@@ -209,8 +209,14 @@ test.describe('applying a file', () => {
 
   test('keeps the documentation site for a second phase', () => {
     const copy = copyOfAgentica();
+    cpSync(join(AGENTICA!, 'site/dist'), join(copy, 'site/dist'), { recursive: true, filter: (path) => !/\.\w+$/.test(path) || path.endsWith('.html') });
+    spawnSync('git', ['-C', copy, 'add', '-A']);
     expect(node('customisation/apply.mjs', EXAMPLE, copy).status).toBe(0);
-    const { phase1, phase2 } = JSON.parse(read(copy, 'customisation-report.json'));
+    const { phase1, phase2, beforePush } = JSON.parse(read(copy, 'customisation-report.json'));
+    expect(Object.keys(beforePush.workflows)).toEqual(['deploy-site.yml', 'site-dist-autoheal.yml', 'playwright.yml', 'release.yml']);
+    // Every page of the site is described: a new one in Agentica needs its line in apply.mjs.
+    expect(Object.keys(phase2.pages)).toContain('get-started.html');
+    expect(Object.values(phase2.pages)).not.toContain('open it to describe it');
     const siteInPhase1 = phase1.tasks.flatMap((t: { files?: string[]; commands?: string[] }) => [...(t.files ?? []), ...(t.commands ?? [])]);
     expect(siteInPhase1.filter((text: string) => text.includes('site/'))).toEqual([]);
     expect(phase1.tasks.map((t: { task: string }) => t.task)).not.toContain('replace-analytics');
