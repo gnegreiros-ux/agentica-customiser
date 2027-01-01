@@ -1,0 +1,108 @@
+<app-header />
+
+<main>
+  <section class="opening">
+    <div class="offer">
+      <h1 tabindex="-1">Make Agentica your own design system</h1>
+      <p class="lead">
+        Choose your name, typeface, colors and token names, and see them on real components. You
+        leave with one file that your AI agent applies to your copy of Agentica.
+      </p>
+      <div class="start">
+        @if (draft(); as draft) {
+          <a class="button-link" [routerLink]="['/', draft.step.id]"
+            >Continue with {{ draft.name }}</a
+          >
+          <span class="detail">You stopped at {{ draft.step.label }}.</span>
+        } @else {
+          <a class="button-link" routerLink="/organization">Start customizing</a>
+        }
+      </div>
+      <div class="try">
+        <h2 id="try">See it become a made-up organization</h2>
+        <agtc-radio-group
+          class="choices"
+          label="Organization to preview"
+          [value]="example().id"
+          (agtc-change)="pick($event, stage)"
+        >
+          @for (option of examples; track option.id) {
+            <agtc-radio [value]="option.id">
+              <span class="title">{{ option.name }}</span>
+              <span class="about">{{ option.about }}</span>
+              <app-ramp [colors]="option.colors" />
+            </agtc-radio>
+          }
+        </agtc-radio-group>
+      </div>
+    </div>
+    <div #stage class="stage">
+      <app-preview-frame
+        [font]="font()"
+        [sizes]="example().scale.sizes"
+        [identity]="identity()"
+        [colors]="colors()"
+        [names]="[]"
+        view="board"
+        [theme]="theme()"
+      />
+    </div>
+  </section>
+
+  <section class="band" aria-labelledby="decide">
+    <div>
+      <h2 id="decide">Six steps, at your pace</h2>
+      <p>
+        Keep what suits you: anything you leave alone stays as it is in Agentica. Your choices are
+        saved in this browser, so you can stop and come back.
+      </p>
+      <p>The results shown here are those of {{ example().name }}.</p>
+    </div>
+    <ol class="steps">
+      @for (step of steps(); track step.id) {
+        <li>
+          <div>
+            <h3>{{ step.label }}</h3>
+            <p>{{ step.about }}</p>
+          </div>
+          <div class="result">
+            @if (step.result.colors; as colors) {
+              <app-ramp [colors]="colors" />
+            } @else {
+              {{ step.result.text }}
+            }
+          </div>
+        </li>
+      }
+    </ol>
+  </section>
+
+  <section class="band" aria-labelledby="file">
+    <div>
+      <h2 id="file">You leave with one file</h2>
+      <p>
+        It holds your choices, the instructions and the script. Nothing is sent to a server of ours.
+      </p>
+      <ol class="after">
+        <li>
+          <h3>Give it to your AI agent</h3>
+          <p>On the computer that holds your copy of Agentica, in a git repository.</p>
+        </li>
+        <li>
+          <h3>The agent applies it</h3>
+          <p>
+            It changes the tokens, runs the checks and writes a decision record for each choice.
+          </p>
+        </li>
+        <li>
+          <h3>You approve</h3>
+          <p>Nothing is published unless you ask for it.</p>
+        </li>
+      </ol>
+      <agtc-link to="/guide">Read the guide on decisions, rules and agents</agtc-link>
+    </div>
+    <agtc-code-block language="markdown" filename="agentica-custom.md, first lines"
+      ><code>{{ excerpt() }}</code></agtc-code-block
+    >
+  </section>
+</main>

@@ -47,6 +47,16 @@
               {
                 "glob": "**/*",
                 "input": "public"
+              },
+              {
+                "glob": "*-latin-wght-normal.woff2",
+                "input": "node_modules/@fontsource-variable/lexend/files",
+                "output": "fonts"
+              },
+              {
+                "glob": "*-latin-wght-normal.woff2",
+                "input": "node_modules/@fontsource-variable/bitter/files",
+                "output": "fonts"
               }
             ],
             "styles": [

@@ -31,7 +31,7 @@ test.describe('on the page', () => {
     await expect(headline).toBeInViewport();
     await expect(preview(page).getByText('(Agentica 60)')).toBeVisible();
     await expect(preview(page).locator('agtc-button button').first()).toHaveCSS('font-size', '14px');
-    await expect(page.locator('main h1')).toHaveCSS('font-size', '48px');
+    await expect(page.locator('main h1')).toHaveCSS('font-size', '40px');
     await expect(page.getByText('Your sizes go from 12 to 76 px.')).toBeVisible();
 
     await openReview(page);

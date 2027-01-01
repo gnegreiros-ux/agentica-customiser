@@ -1,0 +1,169 @@
+h1 {
+  outline: none; /* focused by the app, never by the person */
+  font-size: var(--agtc-semantic-typography-hero-size);
+  line-height: var(--agtc-semantic-typography-hero-line-height);
+  letter-spacing: var(--agtc-semantic-typography-letter-spacing-tighter);
+  text-wrap: balance;
+}
+
+.opening {
+  display: grid;
+  border-block-start: 1px solid var(--agtc-semantic-color-border-default);
+}
+
+.offer {
+  display: grid;
+  align-content: center;
+  gap: var(--agtc-semantic-space-layout-component);
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--agtc-semantic-space-layout-section) var(--agtc-semantic-space-layout-component);
+}
+
+.lead {
+  font-size: var(--agtc-semantic-typography-heading-5-size);
+  line-height: var(--agtc-semantic-typography-body-line-height);
+  text-wrap: pretty;
+}
+
+.start {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--agtc-semantic-space-layout-component);
+}
+
+.try {
+  display: grid;
+  gap: var(--agtc-semantic-space-component-padding-md);
+  padding-block-start: var(--agtc-semantic-space-layout-component);
+}
+
+.try h2 {
+  font-size: var(--agtc-semantic-typography-body-size);
+}
+
+.choices agtc-radio {
+  padding-block: var(--agtc-semantic-space-component-padding-sm);
+}
+
+.stage {
+  box-sizing: border-box;
+  height: 60dvh;
+  padding: var(--agtc-semantic-space-component-padding-md);
+  background: var(--agtc-semantic-color-background-subtle);
+}
+
+.stage app-preview-frame {
+  overflow: hidden;
+  border-radius: var(--agtc-semantic-radius-card);
+  box-shadow: var(--agtc-semantic-shadow-raised);
+}
+
+.band {
+  display: grid;
+  gap: var(--agtc-semantic-space-layout-section);
+  padding: var(--agtc-semantic-marketing-space-section-breathing)
+    var(--agtc-semantic-space-layout-component) 0;
+}
+
+.band > * {
+  min-width: 0;
+}
+
+.band:last-child {
+  padding-block-end: var(--agtc-semantic-marketing-space-section-breathing);
+}
+
+.band h2 {
+  font-size: var(--agtc-semantic-typography-heading-1-size);
+  line-height: var(--agtc-semantic-typography-heading-1-line-height);
+  letter-spacing: var(--agtc-semantic-typography-letter-spacing-tight);
+  text-wrap: balance;
+}
+
+.band h2 + p {
+  margin-block-start: var(--agtc-semantic-space-component-padding-md);
+}
+
+.steps,
+.after {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.steps li {
+  display: grid;
+  gap: var(--agtc-semantic-space-control-gap) var(--agtc-semantic-space-layout-section);
+  padding-block: var(--agtc-semantic-space-layout-component);
+  border-block-end: 1px solid var(--agtc-semantic-color-border-strong);
+}
+
+.steps h3 + p,
+.after h3 + p {
+  margin-block-start: 0;
+  color: var(--agtc-semantic-color-text-secondary);
+}
+
+.result {
+  align-self: center;
+  font-weight: var(--agtc-semantic-typography-label-bold-weight);
+  overflow-wrap: anywhere;
+}
+
+.result app-ramp {
+  height: var(--agtc-semantic-space-component-padding-2xl);
+}
+
+.after {
+  gap: var(--agtc-semantic-space-layout-component);
+  margin-block: var(--agtc-semantic-space-layout-section);
+}
+
+/* Media queries cannot read tokens. Same width as the steps. */
+@media (min-width: 60em) /* audit-ignore */ {
+  .opening {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  }
+
+  .offer {
+    padding-inline: var(--agtc-semantic-space-layout-section);
+  }
+
+  .stage {
+    height: calc(100dvh - 2 * var(--agtc-semantic-space-layout-section));
+    padding: var(--agtc-semantic-space-layout-component);
+  }
+
+  .band {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--agtc-semantic-space-layout-section);
+    padding-inline: var(--agtc-semantic-space-layout-section);
+  }
+
+  .band > :last-child {
+    max-width: var(--agtc-semantic-layout-container-docs);
+    margin-inline-start: var(--agtc-semantic-space-layout-component);
+  }
+
+  .band agtc-code-block {
+    align-self: center;
+  }
+
+  .steps li {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .steps li:first-child {
+    padding-block-start: 0;
+  }
+}
+
+/* Phones: the choice and its result share the screen. */
+@media (max-width: 59.99em) /* audit-ignore */ {
+  .try .about {
+    display: none;
+  }
+}

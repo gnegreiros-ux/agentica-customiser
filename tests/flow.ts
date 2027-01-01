@@ -23,7 +23,7 @@ export async function fillOrganization(page: Page) {
 }
 
 export async function openTypography(page: Page) {
-  await page.goto('/');
+  await page.goto('/organization');
   await fillOrganization(page);
   await button(page, 'Continue to typography').click();
   await expect(title(page)).toHaveText('Choose your typeface');

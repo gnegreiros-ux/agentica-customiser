@@ -1,32 +1,47 @@
-/* Narrow screens: numbers only, with the current step written above them. */
+/* One segment for each step. Narrow screens: numbers only, with the current step written above. */
 nav {
   display: grid;
   gap: var(--agtc-semantic-space-control-gap);
 }
 
 .summary {
+  padding-inline: var(--agtc-semantic-space-layout-component);
   font-size: var(--agtc-semantic-typography-label-size);
   font-weight: var(--agtc-semantic-typography-label-bold-weight);
 }
 
 ol {
-  display: flex;
-  gap: var(--agtc-semantic-space-control-gap);
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   margin: 0;
   padding: 0;
+  border-block-end: 1px solid var(--agtc-semantic-color-border-strong);
   list-style: none;
+}
+
+li {
+  min-width: 0;
 }
 
 a,
 .closed {
   display: flex;
-  align-items: center;
+  align-items: start;
+  justify-content: center;
   gap: var(--agtc-semantic-space-control-gap);
+  box-sizing: border-box;
+  height: 100%;
+  padding: var(--agtc-semantic-space-component-padding-sm);
+  border-block-end: 3px solid transparent;
   color: var(--agtc-semantic-color-text-secondary);
   font-size: var(--agtc-semantic-typography-label-size);
   font-weight: var(--agtc-semantic-typography-label-weight);
+  line-height: var(--agtc-semantic-typography-label-line-height);
   text-decoration: none;
-  white-space: nowrap;
+}
+
+a:hover {
+  background: var(--agtc-semantic-color-background-hover);
 }
 
 a:hover .label {
@@ -35,26 +50,29 @@ a:hover .label {
 
 a:focus-visible {
   outline: 2.5px solid var(--agtc-semantic-color-border-focus);
-  outline-offset: 2px;
-  border-radius: var(--agtc-semantic-radius-control);
+  outline-offset: -3px;
 }
 
-.label {
+.words {
   position: absolute;
   overflow: hidden;
   width: 1px;
   height: 1px;
   clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .mark {
   display: grid;
+  flex: none;
   place-items: center;
   box-sizing: border-box;
-  width: var(--agtc-semantic-space-layout-section);
-  height: var(--agtc-semantic-space-layout-section);
+  width: var(--agtc-semantic-space-component-padding-2xl);
+  height: var(--agtc-semantic-space-component-padding-2xl);
   border: 1.5px solid var(--agtc-semantic-color-border-control);
   border-radius: var(--agtc-semantic-radius-pill);
+  font-size: var(--agtc-semantic-typography-detail-size);
+  line-height: 1;
 }
 
 /* Not built yet: it cannot be reached by completing the steps before it. */
@@ -63,7 +81,11 @@ a:focus-visible {
 }
 
 .current a {
+  border-block-end-color: var(--agtc-semantic-color-action-primary);
   color: var(--agtc-semantic-color-text-primary);
+}
+
+.current .label {
   font-weight: var(--agtc-semantic-typography-label-bold-weight);
 }
 
@@ -78,26 +100,56 @@ a:focus-visible {
   color: var(--agtc-semantic-color-action-primary-text);
 }
 
+.complete .outcome {
+  color: var(--agtc-semantic-color-text-primary);
+}
+
 .error .mark {
   border-color: var(--agtc-semantic-color-feedback-danger);
   color: var(--agtc-semantic-color-feedback-danger);
 }
 
-/* Media queries cannot read tokens. From this width, the six labels fit on one line. */
-@media (min-width: 80em) /* audit-ignore */ {
+/* Media queries cannot read tokens. From this width, each segment holds its label and its result. */
+@media (min-width: 60em) /* audit-ignore */ {
   .summary {
     display: none;
   }
 
   ol {
-    gap: var(--agtc-semantic-space-layout-component);
+    border-block-start: 1px solid var(--agtc-semantic-color-border-default);
   }
 
-  .label {
+  li + li {
+    border-inline-start: 1px solid var(--agtc-semantic-color-border-default);
+  }
+
+  a,
+  .closed {
+    justify-content: start;
+    padding: var(--agtc-semantic-space-component-padding-md)
+      var(--agtc-semantic-space-component-padding-lg);
+  }
+
+  .words {
     position: static;
-    overflow: visible;
+    display: grid;
+    flex: 1;
     width: auto;
+    min-width: 0;
     height: auto;
     clip-path: none;
+    white-space: normal;
+  }
+
+  span.outcome {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-weight: var(--agtc-semantic-typography-body-weight);
+  }
+
+  app-ramp.outcome {
+    align-self: center;
+    height: var(--agtc-semantic-space-component-padding-md);
   }
 }

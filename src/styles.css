@@ -32,7 +32,29 @@ agtc-radio-group { display: grid; justify-items: start; gap: var(--agtc-semantic
   white-space: nowrap;
 }
 
-/* Same condition as the sticky preview of font-page.css: keeps a focused field out from under it. */
+/* Same condition as the sticky preview of shell.css: keeps a focused field out from under it. */
 @media (max-width: 59.99em) and (min-height: 40em) /* audit-ignore */ {
   :root { scroll-padding-top: 45dvh; }
 }
+
+/* Same condition as the sticky buttons of step.css. */
+@media (min-width: 60em) and (min-height: 40em) /* audit-ignore */ {
+  :root { scroll-padding-bottom: calc(3 * var(--agtc-semantic-space-layout-section)); }
+}
+
+/* Agentica's button cannot be a link: this is a link that looks like its primary button. */
+.button-link {
+  display: inline-block;
+  padding: var(--agtc-component-button-primary-padding-y) var(--agtc-component-button-primary-padding-x);
+  border: 1.5px solid transparent;
+  border-radius: var(--agtc-component-button-primary-radius);
+  background: var(--agtc-component-button-primary-background);
+  color: var(--agtc-component-button-primary-text);
+  font-size: var(--agtc-component-button-font-size);
+  font-weight: var(--agtc-component-button-font-weight);
+  line-height: var(--agtc-semantic-typography-label-bold-line-height);
+  text-decoration: none;
+}
+
+.button-link:hover { background: var(--agtc-component-button-primary-background-hover); }
+.button-link:focus-visible { outline: 2.5px solid var(--agtc-semantic-color-border-focus); outline-offset: 2px; }

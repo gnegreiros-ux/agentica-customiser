@@ -1,15 +1,15 @@
-import { Component, computed, CUSTOM_ELEMENTS_SCHEMA, inject } from '@angular/core';
+import { Component, computed, inject } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
-import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
-import '@agentica-ds/components/agtc-segmented';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter, map } from 'rxjs';
+import { Header } from '../core/header';
 import { AppTheme } from '../core/theme';
-import { agenticaScale, ROLES } from '../color/palette';
 import { familyOf, FontChoice } from '../font/font-choice';
 import { aliasesOf, cssNameOf } from '../names/token-names';
+import { previewColors } from '../preview/preview-colors';
 import { PreviewFrame } from '../preview/preview-frame';
 import { PreviewStatus } from '../preview/preview-status';
-import { PreviewColors, TokenName, View } from '../preview/preview-message';
+import { TokenName, View } from '../preview/preview-message';
 import { Customisation } from './customisation';
 import { STEP_LIST, StepId } from './steps';
 import { Stepper } from './stepper';
@@ -27,16 +27,14 @@ const SAMPLES = [
 
 @Component({
   selector: 'app-shell',
-  imports: [PreviewFrame, RouterLink, RouterOutlet, Stepper],
-  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  imports: [Header, PreviewFrame, RouterOutlet, Stepper],
   templateUrl: './shell.html',
   styleUrl: './shell.css',
 })
 export class Shell {
   protected readonly data = inject(Customisation);
   protected readonly status = inject(PreviewStatus);
-  protected readonly appTheme = inject(AppTheme);
-  protected readonly theme = this.appTheme.value;
+  protected readonly theme = inject(AppTheme).value;
   protected readonly previewed = computed<FontChoice>(
     () => this.data.choice() ?? { kind: 'default' },
   );
@@ -49,19 +47,9 @@ export class Shell {
     };
   });
 
-  protected readonly colors = computed<PreviewColors>(() => {
-    const { values, changed } = this.data.palette();
-    const theme = this.theme();
-    return {
-      semantic: Object.fromEntries(changed.map((name) => [name, values[theme][name]])),
-      components: this.data.components(),
-      ramps: ROLES.map((role) => {
-        const family = this.data.selection()[role.id] ?? agenticaScale(role);
-        const scale = (theme === 'dark' && family.dark) || family.light;
-        return { role: role.label, family: family.name, shades: Object.values(scale) };
-      }),
-    };
-  });
+  protected readonly colors = computed(() =>
+    previewColors(this.data.palette(), this.data.selection(), this.theme(), this.data.components()),
+  );
 
   protected readonly names = computed<readonly TokenName[]>(() => {
     const structure = this.data.structure();
@@ -89,6 +77,8 @@ export class Shell {
   protected readonly view = computed<View>(() => {
     const step = this.step();
     if (step === 'organization') return 'identity';
+    // At the end, everything that was chosen is on one board.
+    if (step === 'review') return 'board';
     return step === 'palette' || step === 'roles' || step === 'names' ? step : 'typography';
   });
 

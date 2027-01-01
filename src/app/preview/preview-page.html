@@ -1,10 +1,60 @@
 <main>
-  @if (view() === 'identity') {
+  @if (view() === 'board') {
+    <section class="board" aria-labelledby="board">
+      <div class="tile cover">
+        @if (identity().logo; as logo) {
+          <div class="logo"><img [src]="logo" [alt]="(identity().name || 'Your') + ' logo'" /></div>
+        }
+        <h1 id="board" [style.--letters]="longestWord()">
+          {{ identity().name || 'Your organization' }}
+        </h1>
+      </div>
+      <div class="tile type">
+        <span class="letter" aria-hidden="true">Aa</span>
+        <p>{{ family() }}</p>
+      </div>
+      <ul class="tile stripes" aria-label="Color families">
+        @for (ramp of ramps(); track ramp.role) {
+          <li>
+            <span class="visually-hidden">{{ ramp.role }}, {{ ramp.family }}</span>
+            <span class="shades" aria-hidden="true">
+              @for (shade of ramp.shades; track $index) {
+                <span [style.background-color]="shade"></span>
+              }
+            </span>
+          </li>
+        }
+      </ul>
+      <div class="tile parts">
+        <div class="row">
+          <h2>Book a visit</h2>
+          <agtc-badge variant="success">Open today</agtc-badge>
+        </div>
+        <agtc-input
+          label="Email"
+          type="email"
+          helper-text="We send the confirmation here."
+        ></agtc-input>
+        <div class="row">
+          <agtc-button>Book</agtc-button>
+          <agtc-button variant="secondary">See the hours</agtc-button>
+        </div>
+        <agtc-banner variant="info">Sample content, not part of the export.</agtc-banner>
+      </div>
+      <ul class="tile code" aria-label="Token names">
+        @for (token of tokens().slice(0, 2); track token) {
+          <li>{{ token }}</li>
+        }
+      </ul>
+    </section>
+  } @else if (view() === 'identity') {
     <section class="specimen" aria-labelledby="system">
       @if (identity().logo; as logo) {
         <div class="logo"><img [src]="logo" [alt]="(identity().name || 'Your') + ' logo'" /></div>
       }
-      <h1 id="system" class="system">{{ identity().name || 'Your organization' }}</h1>
+      <h1 id="system" class="system" [style.--letters]="longestWord()">
+        {{ identity().name || 'Your organization' }}
+      </h1>
       <ul class="tokens" aria-label="Token names">
         @for (token of tokens(); track token) {
           <li>{{ token }}</li>
@@ -17,7 +67,10 @@
       <ul>
         @for (name of names(); track name.original + name.second) {
           <li>
-            <span class="second">--{{ identity().prefix }}-{{ name.second ?? name.original }}</span>
+            <span class="second"
+              >--<b>{{ identity().prefix }}</b
+              >-{{ name.second ?? name.original }}</span
+            >
             @if (name.second) {
               <span>--{{ identity().prefix }}-{{ name.original }}</span>
             }
@@ -71,36 +124,40 @@
     </section>
   }
 
-  <section class="block" aria-labelledby="sample">
-    <div>
-      <h2 id="sample">On Agentica components</h2>
-      <p>
-        A made-up tool library, to judge your choices in real use. It is not part of the export.
-      </p>
-    </div>
-    <agtc-card variant="elevated" padding="lg">
-      <div class="screen">
-        <div class="row">
-          <h3>Borrow a cordless drill</h3>
-          <agtc-badge variant="success">Available</agtc-badge>
-        </div>
-        <p>Pick it up at the tool library on Friday from 4 p.m. and bring it back within a week.</p>
-        <agtc-input
-          label="Email"
-          type="email"
-          helper-text="We send your pickup code here."
-        ></agtc-input>
-        <agtc-checkbox label="Remind me the day before it is due" checked></agtc-checkbox>
-        <div class="row">
-          <agtc-button>Reserve the drill</agtc-button>
-          <agtc-button variant="secondary">See other tools</agtc-button>
-        </div>
-        <agtc-banner variant="info" heading="Bits are not included"
-          >Ask at the desk for the size you need.</agtc-banner
-        >
+  @if (view() !== 'board') {
+    <section class="block" aria-labelledby="sample">
+      <div>
+        <h2 id="sample">On Agentica components</h2>
+        <p>
+          A made-up tool library, to judge your choices in real use. It is not part of the export.
+        </p>
       </div>
-    </agtc-card>
-  </section>
+      <agtc-card variant="elevated" padding="lg">
+        <div class="screen">
+          <div class="row">
+            <h3>Borrow a cordless drill</h3>
+            <agtc-badge variant="success">Available</agtc-badge>
+          </div>
+          <p>
+            Pick it up at the tool library on Friday from 4 p.m. and bring it back within a week.
+          </p>
+          <agtc-input
+            label="Email"
+            type="email"
+            helper-text="We send your pickup code here."
+          ></agtc-input>
+          <agtc-checkbox label="Remind me the day before it is due" checked></agtc-checkbox>
+          <div class="row">
+            <agtc-button>Reserve the drill</agtc-button>
+            <agtc-button variant="secondary">See other tools</agtc-button>
+          </div>
+          <agtc-banner variant="info" heading="Bits are not included"
+            >Ask at the desk for the size you need.</agtc-banner
+          >
+        </div>
+      </agtc-card>
+    </section>
+  }
 
   @if (view() === 'palette' || view() === 'roles') {
     <section class="block" aria-labelledby="messages">
@@ -159,7 +216,7 @@
         </div>
       </div>
     </section>
-  } @else if (view() !== 'names') {
+  } @else if (view() === 'identity' || view() === 'typography') {
     <section #scale class="block wide" aria-labelledby="scale">
       <h2 id="scale">From headline to fine print</h2>
       <ol class="ladder">

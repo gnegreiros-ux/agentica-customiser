@@ -15,7 +15,7 @@ import { FieldError, StepForm } from './step-form';
   template: `
     <div>
       <h1 tabindex="-1">Identify your organization</h1>
-      <p>The agent uses this to turn your copy of Agentica into your own design system.</p>
+      <p>Your name, logo and prefix replace Agentica's. Watch them land in the preview.</p>
     </div>
     <form [formGroup]="data.form" (submit)="submit($event)" novalidate aria-label="Organization">
       <div class="group">
@@ -62,10 +62,15 @@ import { FieldError, StepForm } from './step-form';
           helper-text="Starts the name of every token. Agentica uses agtc."
           required
         ></agtc-input>
+      </div>
+      <div class="group">
+        <div>
+          <h2>Who decides</h2>
+          <p>The agent names this person in every decision it records.</p>
+        </div>
         <agtc-input
           formControlName="leadName"
           label="Person responsible for the design system"
-          helper-text="Named in each decision record."
           required
         ></agtc-input>
         <agtc-input
@@ -75,8 +80,8 @@ import { FieldError, StepForm } from './step-form';
           required
         ></agtc-input>
         <p class="detail">Your choices are saved in this browser as you go.</p>
-        <div><agtc-button type="submit">Continue to typography</agtc-button></div>
       </div>
+      <div class="actions"><agtc-button type="submit">Continue to typography</agtc-button></div>
     </form>
   `,
 })

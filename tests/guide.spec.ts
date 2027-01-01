@@ -37,7 +37,7 @@ for (const theme of ['Light', 'Dark']) {
 }
 
 test('opens from the steps and comes back with the choices, the theme and the focus', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/organization');
   await fillOrganization(page);
   await button(page, 'Dark').click();
   await page.evaluate(() => ((window as any).sameDocument = true));

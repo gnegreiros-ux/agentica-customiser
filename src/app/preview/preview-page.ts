@@ -91,6 +91,12 @@ export class PreviewPage {
       (name) => `--${this.identity().prefix}-semantic-${name}`,
     ),
   );
+  /** Letters of the longest word: a name is sized so that no word is cut. */
+  protected readonly longestWord = computed(() =>
+    Math.max(
+      ...(this.identity().name || 'Your organization').split(/[\s-]+/).map((word) => word.length),
+    ),
+  );
   protected readonly family = computed(() => familyOf(this.shown()));
   protected readonly weights = computed(() =>
     weightsOf(this.shown()).map((value) => ({ value, name: WEIGHT_NAMES[value] })),

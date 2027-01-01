@@ -6,7 +6,14 @@
 <form [formGroup]="data.form" (submit)="submit($event)" novalidate aria-label="Color roles">
   <div class="group">
     <h2 id="contrast" tabindex="-1">Check the contrast</h2>
-    <p role="status">{{ status() }}</p>
+    <div class="verdict" [class.below]="gaps().length">
+      <agtc-icon
+        [attr.name]="gaps().length ? 'triangle-alert' : 'circle-check'"
+        size="feature"
+        decorative
+      ></agtc-icon>
+      <p role="status">{{ status() }}</p>
+    </div>
     @if (gaps().length) {
       <p>You can keep them. The accessibility tests of your copy will then fail on these pairs.</p>
       <ul class="gaps">
@@ -136,7 +143,7 @@
     }
   </div>
 
-  <div class="row">
+  <div class="actions">
     <agtc-button type="submit">Continue to token names</agtc-button>
     <agtc-link step="palette">Back to palette</agtc-link>
   </div>

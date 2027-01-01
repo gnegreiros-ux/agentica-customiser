@@ -24,6 +24,7 @@ since GitHub Pages does not send unknown addresses to `index.html`.
 
 | Folder | Role |
 |---|---|
+| `src/app/welcome` | First page: what the app does, shown on two made-up organizations |
 | `src/app/steps` | Pages, stepper, and `customisation.ts`: every choice, its errors and the draft |
 | `src/app/font` | Typeface choice: Google Fonts or files |
 | `src/app/scale` | Type scale: ten sizes from a base size and a ratio |
@@ -40,6 +41,10 @@ since GitHub Pages does not send unknown addresses to `index.html`.
 
 - **The preview is an iframe.** Semantic tokens are resolved at the root of the document, so changing a
   primitive on a section has no effect. The iframe has its own root.
+- **The preview has a board.** The first page and the review show the whole system at once (`view` `board`). The steps
+  show what they change. `src/app/steps/outcome.ts` sums up each step in a few words, for the stepper and the first page.
+- **The fonts of the made-up organizations are local.** Lexend and Bitter (SIL OFL 1.1) come from Fontsource, and are
+  only loaded when someone picks the example. Google is not contacted.
 - **The export is one Markdown file.** `agentica-custom.md` holds the instructions, the choices and the script
   (`customisation/apply.txt`, generated: run `npm run bundle` after a change in `customisation/`). The tests validate the choices with `customisation/agentica-custom.schema.json`, generated from the installed
   `@agentica-ds/tokens`. A variable font is listed with a weight range, `400 800`.

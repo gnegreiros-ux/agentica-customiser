@@ -1,0 +1,43 @@
+/* Options that show what they give, in an agtc-radio-group. See docs/gaps/choice-card.md. */
+.choices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: stretch;
+  gap: var(--agtc-semantic-space-control-gap);
+}
+
+.choices agtc-radio {
+  align-items: start;
+  box-sizing: border-box;
+  min-width: 0;
+  padding: var(--agtc-semantic-space-component-padding-md);
+  border: 1.5px solid var(--agtc-semantic-color-border-strong);
+  border-radius: var(--agtc-semantic-radius-card);
+  background: var(--agtc-semantic-color-background-surface);
+}
+
+.choices agtc-radio:hover {
+  border-color: var(--agtc-semantic-color-border-control);
+}
+
+.choices agtc-radio[checked] {
+  border-color: var(--agtc-semantic-color-action-primary);
+  box-shadow: inset 0 0 0 1px var(--agtc-semantic-color-action-primary);
+}
+
+.choices .title {
+  display: block;
+  font-weight: var(--agtc-semantic-typography-label-bold-weight);
+}
+
+.choices .about {
+  display: block;
+  color: var(--agtc-semantic-color-text-secondary);
+  font-size: var(--agtc-semantic-typography-label-size);
+  line-height: var(--agtc-semantic-typography-label-line-height);
+}
+
+.choices app-ramp {
+  width: calc(1.5 * var(--agtc-semantic-size-control-min-width));
+  margin-block: var(--agtc-semantic-space-component-padding-xs);
+}
