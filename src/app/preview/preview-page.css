@@ -263,7 +263,7 @@ main {
 .cover h1 {
   align-self: end;
   grid-row: 2;
-  font-size: min(12cqi, 11dvh, var(--fit));
+  font-size: min(12cqi, 9.5dvh, var(--fit));
   --fit: calc((100cqi - 2 * var(--agtc-semantic-space-layout-section)) / (0.66 * var(--letters)));
   line-height: var(--agtc-semantic-marketing-typography-display-line-height);
   letter-spacing: var(--agtc-semantic-typography-letter-spacing-snug);
