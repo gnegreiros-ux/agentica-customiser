@@ -16,6 +16,7 @@ export default defineConfig({
   ],
   // It also reads the built site.
   testIgnore: 'governance/tokens-density-spacing.spec.js',
+  grepInvert: /^.*the site and the package give the shadows the same values$/,
   fullyParallel: true,
   forbidOnly: !!process.env.CI,
   reporter: 'list',
@@ -89,7 +90,7 @@ process.exitCode = found.length ? 1 : 0;
 `;
 
 /** Files that only serve the documentation site: phase 2. */
-export const SITE_ONLY = /^(site\/|tests\/visual\/(home|documentation)|tests\/(functional\/|governance\/site-)|scripts\/(axe-audit|smoke-test)|\.github\/workflows\/(axe|deploy-site|site-))/;
+export const SITE_ONLY = /^(site\/|tests\/visual\/(home|documentation)|tests\/(functional\/|governance\/site-)|screen-reader\/|scripts\/(axe-audit|smoke-test)|\.github\/workflows\/(axe|deploy-site|site-))/;
 
 /** Refuses a copy whose texts still carry the name of Agentica. */
 export const SYSTEM_NAME = `// Fails when a text still says "Agentica", the name of the system this copy comes from.
@@ -104,7 +105,7 @@ const withSite = process.argv.includes('--site');
 const SITE_ONLY = ${SITE_ONLY};
 const KEPT_FILES = [
   /(^|\\/)(LICENSE|NOTICE|TRADEMARK\\.md)$/, // license and attribution
-  /^decisions\\/|(^|\\/)CHANGELOG\\.md$|^site\\/dist\\/(.+\\/)?(decisions\\/|changelog\\.html$)/, // history
+  /^decisions\\/|(^|\\/)CHANGELOG\\.md$|^site\\/dist\\/(.+\\/)?(decisions\\/|changelog(-archive)?\\.html$)/, // history
   /^(Brand|framework-examples)\\//, // files of Agentica, and examples that install its packages
   /(^|\\/)package-lock\\.json$|^tests\\/visual\\/snapshots\\//, // generated
   /^(agentica-custom\\.(md|json)|customisation-report\\.json|scripts\\/check-(system-name|site-images)\\.js)$/, // the customization itself

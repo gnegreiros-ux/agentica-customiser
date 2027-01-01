@@ -27,7 +27,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           repository: gnegreiros-ux/agentica-design-system
-          ref: b05572d719ae05d47fe82f87b796d8281b961c6e
+          ref: 979bb1431416065d65d11dda6d4b10718085b140
           path: agentica-copy
           persist-credentials: false
       - run: npm ci

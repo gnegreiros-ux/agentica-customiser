@@ -1,4 +1,4 @@
-/** Agentica's ten sizes, in pixels at the default browser setting. A test compares them to the tokens. */
+/** Agentica's eleven sizes, in pixels at the default browser setting. A test compares them to the tokens. */
 export const AGENTICA_SIZES = {
   xs: 12,
   sm: 14,
@@ -10,6 +10,7 @@ export const AGENTICA_SIZES = {
   '4xl': 40,
   '5xl': 48,
   '6xl': 60,
+  '9xl': 104,
 } as const;
 
 export type Step = keyof typeof AGENTICA_SIZES;
@@ -49,20 +50,30 @@ export const parseRatio = (text: string): number | null => parseWithin(text, RAT
 
 /**
  * Sizes above the base grow by the ratio. The two below keep Agentica's proportions, because
- * dividing by a strong ratio would make them unreadable. Agentica's own scale was adjusted by
- * hand, so its base and ratio return its exact sizes.
+ * dividing by a strong ratio would make them unreadable. So does the title of a marketing page,
+ * next to its section titles: three more steps of a strong ratio would not fit a screen.
+ * Agentica's own scale was adjusted by hand, so its base and ratio return its exact sizes.
  */
 export function typeScale(base: number, ratio: number): TypeScale {
-  if (base === AGENTICA_BASE && ratio === AGENTICA_RATIO) return { base, ratio, sizes: AGENTICA_SIZES };
+  if (base === AGENTICA_BASE && ratio === AGENTICA_RATIO)
+    return { base, ratio, sizes: AGENTICA_SIZES };
   const smaller = (step: 'xs' | 'sm') => Math.round((base * AGENTICA_SIZES[step]) / AGENTICA_BASE);
-  const larger = STEPS.slice(STEPS.indexOf('lg')).map((step, index) => [
+  const round = (size: number) => ROUND_TO * Math.round(size / ROUND_TO);
+  const larger = STEPS.slice(STEPS.indexOf('lg'), -1).map((step, index) => [
     step,
-    ROUND_TO * Math.round((base * ratio ** (index + 1)) / ROUND_TO),
+    round(base * ratio ** (index + 1)),
   ]);
+  const title = round((Number(larger.at(-1)![1]) * AGENTICA_SIZES['9xl']) / AGENTICA_SIZES['6xl']);
   return {
     base,
     ratio,
-    sizes: { xs: smaller('xs'), sm: smaller('sm'), base, ...Object.fromEntries(larger) },
+    sizes: {
+      xs: smaller('xs'),
+      sm: smaller('sm'),
+      base,
+      ...Object.fromEntries(larger),
+      '9xl': title,
+    },
   };
 }
 

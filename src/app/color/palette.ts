@@ -240,7 +240,7 @@ function translate(name: string, from: Reference, family: Family): Reference {
   return { scope, family: to.family, step };
 }
 
-/** All 78 semantic colors, from one family for each role. */
+/** All the semantic colors, from one family for each role. */
 export function buildPalette(selection: Selection, shades: Shades = {}): Palette {
   const primitives: Primitives = {
     color: { ...AGENTICA_PRIMITIVES.color },

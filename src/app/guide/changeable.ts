@@ -108,7 +108,7 @@ export const AREAS: readonly Area[] = [
         step: 'Token names',
         how: 'Keep Agentica’s names and publish yours next to them, as aliases.',
         watch:
-          'Renaming the originals means mapping 378 tokens one by one, in components, stories, guides and skills.',
+          'Renaming the originals means mapping 401 tokens one by one, in components, stories, guides and skills.',
         files: ['tokens/', 'style-dictionary/build.cjs', 'scripts/audit-tokens.js'],
         tried: 'Aliases work on a copy. Renaming the originals was not tried.',
       },
@@ -118,7 +118,7 @@ export const AREAS: readonly Area[] = [
         step: 'Color roles',
         how: 'Change the semantic layer first. If one component must differ, point its token at another semantic token, with an ADR.',
         watch:
-          '16 of the 189 values are literal and will not follow your brand, such as the radius of badges.',
+          'A few values are literal and will not follow your brand, such as transparent backgrounds.',
         files: ['tokens/component.json'],
       },
       {
@@ -151,7 +151,7 @@ export const AREAS: readonly Area[] = [
         name: 'Text and code fonts',
         level: 'adr',
         step: 'Typography',
-        how: 'Change the font token, load the font in the page, and replace the names written elsewhere. The app covers the text font, not the code font.',
+        how: 'Change the font token, load the font in the page, and replace the names written elsewhere. The app covers the text font, for product and marketing pages, not the code font.',
         watch:
           'The token alone is not enough: most components inherit the font of the page. Check that the license allows web use.',
         files: [
@@ -160,7 +160,7 @@ export const AREAS: readonly Area[] = [
           'site/build.js',
           'tokens/figma-text-styles.json',
         ],
-        adrs: ['ADR-021', 'ADR-028'],
+        adrs: ['ADR-021', 'ADR-028', 'ADR-117'],
         tried:
           'Tests pass after changing the token, but components only show the font once the page loads it.',
       },
@@ -180,29 +180,33 @@ export const AREAS: readonly Area[] = [
         tried: 'No automatic check stops a size outside the scale.',
       },
       {
-        name: 'Spacing and the 4 px grid',
+        name: 'Spacing scale',
         level: 'adr',
-        how: 'Change the spacing primitives and the grid unit together, then the values the density test expects.',
+        how: 'Change the spacing primitives, then the values allowed by the token audit and those the density test expects.',
         watch: 'Touch targets must stay at least 24 by 24 px.',
-        files: ['tokens/primitives.json', 'tests/governance/tokens-density-spacing.spec.js'],
-        adrs: ['ADR-020'],
-        tried: 'A step of 18 px fails the density test only.',
+        files: [
+          'tokens/primitives.json',
+          'scripts/audit-tokens.js',
+          'tests/governance/tokens-density-spacing.spec.js',
+        ],
+        adrs: ['ADR-020', 'ADR-120'],
+        tried: 'The token audit refuses a step of 18 px.',
       },
       {
         name: 'Density: compact, normal, comfortable',
         level: 'adr',
-        how: 'Change the density factors, then the density test and the spacing guide.',
-        watch: 'Every compact and comfortable spacing is computed again.',
-        files: ['tokens/primitives.json', 'guidelines/foundations/spacing.md'],
-        adrs: ['ADR-025'],
+        how: 'Point each compact or comfortable spacing at another step of the scale, then update the density test and the spacing guide.',
+        watch: 'The density factors are deprecated: changing them does nothing.',
+        files: ['tokens/semantic.json', 'guidelines/foundations/spacing.md'],
+        adrs: ['ADR-025', 'ADR-120'],
       },
       {
         name: 'Corners, shadows and container widths',
-        level: 'free',
-        how: 'Change the radius primitives. Shadows and widths are written directly in the semantic file.',
-        watch:
-          'The shadow of a hovered card holds a fixed blue, and the badge radius is a literal value. Neither follows your brand.',
-        files: ['tokens/primitives.json', 'tokens/semantic.json'],
+        level: 'adr',
+        how: 'Point the semantic token at another step of its scale. For a value outside the scale, change the primitive and the values allowed by the token audit.',
+        watch: 'The audit refuses a raw value in the semantic file, shadows included.',
+        files: ['tokens/primitives.json', 'tokens/semantic.json', 'scripts/audit-tokens.js'],
+        adrs: ['ADR-120'],
       },
       {
         name: 'Product and Marketing contexts',
@@ -214,7 +218,7 @@ export const AREAS: readonly Area[] = [
           'guidelines/foundations/contextes.md',
           'tokens/semantic.json',
         ],
-        adrs: ['ADR-057'],
+        adrs: ['ADR-057', 'ADR-117'],
       },
     ],
   },
@@ -576,7 +580,7 @@ export const AREAS: readonly Area[] = [
           'guidelines/foundations/illustration.md',
           'governance/rules/illustrations-source.md',
         ],
-        adrs: ['ADR-051'],
+        adrs: ['ADR-118'],
       },
       {
         name: 'npm packages',

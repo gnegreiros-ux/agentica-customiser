@@ -98,7 +98,7 @@ test.describe('applying a file', () => {
   // What the script reads and writes, as a git repository: it lists files with git.
   function copyOfAgentica(): string {
     const copy = join(dir, 'copy');
-    for (const path of ['decisions', 'tokens', 'components', 'style-dictionary', '.storybook', 'packages/tokens/package.json', 'site/build.js', 'Brand', '.github/workflows']) {
+    for (const path of ['decisions', 'tokens', 'components', 'style-dictionary', '.storybook', 'packages/tokens/package.json', 'site/build.js', 'site/docs', 'site/marketing', 'site/shared', 'Brand', '.github/workflows']) {
       cpSync(join(AGENTICA!, path), join(copy, path), { recursive: true });
     }
     spawnSync('git', ['init', '-q', copy]);
@@ -147,6 +147,7 @@ test.describe('applying a file', () => {
       expect(status).toBe(0);
       const css = read(copy, 'style-dictionary/aliases.css');
       expect(css).toContain(`--kelp-${semantic}: var(--kelp-semantic-color-background-page);`);
+      expect(css).toMatch(/--kelp-[\w-]+: var\(--kelp-semantic-color-illustration-volume-base-top\);/);
       expect(css).toContain(`--kelp-${component}: var(--kelp-component-button-primary-background-hover);`);
     });
   }
@@ -158,7 +159,7 @@ test.describe('applying a file', () => {
     const { tasks: agentTasks } = JSON.parse(read(copy, 'customisation-report.json')).phase1;
     const adr = agentTasks.find((t: { task: string }) => t.task === 'adr');
     expect(adr).toMatchObject({ lastAdr: 'ADR-207', nextAdr: 'ADR-208' });
-    expect(adr.input.find((d: { topic: string }) => d.topic === 'fonts').mayReplace).toEqual(['ADR-021', 'ADR-028']);
+    expect(adr.input.find((d: { topic: string }) => d.topic === 'fonts').mayReplace).toEqual(['ADR-021', 'ADR-117', 'ADR-028']);
   });
 
   /** Runs the commands written in the Markdown file, as the agent does. */
@@ -190,7 +191,9 @@ test.describe('applying a file', () => {
     expect(read(copy, 'agentica-custom.json') + read(copy, 'customisation-report.json')).not.toContain('My files');
     const site = read(copy, 'site/build.js');
     expect(site).toContain("'logo-dark.jpg'");
-    expect(site).toContain('alt="Kelp DS" class="logo-dark"');
+    expect(site).not.toMatch(/class="logo-dark"[^>]* width=/);
+    // One font was chosen: marketing pages use it too.
+    expect(JSON.parse(read(copy, 'tokens/primitives.json')).primitive.fontFamily.marketing.$value).toContain('Our Sans');
     expect(site).not.toMatch(/Logo Agentica - (color|teal)( white)?\.svg/);
   });
 
@@ -361,6 +364,8 @@ test.describe('applying a file', () => {
     const { color } = JSON.parse(read(copy, 'tokens/semantic.json')).semantic;
     expect(color.action.primary.$value).toBe('{primitive.color.mulberry.600}');
     expect(read(copy, 'components/agtc-button.js')).not.toContain('--agtc-');
+    for (const file of ['build.js', 'docs/docs.css', 'marketing/marketing.css', 'shared/shared.css']) expect(read(copy, 'site', file), file).not.toContain('--agtc-');
+    expect(read(copy, 'site/build.js')).not.toContain('Special+Gothic');
     // An alias declared on :root only would keep its light value inside a nested dark area.
     expect(read(copy, 'style-dictionary/aliases.css')).toContain(':root, [data-theme] {');
     const { tasks: agentTasks } = JSON.parse(read(copy, 'customisation-report.json')).phase1;
@@ -380,7 +385,7 @@ test.describe('applying a file', () => {
     expect(mentions.replacedSteps['color.teal.11']).toContain('color.mulberry.600');
     expect(mentions.files.filter((f: string) => f.endsWith('.png'))).toEqual([]);
     // A step no token uses still gets an equivalent, never listed twice.
-    expect(mentions.closestSteps['color.teal.8']).toMatch(/^color\.mulberry\.\d+$/);
+    expect(mentions.closestSteps['color.teal.6']).toMatch(/^color\.mulberry\.\d+$/);
     expect(Object.keys(mentions.closestSteps).filter((step) => step in mentions.replacedSteps)).toEqual([]);
 
     expect(node('customisation/apply.mjs', EXAMPLE, copy).stderr).toContain('a file was already applied');

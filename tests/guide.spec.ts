@@ -76,6 +76,8 @@ test('copies a template without extra spaces', async ({ page, context, browserNa
   if (browserName === 'chromium') await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/guide/decisions');
   await button(page, 'Copy template').click();
+  // The browser writes to the clipboard after the click.
+  await expect(page.getByText('Copied!').first()).toBeVisible();
   // Pasted as a person would: only Chromium lets a test read the clipboard directly.
   await page.evaluate(() => {
     const area = document.createElement('textarea');

@@ -19,7 +19,7 @@ export const STEP_LIST: readonly Step[] = [
   {
     id: 'typography',
     label: 'Typography',
-    about: 'One typeface and one ratio set all ten text sizes.',
+    about: 'One typeface and one ratio set all eleven text sizes.',
     available: true,
   },
   {
