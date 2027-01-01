@@ -14,7 +14,9 @@ const STATE = /^(.+?)-((?:off|on|hover|focus|error|disabled|active|pulse|compact
 
 const join = (...parts) => parts.flat().filter(Boolean).join('-');
 
-function semanticColor(structure, [group, item]) {
+function semanticColor(structure, [group, ...rest]) {
+  // Mostly one level. An illustration color has two: volume-base.top.
+  const item = rest.join('-');
   const [, base, state] = item.match(/^(.+)-(hover|disabled)$/) ?? [, item];
   // Agentica writes both text.primary and brand.primary-text: find the property in either.
   let property, concept;
@@ -33,6 +35,7 @@ function semanticColor(structure, [group, item]) {
 // Colors aside, the three orders say nothing: Agentica's order is kept, except in "readable".
 const READABLE = [
   [/^typography\.fontFamily$/, 'font-family'],
+  [/^marketing\.typography\.family$/, 'marketing-font-family'],
   [/^typography\.letter-spacing\.(.+)$/, '$1-letter-spacing'],
   [/^(marketing\.)?typography\.(.+)\.(size|weight|family)$/, '$1$2-font-$3'],
   [/^(marketing\.)?typography\.(.+)$/, '$1$2'],

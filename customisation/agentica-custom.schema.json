@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://agentica.design/schemas/customisation/3.0.0.json",
   "title": "Agentica customisation file",
-  "description": "Choices made by an organisation to customise a local copy of Agentica. Generated from @agentica-ds/tokens 1.2.1. Whatever is absent keeps the Agentica value.",
+  "description": "Choices made by an organisation to customise a local copy of Agentica. Generated from @agentica-ds/tokens 1.4.1. Whatever is absent keeps the Agentica value.",
   "type": "object",
   "additionalProperties": false,
   "properties": {
@@ -17,11 +17,11 @@
       "additionalProperties": false,
       "properties": {
         "tokensHash": {
-          "const": "7e92ae701149",
+          "const": "ed2d53015c7c",
           "description": "Fingerprint of the token files this schema was generated from. Other tokens need a regenerated schema."
         },
         "tokensVersion": {
-          "const": "1.2.1"
+          "const": "1.4.1"
         }
       },
       "required": [
@@ -218,6 +218,28 @@
                   "semantic.color.illustration.brand",
                   "semantic.color.illustration.neutral",
                   "semantic.color.illustration.surface",
+                  "semantic.color.illustration.volume-base.top",
+                  "semantic.color.illustration.volume-base.left",
+                  "semantic.color.illustration.volume-base.right",
+                  "semantic.color.illustration.volume-base.edge",
+                  "semantic.color.illustration.volume-brand.top",
+                  "semantic.color.illustration.volume-brand.left",
+                  "semantic.color.illustration.volume-brand.right",
+                  "semantic.color.illustration.volume-brand.edge",
+                  "semantic.color.illustration.volume-accent.top",
+                  "semantic.color.illustration.volume-accent.left",
+                  "semantic.color.illustration.volume-accent.right",
+                  "semantic.color.illustration.volume-accent.edge",
+                  "semantic.color.illustration.volume-neutral.top",
+                  "semantic.color.illustration.volume-neutral.left",
+                  "semantic.color.illustration.volume-neutral.right",
+                  "semantic.color.illustration.volume-neutral.edge",
+                  "semantic.color.illustration.volume-paper.top",
+                  "semantic.color.illustration.volume-paper.left",
+                  "semantic.color.illustration.volume-paper.right",
+                  "semantic.color.illustration.volume-paper.edge",
+                  "semantic.color.illustration.icon",
+                  "semantic.color.illustration.icon-on-brand",
                   "semantic.color.brand.primary",
                   "semantic.color.brand.primary-hover",
                   "semantic.color.brand.primary-text",
@@ -239,6 +261,7 @@
                   "semantic.space.density.factor.compact",
                   "semantic.space.density.factor.normal",
                   "semantic.space.density.factor.comfortable",
+                  "semantic.space.component.padding-none",
                   "semantic.space.component.padding-2xs",
                   "semantic.space.component.padding-xs",
                   "semantic.space.component.padding-sm",
@@ -265,6 +288,7 @@
                   "semantic.size.control.min-width",
                   "semantic.size.control.max-width",
                   "semantic.size.control.max-width-multiline",
+                  "semantic.size.indicator.width",
                   "semantic.radius.control-tight",
                   "semantic.radius.control",
                   "semantic.radius.card",
@@ -325,6 +349,10 @@
                   "semantic.icon.strokeWidth.control",
                   "semantic.icon.strokeWidth.nav",
                   "semantic.icon.strokeWidth.feature",
+                  "semantic.marketing.typography.family",
+                  "semantic.marketing.typography.hero.size",
+                  "semantic.marketing.typography.hero.weight",
+                  "semantic.marketing.typography.hero.line-height",
                   "semantic.marketing.typography.display.size",
                   "semantic.marketing.typography.display.weight",
                   "semantic.marketing.typography.display.line-height",
@@ -619,6 +647,9 @@
             },
             "6xl": {
               "$ref": "#/$defs/rem"
+            },
+            "9xl": {
+              "$ref": "#/$defs/rem"
             }
           },
           "minProperties": 1
@@ -801,6 +832,28 @@
               "color.illustration.brand",
               "color.illustration.neutral",
               "color.illustration.surface",
+              "color.illustration.volume-base.top",
+              "color.illustration.volume-base.left",
+              "color.illustration.volume-base.right",
+              "color.illustration.volume-base.edge",
+              "color.illustration.volume-brand.top",
+              "color.illustration.volume-brand.left",
+              "color.illustration.volume-brand.right",
+              "color.illustration.volume-brand.edge",
+              "color.illustration.volume-accent.top",
+              "color.illustration.volume-accent.left",
+              "color.illustration.volume-accent.right",
+              "color.illustration.volume-accent.edge",
+              "color.illustration.volume-neutral.top",
+              "color.illustration.volume-neutral.left",
+              "color.illustration.volume-neutral.right",
+              "color.illustration.volume-neutral.edge",
+              "color.illustration.volume-paper.top",
+              "color.illustration.volume-paper.left",
+              "color.illustration.volume-paper.right",
+              "color.illustration.volume-paper.edge",
+              "color.illustration.icon",
+              "color.illustration.icon-on-brand",
               "color.brand.primary",
               "color.brand.primary-hover",
               "color.brand.primary-text",

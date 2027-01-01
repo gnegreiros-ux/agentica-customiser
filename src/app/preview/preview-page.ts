@@ -34,7 +34,8 @@ import {
   View,
 } from './preview-message';
 
-const FONT_TOKEN = '--agtc-primitive-fontFamily-base';
+/** Agentica has a second font for marketing pages. A chosen font replaces both, as in the export. */
+const FONT_TOKENS = ['--agtc-primitive-fontFamily-base', '--agtc-primitive-fontFamily-marketing'];
 const SEMANTIC = '--agtc-semantic-';
 const COMPONENT = '--agtc-component-';
 const cssName = (prefix: string, token: string): string => prefix + token.replaceAll('.', '-');
@@ -51,6 +52,11 @@ const WEIGHT_NAMES: Record<number, string> = {
 
 /** What Agentica uses each size for, with words of a length that suits it. `token` is semantic. */
 const ROLES: Record<Step, { name: string; token: string; sample: string }> = {
+  '9xl': {
+    name: 'Marketing page title',
+    token: 'marketing-typography-hero',
+    sample: 'Borrow',
+  },
   '6xl': { name: 'Marketing headline', token: 'marketing-typography-display', sample: 'Mend it' },
   '5xl': { name: 'Hero', token: 'typography-hero', sample: "Fix it, don't bin it" },
   '4xl': { name: 'Heading 1', token: 'typography-heading-1', sample: 'Repair night' },
@@ -141,6 +147,9 @@ export class PreviewPage {
         sample,
         size,
         was: size === AGENTICA_SIZES[step] ? null : AGENTICA_SIZES[step],
+        family: token.startsWith('marketing')
+          ? 'var(--agtc-semantic-marketing-typography-family)'
+          : null,
         fontSize: `var(--agtc-semantic-${token}-size)`,
         weight: `var(--agtc-semantic-${token}-weight)`,
         lineHeight: `var(--agtc-semantic-${token}-line-height)`,
@@ -225,13 +234,11 @@ export class PreviewPage {
 
     const previous = this.family();
     if (font.kind === 'default' || !loaded) {
-      this.root.style.removeProperty(FONT_TOKEN);
+      for (const token of FONT_TOKENS) this.root.style.removeProperty(token);
       this.shown.set({ kind: 'default' });
     } else {
-      this.root.style.setProperty(
-        FONT_TOKEN,
-        fontStack(font.kind === 'google' ? font.family : FILE_ALIAS),
-      );
+      const stack = fontStack(font.kind === 'google' ? font.family : FILE_ALIAS);
+      for (const token of FONT_TOKENS) this.root.style.setProperty(token, stack);
       this.shown.set(font);
     }
     if (this.family() !== previous) this.playSpecimen();

@@ -2,8 +2,8 @@
   "$schema": "../agentica-custom.schema.json",
   "schemaVersion": "3.0.0",
   "agentica": {
-    "tokensHash": "7e92ae701149",
-    "tokensVersion": "1.2.1"
+    "tokensHash": "ed2d53015c7c",
+    "tokensVersion": "1.4.1"
   },
   "organisation": {
     "name": "Kelp Cooperative (fictional)",
@@ -68,7 +68,8 @@
       "3xl": "2.5rem",
       "4xl": "3rem",
       "5xl": "3.75rem",
-      "6xl": "4.75rem"
+      "6xl": "4.75rem",
+      "9xl": "8.25rem"
     },
     "lineHeight": {
       "reading": "1.5",
@@ -280,6 +281,94 @@
       "color.illustration.surface": {
         "light": "{primitive.color.stone.100}",
         "dark": "{primitive.color.stone.100}"
+      },
+      "color.illustration.volume-base.top": {
+        "light": "{primitive.color.mulberry.50}",
+        "dark": "{primitive.color.mulberry.950}"
+      },
+      "color.illustration.volume-base.left": {
+        "light": "{primitive.color.mulberry.100}",
+        "dark": "{primitive.color.mulberry.900}"
+      },
+      "color.illustration.volume-base.right": {
+        "light": "{primitive.color.mulberry.200}",
+        "dark": "{primitive.color.mulberry.800}"
+      },
+      "color.illustration.volume-base.edge": {
+        "light": "{primitive.color.mulberry.400}",
+        "dark": "{primitive.color.mulberry.600}"
+      },
+      "color.illustration.volume-brand.top": {
+        "light": "{primitive.color.mulberry.300}",
+        "dark": "{primitive.color.mulberry.300}"
+      },
+      "color.illustration.volume-brand.left": {
+        "light": "{primitive.color.mulberry.500}",
+        "dark": "{primitive.color.mulberry.500}"
+      },
+      "color.illustration.volume-brand.right": {
+        "light": "{primitive.color.mulberry.700}",
+        "dark": "{primitive.color.mulberry.700}"
+      },
+      "color.illustration.volume-brand.edge": {
+        "light": "{primitive.color.mulberry.700}",
+        "dark": "{primitive.color.mulberry.100}"
+      },
+      "color.illustration.volume-accent.top": {
+        "light": "{primitive.color.lagoon.300}",
+        "dark": "{primitive.color.lagoon.300}"
+      },
+      "color.illustration.volume-accent.left": {
+        "light": "{primitive.color.lagoon.500}",
+        "dark": "{primitive.color.lagoon.500}"
+      },
+      "color.illustration.volume-accent.right": {
+        "light": "{primitive.color.lagoon.700}",
+        "dark": "{primitive.color.lagoon.600}"
+      },
+      "color.illustration.volume-accent.edge": {
+        "light": "{primitive.color.lagoon.700}",
+        "dark": "{primitive.color.lagoon.100}"
+      },
+      "color.illustration.volume-neutral.top": {
+        "light": "{primitive.color.stone.100}",
+        "dark": "{primitive.color.stone.700}"
+      },
+      "color.illustration.volume-neutral.left": {
+        "light": "{primitive.color.stone.200}",
+        "dark": "{primitive.color.stone.800}"
+      },
+      "color.illustration.volume-neutral.right": {
+        "light": "{primitive.color.stone.400}",
+        "dark": "{primitive.color.stone.900}"
+      },
+      "color.illustration.volume-neutral.edge": {
+        "light": "{primitive.color.stone.400}",
+        "dark": "{primitive.color.stone.500}"
+      },
+      "color.illustration.volume-paper.top": {
+        "light": "{primitive.color.stone.50}",
+        "dark": "{primitive.color.stone.100}"
+      },
+      "color.illustration.volume-paper.left": {
+        "light": "{primitive.color.stone.200}",
+        "dark": "{primitive.color.stone.400}"
+      },
+      "color.illustration.volume-paper.right": {
+        "light": "{primitive.color.stone.300}",
+        "dark": "{primitive.color.stone.600}"
+      },
+      "color.illustration.volume-paper.edge": {
+        "light": "{primitive.color.stone.400}",
+        "dark": "{primitive.color.stone.700}"
+      },
+      "color.illustration.icon": {
+        "light": "{primitive.color.mulberry.700}",
+        "dark": "{primitive.color.mulberry.300}"
+      },
+      "color.illustration.icon-on-brand": {
+        "light": "{primitive.color.mulberry.900}",
+        "dark": "{primitive.color.mulberry.950}"
       },
       "color.brand.primary": {
         "light": "{primitive.color.mulberry.500}",

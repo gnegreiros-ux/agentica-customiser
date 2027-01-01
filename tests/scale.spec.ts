@@ -32,14 +32,14 @@ test.describe('on the page', () => {
     await expect(preview(page).getByText('was 60')).toBeVisible();
     await expect(preview(page).locator('agtc-button button').first()).toHaveCSS('font-size', '14px');
     await expect(page.locator('main h1')).toHaveCSS('font-size', '40px');
-    await expect(page.getByText('Your sizes go from 12 to 76 px.')).toBeVisible();
+    await expect(page.getByText('Your sizes go from 12 to 132 px.')).toBeVisible();
 
     await openReview(page);
     await field(page, 'Reason for the type scale (optional)').fill('Stronger headings');
     const { custom } = await exported(page);
     expect(custom.fonts).toBeUndefined();
     expect(custom.typeScale.method).toEqual({ basePx: 16, ratio: 1.25, roundToPx: 2 });
-    expect(custom.typeScale.fontSize).toMatchObject({ xs: '0.75rem', base: '1rem', lg: '1.25rem', '6xl': '4.75rem' });
+    expect(custom.typeScale.fontSize).toMatchObject({ xs: '0.75rem', base: '1rem', lg: '1.25rem', '6xl': '4.75rem', '9xl': '8.25rem' });
     expect(custom.decisions).toEqual([
       {
         topic: 'typeScale',
@@ -92,7 +92,7 @@ test.describe('on the page', () => {
   test('keeps the preview in view on a phone, never over the focused field', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await field(page, 'Ratio').fill('1.25');
-    await expect(preview(page).getByText('Mend it', { exact: true })).toBeInViewport();
+    await expect(preview(page).getByText('Borrow', { exact: true })).toBeInViewport();
     const covered = () =>
       page.evaluate(() => {
         const frame = document.querySelector('iframe')!.getBoundingClientRect();
@@ -112,7 +112,7 @@ test.describe('on the page', () => {
     await page.setViewportSize({ width: 320, height: 800 });
     await field(page, 'Base size in pixels').fill('20');
     await field(page, 'Ratio').fill('1.5');
-    await expect(page.getByText('to 342 px')).toBeVisible();
+    await expect(page.getByText('to 592 px')).toBeVisible();
     await expect(preview(page).getByText('was 60')).toBeVisible();
     await expectNoOverflow(page);
   });

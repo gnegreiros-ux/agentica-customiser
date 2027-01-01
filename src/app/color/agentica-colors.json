@@ -899,6 +899,94 @@
    "light": "{primitive.color.slate.3}",
    "dark": "{primitive.color.slate.3}"
   },
+  "color.illustration.volume-base.top": {
+   "light": "{primitive.color.teal.1}",
+   "dark": "{primitive.color-dark.teal.2}"
+  },
+  "color.illustration.volume-base.left": {
+   "light": "{primitive.color.teal.3}",
+   "dark": "{primitive.color-dark.teal.3}"
+  },
+  "color.illustration.volume-base.right": {
+   "light": "{primitive.color.teal.5}",
+   "dark": "{primitive.color-dark.teal.4}"
+  },
+  "color.illustration.volume-base.edge": {
+   "light": "{primitive.color.teal.8}",
+   "dark": "{primitive.color-dark.teal.8}"
+  },
+  "color.illustration.volume-brand.top": {
+   "light": "{primitive.color.teal.7}",
+   "dark": "{primitive.color-dark.teal.11}"
+  },
+  "color.illustration.volume-brand.left": {
+   "light": "{primitive.color.teal.9}",
+   "dark": "{primitive.color-dark.teal.9}"
+  },
+  "color.illustration.volume-brand.right": {
+   "light": "{primitive.color.teal.11}",
+   "dark": "{primitive.color-dark.teal.7}"
+  },
+  "color.illustration.volume-brand.edge": {
+   "light": "{primitive.color.teal.11}",
+   "dark": "{primitive.color-dark.teal.12}"
+  },
+  "color.illustration.volume-accent.top": {
+   "light": "{primitive.color.crimson.7}",
+   "dark": "{primitive.color-dark.crimson.11}"
+  },
+  "color.illustration.volume-accent.left": {
+   "light": "{primitive.color.crimson.9}",
+   "dark": "{primitive.color-dark.crimson.9}"
+  },
+  "color.illustration.volume-accent.right": {
+   "light": "{primitive.color.crimson.11}",
+   "dark": "{primitive.color-dark.crimson.8}"
+  },
+  "color.illustration.volume-accent.edge": {
+   "light": "{primitive.color.crimson.11}",
+   "dark": "{primitive.color-dark.crimson.12}"
+  },
+  "color.illustration.volume-neutral.top": {
+   "light": "{primitive.color.slate.3}",
+   "dark": "{primitive.color-dark.slate.6}"
+  },
+  "color.illustration.volume-neutral.left": {
+   "light": "{primitive.color.slate.6}",
+   "dark": "{primitive.color-dark.slate.4}"
+  },
+  "color.illustration.volume-neutral.right": {
+   "light": "{primitive.color.slate.8}",
+   "dark": "{primitive.color-dark.slate.3}"
+  },
+  "color.illustration.volume-neutral.edge": {
+   "light": "{primitive.color.slate.8}",
+   "dark": "{primitive.color-dark.slate.9}"
+  },
+  "color.illustration.volume-paper.top": {
+   "light": "{primitive.color.slate.1}",
+   "dark": "{primitive.color-dark.slate.12}"
+  },
+  "color.illustration.volume-paper.left": {
+   "light": "{primitive.color.slate.5}",
+   "dark": "{primitive.color-dark.slate.10}"
+  },
+  "color.illustration.volume-paper.right": {
+   "light": "{primitive.color.slate.7}",
+   "dark": "{primitive.color-dark.slate.8}"
+  },
+  "color.illustration.volume-paper.edge": {
+   "light": "{primitive.color.slate.8}",
+   "dark": "{primitive.color-dark.slate.7}"
+  },
+  "color.illustration.icon": {
+   "light": "{primitive.color.teal.11}",
+   "dark": "{primitive.color-dark.teal.11}"
+  },
+  "color.illustration.icon-on-brand": {
+   "light": "{primitive.color.teal.12}",
+   "dark": "{primitive.color-dark.teal.1}"
+  },
   "color.brand.primary": {
    "light": "{primitive.color.teal.9}",
    "dark": "{primitive.color-dark.teal.11}"
