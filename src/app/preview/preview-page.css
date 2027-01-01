@@ -225,10 +225,6 @@ main {
   overflow-wrap: anywhere;
 }
 
-.was {
-  white-space: nowrap;
-}
-
 /* Container queries cannot read tokens. */
 @container (min-width: 40em) /* audit-ignore */ {
   .ladder li {

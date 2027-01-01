@@ -223,10 +223,7 @@
         @for (rung of ladder(); track rung.step) {
           <li>
             <p class="detail">
-              {{ rung.name }}<br />{{ rung.size }} px
-              @if (rung.was) {
-                <span class="was">(Agentica {{ rung.was }})</span>
-              }
+              {{ rung.name }}<br />{{ rung.size }} px{{ rung.was ? ', was ' + rung.was : '' }}
             </p>
             <p
               class="sample"
