@@ -24,7 +24,7 @@ const optionOf = (id: string): ComboboxOption => {
   imports: [ReactiveFormsModule, AGENTICA_FORMS, Combobox, FieldError, StepLink],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './names-page.html',
-  styleUrls: ['./step.css', './names-page.css'],
+  styleUrls: ['../core/choices.css', './step.css', './names-page.css'],
 })
 export class NamesPage extends StepForm {
   protected readonly step = 'names';

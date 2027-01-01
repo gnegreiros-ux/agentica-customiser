@@ -34,7 +34,9 @@ async function stubGoogle(page: Page, mode: 'online' | 'offline' = 'online') {
 
 const previewFont = (page: Page, selector = 'h1') =>
   preview(page).locator(selector).first().evaluate((el) => getComputedStyle(el).fontFamily);
-const radio = (page: Page, name: string) => page.getByRole('radio', { name, exact: true });
+// Each option also says what it gives, after its name.
+const radio = (page: Page, name: string) =>
+  page.getByRole('radio', { name: new RegExp(`^${name}`) });
 
 async function loadGoogleFont(page: Page, name: string) {
   await radio(page, 'A Google font').click();

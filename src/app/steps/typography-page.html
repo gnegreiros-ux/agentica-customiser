@@ -5,10 +5,19 @@
 
 <form [formGroup]="data.form" (submit)="submit($event)" novalidate aria-label="Typography">
   <div class="group">
-    <agtc-radio-group class="typefaces" formControlName="typeface" label="Typeface">
-      <agtc-radio [value]="values.default">{{ defaultFamily }}</agtc-radio>
-      <agtc-radio [value]="values.google">A Google font</agtc-radio>
-      <agtc-radio [value]="values.file">My own font files</agtc-radio>
+    <agtc-radio-group class="choices" formControlName="typeface" label="Typeface">
+      <agtc-radio [value]="values.default">
+        <span class="title">{{ defaultFamily }}</span>
+        <span class="about">Agentica's own. Drawn for people with low vision.</span>
+      </agtc-radio>
+      <agtc-radio [value]="values.google">
+        <span class="title">A Google font</span>
+        <span class="about">Type its name and see it at once.</span>
+      </agtc-radio>
+      <agtc-radio [value]="values.file">
+        <span class="title">My own font files</span>
+        <span class="about">WOFF2, TTF or OTF, from this computer.</span>
+      </agtc-radio>
     </agtc-radio-group>
     @if (preview.failed()) {
       <agtc-banner variant="danger" live="polite">
@@ -90,6 +99,24 @@
       <h2>Set the type scale</h2>
       <p>One base size and one ratio give all ten text sizes.</p>
     </div>
+    <agtc-radio-group
+      class="choices scales"
+      label="Contrast between sizes"
+      [value]="data.fields().ratio"
+      (agtc-change)="pickRatio($event)"
+    >
+      @for (option of ratios; track option.value) {
+        <agtc-radio [value]="option.value">
+          <span class="growth" aria-hidden="true">
+            @for (size of option.growth; track $index) {
+              <span [style.font-size]="size">A</span>
+            }
+          </span>
+          <span class="title">{{ option.label }}</span>
+          <span class="about">{{ option.value }}</span>
+        </agtc-radio>
+      }
+    </agtc-radio-group>
     <div class="numbers">
       <agtc-input
         formControlName="baseSize"
@@ -101,7 +128,7 @@
       <agtc-input
         formControlName="ratio"
         label="Ratio"
-        helper-text="Agentica uses 1.2. Try 1.333 for larger headings."
+        helper-text="Or type your own, from 1.125 to 1.5."
         required
         (focusout)="checkScale('ratio')"
       ></agtc-input>
@@ -131,9 +158,9 @@
         <agtc-icon [attr.name]="icon" decorative></agtc-icon>
       }
     </div>
-    <agtc-radio-group class="typefaces" formControlName="icons" label="Icon library">
-      <agtc-radio [value]="values.lucide">Keep Lucide</agtc-radio>
-      <agtc-radio [value]="values.undecided">Decide later</agtc-radio>
+    <agtc-radio-group class="choices" formControlName="icons" label="Icon library">
+      <agtc-radio [value]="values.lucide"><span class="title">Keep Lucide</span></agtc-radio>
+      <agtc-radio [value]="values.undecided"><span class="title">Decide later</span></agtc-radio>
     </agtc-radio-group>
     <p role="status">
       @if (data.iconsLater()) {
@@ -144,7 +171,7 @@
     <div><agtc-link href="https://lucide.dev/icons" external>Browse Lucide icons</agtc-link></div>
   </div>
 
-  <div class="row">
+  <div class="actions">
     <agtc-button type="submit">Continue to palette</agtc-button>
     <agtc-link step="organization">Back to organization</agtc-link>
   </div>

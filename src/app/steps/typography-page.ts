@@ -8,6 +8,7 @@ import '@agentica-ds/components/agtc-link';
 import '@agentica-ds/components/agtc-radio';
 import '@agentica-ds/components/agtc-radio-group';
 import { AGENTICA_FORMS } from '../core/agentica-forms';
+import { detailOf } from '../core/detail';
 import { FileField } from '../font/file-field';
 import { DEFAULT_FAMILY } from '../font/font-choice';
 import { PreviewStatus } from '../preview/preview-status';
@@ -20,7 +21,7 @@ import { FieldError, focusOn, StepForm, StepLink } from './step-form';
   imports: [ReactiveFormsModule, AGENTICA_FORMS, FieldError, FileField, StepLink],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './typography-page.html',
-  styleUrl: './step.css',
+  styleUrls: ['../core/choices.css', './step.css'],
 })
 export class TypographyPage extends StepForm {
   protected readonly step = 'typography';
@@ -33,6 +34,15 @@ export class TypographyPage extends StepForm {
   };
   /** A few Lucide icons, to know what is kept. */
   protected readonly icons = ['search', 'calendar', 'user', 'bell', 'settings', 'heart', 'trash-2'];
+  /** From quiet to loud. Any other ratio is typed. */
+  protected readonly ratios = [
+    { value: `${AGENTICA_RATIO}`, label: 'Quiet' },
+    { value: '1.25', label: 'Clear' },
+    { value: '1.333', label: 'Loud' },
+  ].map((option) => ({
+    ...option,
+    growth: [0, 2, 4].map((power) => `${Number(option.value) ** power}em`),
+  }));
   protected readonly defaultFamily = DEFAULT_FAMILY;
   protected readonly preview = inject(PreviewStatus);
   protected readonly sizes = computed(() => this.data.scale().sizes);
@@ -40,6 +50,10 @@ export class TypographyPage extends StepForm {
   protected async loadGoogle(): Promise<void> {
     await this.data.searchGoogle();
     if (this.data.errors().googleName) this.focusFirstError();
+  }
+
+  protected pickRatio(event: Event): void {
+    this.data.form.controls.ratio.setValue(detailOf<{ value: string }>(event).value);
   }
 
   protected checkScale(field: ScaleField): void {

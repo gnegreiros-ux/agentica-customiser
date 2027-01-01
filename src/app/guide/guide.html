@@ -1,23 +1,4 @@
-<header>
-  <a class="brand" routerLink="/">
-    <img
-      [src]="theme.value() === 'dark' ? 'assets/logo-color-white.svg' : 'assets/logo-color.svg'"
-      alt=""
-      height="28"
-      width="28"
-    />
-    Customize Agentica
-  </a>
-  <div class="tools">
-    <a class="header-link" routerLink="/">Back to the steps</a>
-    <agtc-segmented
-      label="Theme"
-      [options]="theme.options"
-      [value]="theme.value()"
-      (change)="theme.pick($event)"
-    ></agtc-segmented>
-  </div>
-</header>
+<app-header [to]="'/' + currentStep()" label="Back to the steps" />
 
 <div class="columns">
   <nav aria-label="Guide">

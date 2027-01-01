@@ -24,15 +24,11 @@
         components read the original name.
       </p>
     </div>
-    <agtc-radio-group
-      class="typefaces"
-      formControlName="structure"
-      label="Order of the second names"
-    >
-      <agtc-radio [value]="none">No second names</agtc-radio>
+    <agtc-radio-group class="choices" formControlName="structure" label="Order of the second names">
+      <agtc-radio [value]="none"><span class="title">No second names</span></agtc-radio>
       @for (structure of structures; track structure.value) {
         <agtc-radio [value]="structure.value">
-          {{ structure.label }}
+          <span class="title">{{ structure.label }}</span>
           @for (example of structure.examples; track $index) {
             <span class="example">{{ example }}</span>
           }
@@ -89,7 +85,7 @@
     </div>
   </div>
 
-  <div class="row">
+  <div class="actions">
     <agtc-button type="submit">Continue to review</agtc-button>
     <agtc-link step="roles">Back to color roles</agtc-link>
   </div>

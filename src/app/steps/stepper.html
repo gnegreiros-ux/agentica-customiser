@@ -1,0 +1,44 @@
+<nav aria-label="Steps">
+  <p class="summary" aria-hidden="true">{{ summary() }}</p>
+  <ol>
+    @for (item of items(); track item.id) {
+      <li [class]="item.status">
+        @if (item.open) {
+          <a
+            [routerLink]="['/', item.id]"
+            [attr.aria-current]="item.id === current() ? 'step' : null"
+          >
+            <span class="mark" aria-hidden="true">
+              @if (item.icon) {
+                <agtc-icon [attr.name]="item.icon" size="inline" decorative></agtc-icon>
+              } @else {
+                {{ item.number }}
+              }
+            </span>
+            <span class="words">
+              <span class="label">{{ item.label }}</span>
+              @if (item.note) {
+                <span class="visually-hidden"> ({{ item.note }})</span>
+              }
+              @if (item.outcome; as outcome) {
+                @if (outcome.colors; as colors) {
+                  <app-ramp class="outcome" [colors]="colors" />
+                } @else {
+                  <span class="outcome">{{ outcome.text }}</span>
+                }
+              }
+            </span>
+          </a>
+        } @else {
+          <span class="closed" [class.unavailable]="!item.available">
+            <span class="mark" aria-hidden="true">{{ item.number }}</span>
+            <span class="words">
+              <span class="label">{{ item.label }}</span>
+              <span class="visually-hidden"> ({{ item.note }})</span>
+            </span>
+          </span>
+        }
+      </li>
+    }
+  </ol>
+</nav>

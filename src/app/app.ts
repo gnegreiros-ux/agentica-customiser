@@ -57,6 +57,12 @@ const routes: Routes = [
   },
   {
     path: '',
+    pathMatch: 'full',
+    title: 'Customize Agentica',
+    loadComponent: () => import('./welcome/welcome-page').then((m) => m.WelcomePage),
+  },
+  {
+    path: '',
     loadComponent: () => import('./steps/shell').then((m) => m.Shell),
     children: [
       ...STEP_LIST.filter((step) => step.available).map(({ id, label }) => ({
@@ -65,7 +71,7 @@ const routes: Routes = [
         loadComponent: PAGES[id],
         canActivate: [reached(id)],
       })),
-      { path: '**', redirectTo: 'organization' },
+      { path: '**', redirectTo: '/' },
     ],
   },
 ];

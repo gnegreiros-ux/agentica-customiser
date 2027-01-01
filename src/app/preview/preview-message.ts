@@ -3,7 +3,7 @@ import { Sizes } from '../scale/type-scale';
 
 export type Theme = 'light' | 'dark';
 /** What the preview opens with. */
-export type View = 'identity' | 'typography' | 'palette' | 'roles' | 'names';
+export type View = 'identity' | 'typography' | 'palette' | 'roles' | 'names' | 'board';
 
 export interface Identity {
   readonly name: string;

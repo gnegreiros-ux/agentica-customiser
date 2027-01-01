@@ -6,9 +6,15 @@
 <form [formGroup]="data.form" (submit)="submit($event)" novalidate aria-label="Palette">
   <div class="group">
     <h2>Choose a source</h2>
-    <agtc-radio-group class="typefaces" formControlName="paletteSource" label="Source">
+    <agtc-radio-group class="choices sources" formControlName="paletteSource" label="Source">
       @for (source of sources; track source.id) {
-        <agtc-radio [value]="source.id">{{ source.label }}</agtc-radio>
+        <agtc-radio [value]="source.id">
+          <span class="title">{{ source.label }}</span>
+          @if (source.colors.length) {
+            <app-ramp [colors]="source.colors" />
+          }
+          <span class="about">{{ source.about }}</span>
+        </agtc-radio>
       }
     </agtc-radio-group>
 
@@ -56,10 +62,16 @@
       </div>
     }
     @if (canMatch()) {
-      <div>
-        <agtc-button variant="secondary" (agtc-click)="useSource()"
-          >Match roles with {{ sourceName() }}</agtc-button
-        >
+      <div class="group">
+        <p>
+          Your roles do not all use {{ sourceName() }} yet. Match them in one click, or choose each
+          one below.
+        </p>
+        <div>
+          <agtc-button variant="secondary" (agtc-click)="useSource()"
+            >Match roles with {{ sourceName() }}</agtc-button
+          >
+        </div>
       </div>
     }
   </div>
@@ -69,15 +81,17 @@
       <h2>Assign the roles</h2>
       <p>You can mix sources. Shades are then chosen for their contrast.</p>
     </div>
-    @for (role of roles(); track role.id) {
-      <app-combobox
-        [label]="role.label"
-        [hint]="role.use + '. ' + role.selected.description + '.'"
-        [options]="role.options"
-        [selected]="role.selected"
-        (picked)="data.pickFamily(role.id, $event)"
-      />
-    }
+    <div class="pair">
+      @for (role of roles(); track role.id) {
+        <app-combobox
+          [label]="role.label"
+          [hint]="role.use + '. ' + role.selected.description + '.'"
+          [options]="role.options"
+          [selected]="role.selected"
+          (picked)="data.pickFamily(role.id, $event)"
+        />
+      }
+    </div>
     @if (data.palette().changed.length) {
       <div>
         <agtc-button variant="secondary" (agtc-click)="reset()">Use Agentica's colors</agtc-button>
@@ -87,7 +101,14 @@
 
   <div class="group">
     <h2>Check the contrast</h2>
-    <p role="status">{{ status() }}</p>
+    <div class="verdict" [class.below]="data.palette().gaps.length">
+      <agtc-icon
+        [attr.name]="data.palette().gaps.length ? 'triangle-alert' : 'circle-check'"
+        size="feature"
+        decorative
+      ></agtc-icon>
+      <p role="status">{{ status() }}</p>
+    </div>
     @if (data.palette().gaps.length) {
       <p>The next step shows them, and how to correct them.</p>
     }
@@ -99,7 +120,7 @@
     }
   </div>
 
-  <div class="row">
+  <div class="actions">
     <agtc-button type="submit">Continue to color roles</agtc-button>
     <agtc-link step="typography">Back to typography</agtc-link>
   </div>

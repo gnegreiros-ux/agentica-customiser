@@ -1,9 +1,8 @@
 <div>
   <h1 tabindex="-1">Review and export</h1>
   <p>
-    An AI agent reads the exported file to change your copy of Agentica. It builds your design
-    system first. A documentation site is a second, optional phase: the agent asks you before it
-    starts.
+    This is your design system. Check it, say why you chose it, then export the file your AI agent
+    will apply.
   </p>
 </div>
 
@@ -21,7 +20,7 @@
     </div>
   } @else {
     <div class="group">
-      <dl class="facts">
+      <dl class="facts sheet">
         <div>
           <dt>Design system</dt>
           <dd>{{ data.systemName() }}</dd>
@@ -53,7 +52,10 @@
     @for (change of data.changes(); track change.topic) {
       <div class="group">
         <div>
-          <h2>{{ change.title }}</h2>
+          <div class="heading">
+            <h2>{{ change.title }}</h2>
+            <agtc-link [step]="change.step">Edit {{ change.title.toLowerCase() }}</agtc-link>
+          </div>
           <p>{{ change.summary }}.</p>
         </div>
         <agtc-input
@@ -61,9 +63,6 @@
           [attr.label]="'Reason for the ' + change.title.toLowerCase() + ' (optional)'"
           helper-text="Leave it empty and the agent will ask you."
         ></agtc-input>
-        <div>
-          <agtc-link [step]="change.step">Edit {{ change.title.toLowerCase() }}</agtc-link>
-        </div>
       </div>
     } @empty {
       <div class="group">
@@ -74,6 +73,18 @@
 
     @if (data.changes().length) {
       <div class="group">
+        <h2>What happens next</h2>
+        <ol class="next">
+          <li>
+            Open your copy of Agentica in your AI agent, on this computer, and give it the file.
+          </li>
+          <li>
+            The agent applies your choices, checks the result and writes a decision record for each
+            one.
+          </li>
+          <li>You review its work. A documentation site comes after, only if you want one.</li>
+        </ol>
+        <div><agtc-link to="/guide">What to do before and after the export</agtc-link></div>
         @if (localFiles()) {
           <p>
             The export does not contain {{ localFiles() }}. The agent finds the files on this
@@ -87,7 +98,6 @@
           </p>
           <div><agtc-link step="roles">See these pairs</agtc-link></div>
         }
-        <div><agtc-button type="submit" icon="download">Export file</agtc-button></div>
         <div role="status">
           @if (data.exported()) {
             <agtc-banner variant="success">
@@ -96,7 +106,6 @@
             </agtc-banner>
           }
         </div>
-        <div><agtc-link to="/guide">What to do before and after the export</agtc-link></div>
       </div>
     }
   }
@@ -112,5 +121,12 @@
         Start over
       </agtc-button>
     </div>
+  </div>
+
+  <div class="actions">
+    @if (!toFix().length && data.changes().length) {
+      <agtc-button type="submit" icon="download">Export file</agtc-button>
+    }
+    <agtc-link step="names">Back to token names</agtc-link>
   </div>
 </form>

@@ -39,7 +39,7 @@ test('the published files open the app at any address', async ({ page }, info) =
 
     expect((await fetch(`${site}/nothing-here`)).status).toBe(404);
     await page.goto(`${site}/nothing-here`);
-    await expect(page).toHaveURL(`${site}/organization`);
+    await expect(page).toHaveURL(`${site}/`);
   } finally {
     server.kill();
   }

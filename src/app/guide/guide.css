@@ -1,4 +1,3 @@
-/* The header comes from steps/shell.css. */
 .columns {
   display: grid;
   gap: var(--agtc-semantic-space-layout-section);

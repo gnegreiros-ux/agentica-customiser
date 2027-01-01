@@ -8,7 +8,7 @@ main {
   grid-template-rows: auto 1fr auto;
   gap: var(--agtc-semantic-space-layout-component);
   box-sizing: border-box;
-  min-height: 88dvh;
+  min-height: 84dvh;
   padding: var(--agtc-semantic-space-layout-section);
   background: var(--agtc-semantic-color-action-primary);
   color: var(--agtc-semantic-color-text-on-action);
@@ -36,7 +36,8 @@ main {
 .specimen .system {
   align-self: center;
   grid-row: 2;
-  font-size: min(15cqi, 30dvh);
+  font-size: min(15cqi, 30dvh, var(--fit));
+  --fit: calc((100cqi - 2 * var(--agtc-semantic-space-layout-section)) / (0.66 * var(--letters)));
 }
 
 /* On the page background, as in a real header: a logo that disappears in dark shows here. */
@@ -96,6 +97,19 @@ main {
   flex: 1;
 }
 
+/* Token names are code: they are shown the way a team meets them, in an editor. */
+.names {
+  background: var(--agtc-semantic-color-background-code);
+  color: var(--agtc-semantic-color-text-on-code);
+}
+
+.names b {
+  color: var(--agtc-semantic-color-text-on-code-strong);
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.3em; /* audit-ignore: follows the size of the text */
+}
+
 .names ul {
   display: grid;
   align-content: center;
@@ -148,7 +162,12 @@ main {
   grid-template-columns: minmax(0, 1fr);
   gap: var(--agtc-semantic-space-layout-component);
   max-width: var(--agtc-semantic-size-control-max-width-multiline);
-  padding: var(--agtc-semantic-marketing-space-section-breathing) var(--agtc-semantic-space-layout-section) 0;
+  padding: var(--agtc-semantic-marketing-space-section-breathing)
+    var(--agtc-semantic-space-layout-section) 0;
+}
+
+.block:first-child {
+  padding-block-start: var(--agtc-semantic-space-layout-section);
 }
 
 .block:last-child {
@@ -215,5 +234,125 @@ main {
   .ladder li {
     grid-template-columns: calc(2.5 * var(--agtc-semantic-size-control-min-width)) minmax(0, 1fr);
     align-items: last baseline;
+  }
+}
+
+/* The whole system at once. Tiles touch, so that colors are judged side by side. */
+.board {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+.tile {
+  box-sizing: border-box;
+  min-width: 0;
+  margin: 0;
+  padding: var(--agtc-semantic-space-layout-section);
+  list-style: none;
+}
+
+.cover {
+  display: grid;
+  align-content: space-between;
+  gap: var(--agtc-semantic-space-layout-section);
+  background: var(--agtc-semantic-color-action-primary);
+  color: var(--agtc-semantic-color-text-on-action);
+}
+
+.cover h1 {
+  align-self: end;
+  grid-row: 2;
+  font-size: min(12cqi, 9.5dvh, var(--fit));
+  --fit: calc((100cqi - 2 * var(--agtc-semantic-space-layout-section)) / (0.66 * var(--letters)));
+  line-height: var(--agtc-semantic-marketing-typography-display-line-height);
+  letter-spacing: var(--agtc-semantic-typography-letter-spacing-snug);
+}
+
+.type {
+  display: grid;
+  align-content: space-between;
+  gap: var(--agtc-semantic-space-layout-component);
+  background: var(--agtc-semantic-color-brand-accent-subtle);
+  color: var(--agtc-semantic-color-brand-accent-text);
+}
+
+.type p {
+  font-size: var(--agtc-semantic-typography-heading-5-size);
+  line-height: var(--agtc-semantic-typography-heading-5-line-height);
+}
+
+.letter {
+  font-size: min(18cqi, 28dvh);
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.stripes {
+  display: grid;
+  grid-auto-rows: 1fr;
+  padding: 0;
+}
+
+.stripes li {
+  display: grid;
+}
+
+.parts {
+  display: grid;
+  align-content: center;
+  gap: var(--agtc-semantic-space-layout-component);
+  background: var(--agtc-semantic-color-background-surface);
+}
+
+.code {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--agtc-semantic-space-control-gap) var(--agtc-semantic-space-layout-section);
+  padding-block: var(--agtc-semantic-space-layout-component);
+  background: var(--agtc-semantic-color-background-code);
+  color: var(--agtc-semantic-color-text-on-code);
+  font-family: var(--agtc-semantic-typography-mono-family);
+  font-size: var(--agtc-semantic-typography-label-size);
+}
+
+@container (min-width: 40em) /* audit-ignore */ {
+  .board {
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    grid-template-rows: minmax(max-content, 1fr) auto auto;
+  }
+
+  .cover {
+    grid-column: span 8;
+  }
+
+  .cover h1 {
+    --fit: calc((66cqi - 2 * var(--agtc-semantic-space-layout-section)) / (0.66 * var(--letters)));
+  }
+
+  .type {
+    grid-column: span 4;
+  }
+
+  .stripes {
+    grid-column: span 5;
+  }
+
+  .parts {
+    grid-column: span 7;
+  }
+
+  .code {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cover,
+  .type,
+  .stripes .shades span {
+    transition:
+      background-color 0.4s ease-out,
+      color 0.4s ease-out;
   }
 }

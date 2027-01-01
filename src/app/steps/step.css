@@ -3,30 +3,50 @@
   gap: var(--agtc-semantic-space-layout-section);
 }
 
+/* A new step settles into place. The preview beside it does not move. */
+@media (prefers-reduced-motion: no-preference) {
+  :host {
+    animation: settle 0.35s ease-out;
+  }
+
+  @keyframes settle {
+    from {
+      opacity: 0;
+      translate: 0 var(--agtc-semantic-space-component-padding-md);
+    }
+  }
+}
+
 h1 {
   outline: none; /* focused by the app on a new step, never by the person */
-  font-size: var(--agtc-semantic-typography-hero-size);
-  line-height: var(--agtc-semantic-typography-hero-line-height);
   letter-spacing: var(--agtc-semantic-typography-letter-spacing-tight);
+}
+
+h2 {
+  font-size: var(--agtc-semantic-typography-heading-4-size);
 }
 
 form {
   display: grid;
-  gap: var(--agtc-semantic-marketing-space-section-breathing);
+  gap: var(--agtc-semantic-space-layout-section);
 }
 
 .group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: var(--agtc-semantic-space-layout-component);
   min-width: 0;
 }
 
-.typefaces {
-  gap: var(--agtc-semantic-space-component-padding-md);
+/* One question after the other. */
+form > .group + .group {
+  padding-block-start: var(--agtc-semantic-space-layout-section);
+  border-block-start: 1px solid var(--agtc-semantic-color-border-strong);
 }
 
-.numbers {
+.numbers,
+.pair {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--agtc-semantic-space-layout-component);
@@ -43,10 +63,78 @@ form {
   gap: var(--agtc-semantic-space-layout-component);
 }
 
+/* The way forward stays in view, however long the step is. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--agtc-semantic-space-component-padding-md) var(--agtc-semantic-space-layout-component);
+  padding-block: var(--agtc-semantic-space-component-padding-lg);
+  border-block-start: 1px solid var(--agtc-semantic-color-border-strong);
+  background: var(--agtc-semantic-color-background-page);
+}
+
+@media (min-width: 60em) and (min-height: 40em) /* audit-ignore */ {
+  .actions {
+    position: sticky;
+    z-index: 1;
+    bottom: 0;
+  }
+}
+
+.scales {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.scales agtc-radio {
+  display: flex;
+}
+
+/* Three steps of the scale, at their real proportions. */
+.growth {
+  display: flex;
+  align-items: baseline;
+  gap: var(--agtc-semantic-space-component-padding-xs);
+  height: calc(2 * var(--agtc-semantic-typography-heading-3-size));
+  font-size: var(--agtc-semantic-typography-body-size);
+  font-weight: var(--agtc-semantic-typography-label-bold-weight);
+  line-height: 1;
+}
+
+.growth span {
+  align-self: last baseline;
+}
+
+.sources {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* The contrast result is what the person looks for first. */
+.verdict {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--agtc-semantic-space-component-padding-md);
+  color: var(--agtc-semantic-color-feedback-success);
+}
+
+.verdict.below {
+  color: var(--agtc-semantic-color-feedback-warning-text);
+}
+
+.verdict p {
+  color: var(--agtc-semantic-color-text-primary);
+}
+
 .facts {
   display: grid;
   gap: var(--agtc-semantic-space-component-padding-md);
   margin: 0;
+}
+
+.sheet {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 dt {
@@ -59,10 +147,36 @@ dd {
   overflow-wrap: anywhere;
 }
 
-.gaps {
+.gaps,
+.next {
   display: grid;
   gap: var(--agtc-semantic-space-component-padding-md);
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.next {
+  padding-inline-start: var(--agtc-semantic-space-layout-component);
+  list-style: decimal;
+}
+
+.next li::marker {
+  font-weight: var(--agtc-semantic-typography-label-bold-weight);
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--agtc-semantic-space-control-gap) var(--agtc-semantic-space-layout-component);
+}
+
+@media (max-width: 30em) /* audit-ignore */ {
+  .scales,
+  .sources,
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

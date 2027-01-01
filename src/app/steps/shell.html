@@ -1,24 +1,5 @@
-<header>
-  <a class="brand" routerLink="/organization">
-    <img
-      [src]="theme() === 'dark' ? 'assets/logo-color-white.svg' : 'assets/logo-color.svg'"
-      alt=""
-      height="28"
-      width="28"
-    />
-    Customize Agentica
-  </a>
-  <app-stepper [current]="step()" />
-  <div class="tools">
-    <a class="header-link" routerLink="/guide">Guide</a>
-    <agtc-segmented
-      label="Theme"
-      [options]="appTheme.options"
-      [value]="theme()"
-      (change)="appTheme.pick($event)"
-    ></agtc-segmented>
-  </div>
-</header>
+<app-header />
+<app-stepper [current]="step()" />
 
 <div class="layout">
   <main class="rail" (focusin)="uncover($event, stage)"><router-outlet /></main>
