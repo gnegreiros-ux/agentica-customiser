@@ -10,7 +10,7 @@ import { createHash } from 'node:crypto';
 import os from 'node:os';
 import { withAliases } from './naming.mjs';
 import { tokensHash } from './tokens-hash.mjs';
-import { CONFIG, SITE_IMAGES, STORIES } from './copy-files.mjs';
+import { CONFIG, SITE_IMAGES, SITE_ONLY, STORIES, SYSTEM_NAME } from './copy-files.mjs';
 import { findFiles } from './find-files.mjs';
 import { FILE_NAME, readMarkdown } from './markdown.mjs';
 import { validate } from './validate.mjs';
@@ -327,8 +327,8 @@ fs.copyFileSync(\`\${__dirname}/aliases.css\`, 'dist/tokens/css/aliases.css');
   edit('packages/tokens/package.json', s => s.replace('"./css/dark": "./css/dark.css",', '"./css/dark": "./css/dark.css",\n    "./css/aliases": "./css/aliases.css",'));
 }
 
-// Checks of the design system that need no documentation site, and the guard for the images of that site.
-for (const [name, text] of [['playwright.system.config.js', CONFIG], ['tests/stories/accessibility.spec.js', STORIES], ['scripts/check-site-images.js', SITE_IMAGES]]) {
+// Checks of the design system that need no documentation site, and the guards for the name of Agentica and its images.
+for (const [name, text] of [['playwright.system.config.js', CONFIG], ['tests/stories/accessibility.spec.js', STORIES], ['scripts/check-site-images.js', SITE_IMAGES], ['scripts/check-system-name.js', SYSTEM_NAME]]) {
   fs.mkdirSync(path.dirname(inRoot(name)), { recursive: true });
   fs.writeFileSync(inRoot(name), text);
 }
@@ -357,7 +357,7 @@ fs.writeFileSync(inRoot('agentica-custom.json'), JSON.stringify(custom, null, 2)
 // 5. What is left to the agent. Phase 1 is the design system. Phase 2, the documentation site, waits for the person.
 const grep = (pattern, ...paths) => { try { return execFileSync('git', ['-C', root, 'grep', '-l', '-I', '-i', '-E', pattern, '--', ...paths], { encoding: 'utf8' }).trim().split('\n'); } catch { return []; } };
 const notHistory = [':!dist', ':!site/dist', ':!decisions', ':!**/CHANGELOG.md', ':!tests/visual/snapshots', ':!package-lock.json', ':!agentica-custom.json', ':!customisation-report.json'];
-const siteOnly = file => /^(site\/|tests\/visual\/(home|documentation)|tests\/(functional\/|governance\/site-)|scripts\/(axe-audit|smoke-test)|\.github\/workflows\/(axe|deploy-site|site-))/.test(file);
+const siteOnly = file => SITE_ONLY.test(file);
 const siteFiles = new Set();
 /** Keeps the files of phase 1, and sets those of the site aside for phase 2. */
 const phase1 = files => files.filter(file => { if (siteOnly(file)) siteFiles.add(file); return !siteOnly(file); });
@@ -394,7 +394,7 @@ if (ownFonts.length) agentTasks.push({ task: 'load-own-fonts', why: `fonts/fonts
 if (lowContrast.length) agentTasks.push({ task: 'record-low-contrast', why: 'The organisation kept these colors knowingly. Do not change them: record the gap with WCAG 2.2 AA in the colors ADR, as an exception to the rule, which stays as it is. axe fails on the text pairs only: it does not measure graphics.', pairs: lowContrast });
 const emptyThemes = usedRoles.filter(([, p]) => !Object.keys(t.primitives.primitive.color[p] ?? {}).some(k => /^([1-9]|1[0-2])$/.test(k)));
 if (emptyThemes.length) agentTasks.push({ task: 'map-material-theme', why: 'The Angular Material theme expects steps 1 to 12: these palettes come out empty, with no build error. Map their steps from the lightest to the darkest; two stops may share a step.', files: ['style-dictionary/build.cjs'], roles: Object.fromEntries(emptyThemes) });
-agentTasks.push({ task: 'rename-system', why: `TRADEMARK.md: a modified fork that is distributed keeps neither the name nor the logo. New name: ${custom.organisation.systemName}. Change the names people read: titles, texts, descriptions. Rewrite what is only true for Agentica, such as a promise of support, or mark it "to be defined". Leave its history, its changelogs and the names of authors. Rules can also describe the GitHub settings or the project board of Agentica: mark them "to be defined". Leave the technical ones, and list them for the person: packages and npm scope, agtc-* elements, storage keys, com.agentica.* keys, class names, addresses. Before the packages are published under a new name, npm install gives Agentica: say so next to these commands, and ask which names the packages will have. Say in the Figma guides that they describe the library of Agentica, and in the tokens brand.logo-black and brand.logo-gray that they are the colors of its logo, not to be used. The images in Brand/ and the logo in framework-examples/*/public/assets/ still belong to Agentica: they cannot be used or distributed. Ask before deleting them.${logo ? ' The logo of the organisation is in Brand/logo/: only the site uses it.' : ' No logo was given: ask the person for one.'} Keep LICENSE, TRADEMARK.md, the notice of Agentica in NOTICE and its attribution.`, files: ['Brand/', ...phase1(grep('agentica|gnegreiros', '.', ':!LICENSE', ':!NOTICE', ':!TRADEMARK.md', ':!Brand', ':!framework-examples', ':!**/package-lock.json', ...notHistory))] });
+agentTasks.push({ task: 'rename-system', why: `TRADEMARK.md: a modified fork that is distributed keeps neither the name nor the logo. New name: ${custom.organisation.systemName}. Change the names people read: titles, texts, descriptions. Rewrite what is only true for Agentica, such as a promise of support, or mark it "to be defined". Leave its history, its changelogs and the names of authors. Rules can also describe the GitHub settings or the project board of Agentica: mark them "to be defined". Leave the technical ones, and list them for the person: packages and npm scope, agtc-* elements, storage keys, com.agentica.* keys, class names, addresses. Before the packages are published under a new name, npm install gives Agentica: say so next to these commands, and ask which names the packages will have. Say in the Figma guides that they describe the library of Agentica, and in the tokens brand.logo-black and brand.logo-gray that they are the colors of its logo, not to be used. The images in Brand/ and the logo in framework-examples/*/public/assets/ still belong to Agentica: they cannot be used or distributed. Ask before deleting them.${logo ? ' The logo of the organisation is in Brand/logo/: only the site uses it.' : ' No logo was given: ask the person for one.'} Keep LICENSE, TRADEMARK.md, the notice of Agentica in NOTICE and its attribution. Then run node scripts/check-system-name.js: it fails while a text still says Agentica, and lists the technical names for the person. A sentence that must keep the name goes in keptMentions, at the root of this report, as { file, text, why }: text is the exact sentence, at least three words, and why is "attribution", "history" or "belongs to Agentica" (its Figma library, its packages, the colors of its logo). Never use it to skip a text to rewrite, and never change the check.`, files: ['Brand/', ...phase1(grep('agentica|gnegreiros', '.', ':!LICENSE', ':!NOTICE', ':!TRADEMARK.md', ':!Brand', ':!framework-examples', ':!**/package-lock.json', ...notHistory))] });
 if (aliases.size) agentTasks.push({ task: 'document-aliases', why: 'style-dictionary/aliases.css gives every token a second name, read-only. Say in DESIGN.md and in the token guide that it exists, that components read the original names, and that a new token needs its line there: no command generates this file.', files: ['style-dictionary/aliases.css', 'DESIGN.md', 'governance/rules/tokens-system.md'] });
 if (lead) agentTasks.push({ task: 'record-lead', why: `Write in DESIGN.md that ${lead.name}, ${lead.title}, is responsible for the design system. Keep Agentica's author in the attribution.` });
 else agentTasks.push({ task: 'ask-lead', why: 'The file does not name the person responsible for the design system. Ask who it is, with their title, and write it in DESIGN.md.' });
@@ -405,7 +405,7 @@ agentTasks.push({ task: 'record-workflows', why: 'The script turned off the work
 agentTasks.push({
   task: 'verify', why: 'Last task of phase 1. Run these in the copy and report every failure to the person, without skipping or relaxing a check. Write the numbers in "result", in this task: another agent may need them. They need no documentation site: axe runs on every Storybook story, light and dark.',
   commands: [
-    'npm install', 'npm run tokens', 'npm run lang-audit', 'npm run validate:contracts', 'npm run tool-parity', 'npm run tokens-audit -- --ci',
+    'npm install', 'npm run tokens', 'npm run lang-audit', 'npm run validate:contracts', 'npm run tool-parity', 'npm run tokens-audit -- --ci', 'node scripts/check-system-name.js',
     'npx playwright install chromium', 'npm run build-storybook', 'npx playwright test --config playwright.system.config.js',
   ],
   notMeasured: 'Colors on hover, except those of "contrasts". In Agentica, the copy button of agtc-code-block is already under 4.5:1 on hover (color.text.on-code-strong on color.background.code-raised-hover): measure it with the new colors, tell the person and propose a color that passes. Change it only if they say yes.',
@@ -430,9 +430,9 @@ const siteTasks = [
   { task: 'remove-dropped-pages', why: 'For each page or language the person does not keep: remove its code, its links, and the tests that only cover it. A test that also covers something kept must be adapted, not removed. Give the person the list. Look for links that lead nowhere: no command checks it. No other check may be relaxed. To remove a language is the longest part: scripts and components choose their text with data-lang and can fall back to French, so read the pages as they are displayed. In scripts/audit-language.js, remove the exemptions of files that hold one language only.', files: ['site/build.js', 'tests/functional/', 'scripts/smoke-test.js', 'scripts/audit-language.js'] },
   { task: 'site-adrs', why: 'The answers of the person can contradict ADRs of Agentica: ADR-070 (French and English), ADR-104 (Storybook published with the site). Write new ones as in phase 1, with the reason the person gives.', files: ['decisions/'] },
   {
-    task: 'verify-site', why: 'Last task of phase 2. Do not show the site while the second command fails. Report every other failure to the person.',
+    task: 'verify-site', why: 'Last task of phase 2. Do not show the site while the second or the third command fails. The third one reads the built pages too: a sentence such as "Based on Agentica" goes in keptMentions, with site/dist/ as its file when every page has it. Report every other failure to the person.',
     notes: 'No command detects text that is cut off: look at the component pages at 1024 px wide. In Agentica, .content does not shrink beside the menu, for lack of min-width:0. npm run axe:all opens each page three times: several minutes, much more when Google Fonts is blocked. Then run it with --dist on a copy of site/dist without the links to Google Fonts. ' + untracked + ' playwright-workflow-gate-coverage.spec.js reads the settings of the GitHub repository in REPO_SLUG, which is the one of Agentica: put the one of the organisation. Without one yet, run the tests without access to GitHub: this test is then skipped, say it.',
-    commands: ['node site/build.js', 'node scripts/check-site-images.js', 'npm run smoke', 'npm run lang-audit', 'npm run validate:contracts', 'npm run tokens-audit -- --ci', 'npm run axe:all', 'npx playwright test tests/governance tests/functional --project=chromium'],
+    commands: ['node site/build.js', 'node scripts/check-site-images.js', 'node scripts/check-system-name.js --site', 'npm run smoke', 'npm run lang-audit', 'npm run validate:contracts', 'npm run tokens-audit -- --ci', 'npm run axe:all', 'npx playwright test tests/governance tests/functional --project=chromium'],
     expectedFailures: [
       ...(lowContrast.some(l => l.min === 4.5) ? ['axe, on the text pairs listed in record-low-contrast'] : []),
       'axe, at random, when it measures a color while it fades: run the page again before you call it a failure',
@@ -497,5 +497,5 @@ const publishing = {
     'Before a site or Storybook: do the task set-address.',
   ],
 };
-fs.writeFileSync(inRoot('customisation-report.json'), JSON.stringify({ source: path.basename(file), tokensHash: hash, renamedFiles: renamed, aliases: aliases.size, warnings, contrasts, phase1: { name: 'The design system', tasks: agentTasks }, ...(hasSite && { phase2 }), publishing }, null, 2) + '\n');
+fs.writeFileSync(inRoot('customisation-report.json'), JSON.stringify({ source: path.basename(file), tokensHash: hash, renamedFiles: renamed, aliases: aliases.size, warnings, keptMentions: [], contrasts, phase1: { name: 'The design system', tasks: agentTasks }, ...(hasSite && { phase2 }), publishing }, null, 2) + '\n');
 console.log(`✓ Applied · ${renamed} files renamed · ${aliases.size} aliases · ${agentTasks.length} tasks for the agent in phase 1 (customisation-report.json)`);

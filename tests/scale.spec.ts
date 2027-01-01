@@ -29,7 +29,7 @@ test.describe('on the page', () => {
     const headline = preview(page).getByText('Mend it', { exact: true });
     await expect(headline).toHaveCSS('font-size', '76px');
     await expect(headline).toBeInViewport();
-    await expect(preview(page).getByText('(Agentica 60)')).toBeVisible();
+    await expect(preview(page).getByText('was 60')).toBeVisible();
     await expect(preview(page).locator('agtc-button button').first()).toHaveCSS('font-size', '14px');
     await expect(page.locator('main h1')).toHaveCSS('font-size', '40px');
     await expect(page.getByText('Your sizes go from 12 to 76 px.')).toBeVisible();
@@ -84,7 +84,7 @@ test.describe('on the page', () => {
       await field(page, 'Ratio').fill('9');
       await field(page, 'Base size in pixels').fill('18');
       await expect(page.getByText('Enter a number from 1.125 to 1.5')).toBeVisible();
-      await expect(preview(page).getByText('(Agentica 60)')).toBeVisible();
+      await expect(preview(page).getByText('was 60')).toBeVisible();
       await expectAccessible(page);
     });
   }
@@ -113,7 +113,7 @@ test.describe('on the page', () => {
     await field(page, 'Base size in pixels').fill('20');
     await field(page, 'Ratio').fill('1.5');
     await expect(page.getByText('to 342 px')).toBeVisible();
-    await expect(preview(page).getByText('(Agentica 60)')).toBeVisible();
+    await expect(preview(page).getByText('was 60')).toBeVisible();
     await expectNoOverflow(page);
   });
 });

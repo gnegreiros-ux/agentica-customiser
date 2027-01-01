@@ -82,6 +82,16 @@ test('the Markdown file gives back the choices, even with backticks', () => {
   expect(readMarkdown(buildMarkdown(custom, 'script'))).toEqual(custom);
 });
 
+test('the sections and the keys the instructions name exist', () => {
+  const markdown = buildMarkdown(JSON.parse(read(EXAMPLE)), 'script');
+  for (const title of ['## Phase 2: the documentation site (optional)', '## Where the system goes']) expect(markdown).toContain(`\n${title}\n`);
+  for (const key of ['otherwise', 'ifBasedOnAgentica', 'ifAnsweredLater', 'ifNo', 'beforeFirstPush', 'ifYes']) {
+    expect(markdown, key).toContain(`\`${key}\``);
+    expect(read('customisation/apply.mjs'), key).toContain(`${key}:`);
+  }
+  expect(markdown).toContain('It is forbidden to reuse the images of Agentica');
+});
+
 test.describe('applying a file', () => {
   test.skip(!AGENTICA, 'Set AGENTICA_PATH to a copy of Agentica');
 
@@ -248,6 +258,50 @@ test.describe('applying a file', () => {
     expect(checkImages().status).toBe(0);
     cpSync(join(copy, 'Brand/illustrations/IMG-SITE.png'), join(dist, 'home.png'));
     expect(checkImages()).toMatchObject({ status: 1, stderr: 'Image of Agentica: site/dist/img/home.png\n' });
+  });
+
+  test('refuses a copy whose texts still name Agentica', () => {
+    const copy = copyOfAgentica();
+    expect(node('customisation/apply.mjs', EXAMPLE, copy).status).toBe(0);
+    const { phase1, phase2 } = JSON.parse(read(copy, 'customisation-report.json'));
+    expect(phase1.tasks.at(-1).commands).toContain('node scripts/check-system-name.js');
+    expect(phase2.tasks.at(-1).commands).toContain('node scripts/check-system-name.js --site');
+
+    // A small copy from here on: what the texts of Agentica say can change.
+    const small = join(dir, 'small');
+    const put = (name: string, text: string) => {
+      mkdirSync(dirname(join(small, name)), { recursive: true });
+      writeFileSync(join(small, name), text);
+    };
+    const checkName = (keptMentions: object[] = [], ...args: string[]) => {
+      put('customisation-report.json', JSON.stringify({ keptMentions }));
+      return spawnSync('node', ['--input-type=module', '-e', read(copy, 'scripts/check-system-name.js'), '--', ...args], { cwd: small, encoding: 'utf8' });
+    };
+    put('.gitignore', 'ignored/');
+    spawnSync('git', ['init', '-q', small]);
+    for (const name of ['LICENSE', 'NOTICE', 'TRADEMARK.md', 'decisions/ADR-001.md', 'packages/tokens/CHANGELOG.md', 'ignored/a.md']) put(name, 'Agentica');
+    put('package.json', '{ "keywords": ["agentica"], "dependencies": { "@agentica-ds/tokens": "1" }, "homepage": "https://agentica.design/a" }');
+    put('tokens/semantic.json', '{ "com.agentica.usage": {} }');
+    put('site/build.js', '<h1>Agentica</h1>');
+    const clean = checkName();
+    expect(clean).toMatchObject({ status: 0, stderr: '' });
+    for (const name of ['@agentica-ds/tokens', 'https://agentica.design/a', 'com.agentica.usage', 'Not checked: 1 files']) expect(clean.stdout).toContain(name);
+    expect(checkName([], '--site')).toMatchObject({ status: 1, stderr: 'site/build.js:1: <h1>Agentica</h1>\n' });
+
+    // A new file counts before any commit, and so does a name beside a technical one.
+    put('README.md', '# Kelp\nBased on Agentica, by its author.\nWelcome to agentica.\nInstall @agentica-ds/tokens from Agentica.');
+    const sentence = { file: 'README.md', text: 'Based on Agentica, by its author.', why: 'attribution' };
+    const { status, stdout, stderr } = checkName([sentence]);
+    expect(status).toBe(1);
+    expect(stderr.match(/README\.md:\d/g)).toEqual(['README.md:3', 'README.md:4']);
+    expect(stdout).toContain('README.md: "Based on Agentica, by its author." (attribution)');
+
+    // The exceptions cannot hide the name everywhere, go without a reason, or outlive their sentence.
+    put('README.md', '# Kelp\nBased on Agentica, by its author.');
+    expect(checkName([sentence]).status).toBe(0);
+    expect(checkName([{ ...sentence, text: 'Agentica' }]).stderr).toContain('at least three words');
+    expect(checkName([{ ...sentence, why: 'later' }]).stderr).toContain('"why" must be one of');
+    expect(checkName([sentence, { ...sentence, text: 'A fork of Agentica' }]).stderr).toContain('not found, remove it');
   });
 
   test('publishes nothing by itself, and asks before', () => {
