@@ -164,7 +164,7 @@ test.describe('applying a file', () => {
   test('the commands of the Markdown file work, and find the files kept on the computer', () => {
     const copy = copyOfAgentica();
     const custom = JSON.parse(read(EXAMPLE));
-    custom.organisation.logo = { ...keep('Work/My files/Our logo.PNG', 'light'), dark: keep('Desktop/white.svg', 'dark') };
+    custom.organisation.logo = { ...keep('Work/My files/Our logo.PNG', 'light'), dark: keep('Desktop/white.JPG', 'dark') };
     custom.fonts.base = {
       family: 'Our Sans', fallback: ['sans-serif'], source: 'file', weights: ['400'], license: 'OFL-1.1',
       files: [{ ...keep('Library/Fonts/Our Sans.woff2', 'font'), weight: '400', style: 'normal' }],
@@ -175,11 +175,11 @@ test.describe('applying a file', () => {
     expect(status).toBe(0);
     expect(read(copy, 'fonts/our-sans-400.woff2')).toBe('font');
     expect(read(copy, 'Brand/logo/logo.png')).toBe('light');
-    expect(read(copy, 'Brand/logo/logo-dark.svg')).toBe('dark');
+    expect(read(copy, 'Brand/logo/logo-dark.jpg')).toBe('dark');
     // The copy is shared: it must not say where the files were on the computer.
     expect(read(copy, 'agentica-custom.json') + read(copy, 'customisation-report.json')).not.toContain('My files');
     const site = read(copy, 'site/build.js');
-    expect(site).toContain("'logo-dark.svg'");
+    expect(site).toContain("'logo-dark.jpg'");
     expect(site).toContain('alt="Kelp DS" class="logo-dark"');
     expect(site).not.toMatch(/Logo Agentica - (color|teal)( white)?\.svg/);
   });
