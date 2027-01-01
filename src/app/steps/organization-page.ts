@@ -27,8 +27,8 @@ import { FieldError, StepForm } from './step-form';
         ></agtc-input>
         <app-file-field
           label="Logo (optional)"
-          hint="SVG or PNG, up to 500 KB. It replaces Agentica's logo."
-          accept=".svg,.png"
+          hint="SVG, PNG or JPG, up to 500 KB. It replaces Agentica's logo."
+          accept=".svg,.png,.jpg,.jpeg"
           [fileName]="data.logos().logo?.name ?? ''"
           [error]="data.errors().logo ?? ''"
           (picked)="data.pickLogo('logo', $event)"
@@ -42,8 +42,8 @@ import { FieldError, StepForm } from './step-form';
           </div>
           <app-file-field
             label="Logo for the dark theme (optional)"
-            hint="Without it, both themes use the same logo. Switch to Dark to check it."
-            accept=".svg,.png"
+            hint="Without it, both themes use the same logo. A JPG keeps its background. Switch to Dark to check it."
+            accept=".svg,.png,.jpg,.jpeg"
             [fileName]="data.logos().logoDark?.name ?? ''"
             [error]="data.errors().logoDark ?? ''"
             (picked)="data.pickLogo('logoDark', $event)"

@@ -84,6 +84,32 @@ test('shows the logo, keeps it in the draft and exports what identifies it, with
   });
 });
 
+test('accepts a JPG logo, in both spellings of its extension', async ({ page }) => {
+  await page.goto('/organization');
+  await fillOrganization(page);
+  await field(page, 'Token prefix').fill('kelp');
+  const jpg = await page.evaluate(() => {
+    const canvas = Object.assign(document.createElement('canvas'), { width: 80, height: 40 });
+    canvas.getContext('2d')!.fillRect(0, 0, 80, 40);
+    return canvas.toDataURL('image/jpeg').split(',')[1];
+  });
+  const buffer = Buffer.from(jpg, 'base64');
+  await page.getByLabel('Logo (optional)').setInputFiles({ name: 'kelp.jpg', mimeType: 'image/jpeg', buffer });
+  await page.getByLabel('Logo for the dark theme (optional)').setInputFiles({ name: 'kelp-dark.JPEG', mimeType: 'image/jpeg', buffer });
+  const logo = preview(page).getByRole('img', { name: 'Kelp Cooperative logo' });
+  await expect(logo).toHaveAttribute('src', `data:image/jpeg;base64,${jpg}`);
+  await reloadWithDraft(page, 'kelp-dark.JPEG');
+  await expect(logo).toBeVisible();
+  await button(page, 'Continue to typography').click();
+  await openReview(page);
+  const { custom } = await exported(page);
+  const sha256 = createHash('sha256').update(buffer).digest('hex');
+  expect(custom.organisation.logo).toEqual({
+    name: 'kelp.jpg', size: buffer.length, sha256,
+    dark: { name: 'kelp-dark.JPEG', size: buffer.length, sha256 },
+  });
+});
+
 test('uses a second logo in the dark theme', async ({ page }) => {
   const DARK = LOGO.replace('<path', '<path fill="#fff"');
   await page.goto('/organization');

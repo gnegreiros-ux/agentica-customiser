@@ -70,7 +70,7 @@
           "properties": {
             "name": {
               "type": "string",
-              "pattern": "^[^\\n\\r\\\\/]+\\.(svg|SVG|png|PNG)$"
+              "pattern": "^[^\\n\\r\\\\/]+\\.(svg|SVG|png|PNG|jpg|JPG|jpeg|JPEG)$"
             },
             "size": {
               "type": "number"
@@ -81,7 +81,7 @@
             },
             "path": {
               "type": "string",
-              "pattern": "^[^\\n\\r]+\\.(svg|SVG|png|PNG)$",
+              "pattern": "^[^\\n\\r]+\\.(svg|SVG|png|PNG|jpg|JPG|jpeg|JPEG)$",
               "description": "Added by the agent when the script does not find the file: absolute, from ~, or relative to the exported file or to the copy."
             },
             "dark": {
@@ -90,7 +90,7 @@
               "properties": {
                 "name": {
                   "type": "string",
-                  "pattern": "^[^\\n\\r\\\\/]+\\.(svg|SVG|png|PNG)$"
+                  "pattern": "^[^\\n\\r\\\\/]+\\.(svg|SVG|png|PNG|jpg|JPG|jpeg|JPEG)$"
                 },
                 "size": {
                   "type": "number"
@@ -101,7 +101,7 @@
                 },
                 "path": {
                   "type": "string",
-                  "pattern": "^[^\\n\\r]+\\.(svg|SVG|png|PNG)$",
+                  "pattern": "^[^\\n\\r]+\\.(svg|SVG|png|PNG|jpg|JPG|jpeg|JPEG)$",
                   "description": "Added by the agent when the script does not find the file: absolute, from ~, or relative to the exported file or to the copy."
                 }
               },

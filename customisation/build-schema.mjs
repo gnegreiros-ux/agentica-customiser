@@ -35,7 +35,7 @@ const localFile = extensions => ({
   path: { type: 'string', pattern: `^[^\\n\\r]+\\.(${extensions})$`, description: 'Added by the agent when the script does not find the file: absolute, from ~, or relative to the exported file or to the copy.' },
 });
 const FOUND_BY = ['name', 'size', 'sha256'];
-const picture = localFile('svg|SVG|png|PNG');
+const picture = localFile('svg|SVG|png|PNG|jpg|JPG|jpeg|JPEG');
 
 const schema = {
   $schema: 'https://json-schema.org/draft/2020-12/schema',
